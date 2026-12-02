@@ -1,0 +1,385 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+
+// The opening of the lessons page: one 3D object turning slowly in the hero, changing to the next every few seconds.
+// The pool: the Heart Lab's real heart (beating), a skull from Identifying Organs, an atom (electrons orbiting), the Bounce
+// Lab's basketball and a beaker whose indicator changes colour (bubbles rising). The heart always comes first (the still
+// picture shown while this loads is the heart); the others are shuffled on every visit. Small dots under the object jump
+// to one. Visitors who prefer reduced motion get still objects that do not change by themselves (the dots still work).
+// Only the object on show is built when it is about to be needed, and nothing is drawn while the hero is off screen.
+
+const HOLD = 12; // seconds on each object
+const OUT = 0.4; // seconds to shrink away
+const IN = 0.6; // seconds to grow in
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const stage = document.getElementById('stage');
+const still = document.getElementById('stage-fallback');
+const caption = document.getElementById('stage-caption');
+const dotsBox = document.getElementById('stage-dots');
+
+// ───────────── the objects ─────────────
+
+const physical = (o) => new THREE.MeshPhysicalMaterial(o);
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+
+/** Centre a group on the origin and scale it so that its bounding box diagonal is 1. */
+function fit(group) {
+  const box = new THREE.Box3().setFromObject(group);
+  const holder = new THREE.Group();
+  group.position.sub(box.getCenter(new THREE.Vector3()));
+  holder.add(group);
+  holder.scale.setScalar(1 / box.getSize(new THREE.Vector3()).length());
+  return holder;
+}
+
+async function buildHeart() {
+  const gltf = await loader.loadAsync('lessons/heart-lab/models/heart.glb');
+  const COLORS = {
+    rightAtrium: 0x8c3038, leftAtrium: 0x8c3038, rightVentricle: 0x9c3434, leftVentricle: 0x9c3434, septum: 0x973032,
+    pulmonaryValve: 0xf0e2c8, tricuspid: 0xf0e2c8, mitral: 0xf0e2c8, aorta: 0xd9a291, pulmonaryArtery: 0xcf9c92,
+    venaCava: 0x6a4c8e, pulmonaryVeins: 0xa45064, coronaryArteries: 0xd0322c, cardiacVeins: 0x5c3c86, chordae: 0x9a3638,
+  };
+  gltf.scene.traverse((o) => {
+    if (!o.isMesh) return;
+    const name = o.name || o.parent?.name;
+    o.material = physical({ color: COLORS[name] ?? 0x9c3434, vertexColors: !!o.geometry.getAttribute('color'), roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.3, sheen: 0.4, sheenColor: 0xffb0a0 });
+    if (o.geometry.getAttribute('_fat')) {
+      // the epicardial fat along the grooves (as in the Heart Lab)
+      o.material.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float _fat; varying float vFat;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFat = _fat;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFat;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.6, 0.28), smoothstep(0.12, 0.7, vFat) * 0.85);');
+      };
+    }
+  });
+  const group = fit(gltf.scene);
+  const size = group.scale.x; // (fit() scaled it to the hero's size: the beat is a ratio on that)
+  return {
+    group,
+    // lub-dub, about 70 beats a minute
+    tick(t) {
+      const ph = (t % 0.86) / 0.86;
+      const beat = reduced ? 0 : Math.exp(-(((ph - 0.06) / 0.05) ** 2)) + 0.55 * Math.exp(-(((ph - 0.34) / 0.06) ** 2));
+      group.scale.setScalar(size * (1 + 0.03 * beat));
+    },
+  };
+}
+
+/** The skull: the face and jaw of the Identifying Organs skeleton (cut off above the neck) with its skull cap on top. */
+async function buildSkull() {
+  const gltf = await loader.loadAsync('lessons/organs-lab/models/body.glb');
+  gltf.scene.updateMatrixWorld(true);
+  const NECK_Y = 1.455; // (metres, in the body model: everything above it is the head)
+  const parts = [];
+  const tri = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  for (const [name, minY] of [['bones', NECK_Y], ['skullcap', -Infinity]]) {
+    const mesh = gltf.scene.getObjectByName(name);
+    const pos = mesh.geometry.attributes.position;
+    const index = mesh.geometry.index;
+    const out = [];
+    for (let i = 0; i < (index ? index.count : pos.count); i += 3) {
+      let keep = true;
+      for (let k = 0; k < 3; k++) {
+        tri[k].fromBufferAttribute(pos, index ? index.getX(i + k) : i + k).applyMatrix4(mesh.matrixWorld);
+        if (tri[k].y < minY) keep = false;
+      }
+      if (keep) for (const p of tri) out.push(p.x, p.y, p.z);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(out, 3));
+    parts.push(geo);
+  }
+  const bone = new THREE.Mesh(toCreasedNormals(mergeGeometries(parts), 0.9), physical({ color: 0xe9e0cb, roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.4, sheen: 0.3, sheenColor: 0xfff2d8, side: THREE.DoubleSide }));
+  const group = new THREE.Group();
+  group.add(bone);
+  return { group: fit(group) };
+}
+
+/** An atom: a nucleus of protons and neutrons, three tilted shells, electrons orbiting. */
+function buildAtom() {
+  const atom = new THREE.Group();
+  const nucleus = new THREE.Group();
+  const proton = physical({ color: 0xff5a4a, roughness: 0.3, clearcoat: 0.8, emissive: 0x4a0e08 });
+  const neutron = physical({ color: 0xa9c0ff, roughness: 0.3, clearcoat: 0.8, emissive: 0x101a40 });
+  const NUCLEONS = 12;
+  for (let i = 0; i < NUCLEONS; i++) {
+    // Fibonacci points on a small sphere, a little jittered, so the nucleus is a tight cluster
+    const y = 1 - (i / (NUCLEONS - 1)) * 2;
+    const r = Math.sqrt(1 - y * y);
+    const a = i * 2.399963;
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.036, 24, 16), i % 2 ? neutron : proton);
+    const k = 0.05 * (0.7 + 0.3 * ((i * 7) % 5) / 4);
+    s.position.set(Math.cos(a) * r * k, y * k, Math.sin(a) * r * k);
+    nucleus.add(s);
+  }
+  atom.add(nucleus);
+  const shells = [
+    { r: 0.22, n: 2, tilt: [0.0, 0.0], speed: 2.6 },
+    { r: 0.36, n: 4, tilt: [1.05, 0.4], speed: 1.8 },
+    { r: 0.5, n: 4, tilt: [-0.9, 1.1], speed: 1.25 },
+  ];
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0x9fd2ff, transparent: true, opacity: 0.5, toneMapped: false });
+  const electronMat = new THREE.MeshBasicMaterial({ color: 0x8fe8ff, toneMapped: false });
+  const haloMat = new THREE.MeshBasicMaterial({ color: 0x4fb8ff, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+  const electrons = [];
+  for (const sh of shells) {
+    const plane = new THREE.Group();
+    plane.rotation.set(sh.tilt[0], 0, sh.tilt[1]);
+    plane.add(new THREE.Mesh(new THREE.TorusGeometry(sh.r, 0.0035, 8, 96).rotateX(Math.PI / 2), ringMat));
+    for (let i = 0; i < sh.n; i++) {
+      const e = new THREE.Group();
+      e.add(new THREE.Mesh(new THREE.SphereGeometry(0.024, 20, 14), electronMat), new THREE.Mesh(new THREE.SphereGeometry(0.052, 16, 12), haloMat));
+      plane.add(e);
+      electrons.push({ e, r: sh.r, speed: sh.speed, phase: (i / sh.n) * Math.PI * 2 });
+    }
+    atom.add(plane);
+  }
+  const place = (t) => { for (const el of electrons) el.e.position.set(Math.cos(el.phase + t * el.speed) * el.r, 0, Math.sin(el.phase + t * el.speed) * el.r); };
+  place(0.6);
+  const group = fit(atom);
+  group.scale.multiplyScalar(1.55); // (an atom is mostly empty space: it can fill the hero more than a solid object)
+  return { group, tick: (t) => { if (!reduced) place(t + 0.6); } };
+}
+
+/** The Bounce Lab's ball: orange, pebbled, with black seams. */
+function buildBasketball() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#d9692a';
+  g.fillRect(0, 0, 256, 256);
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 2600; i++) {
+    const v = rnd();
+    g.fillStyle = v > 0.5 ? `rgba(255,190,120,${0.1 + 0.2 * rnd()})` : `rgba(90,30,0,${0.18 + 0.3 * rnd()})`;
+    g.beginPath();
+    g.arc(rnd() * 256, rnd() * 256, 1.2 + rnd() * 1.6, 0, Math.PI * 2);
+    g.fill();
+  }
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(10, 5);
+  map.anisotropy = 4;
+  const bump = new THREE.CanvasTexture(c);
+  bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+  bump.repeat.set(10, 5);
+  const R = 0.5;
+  const ball = new THREE.Group();
+  ball.add(new THREE.Mesh(new THREE.SphereGeometry(R, 96, 64), physical({ map, bumpMap: bump, bumpScale: 2.2, roughness: 0.72, clearcoat: 0.12 })));
+  const seam = new THREE.MeshStandardMaterial({ color: 0x151210, roughness: 0.6 });
+  const ring = (radius, offset, axis) => {
+    const pts = [];
+    for (let i = 0; i < 96; i++) {
+      const a = (i / 96) * Math.PI * 2;
+      const c = Math.cos(a) * radius;
+      const s = Math.sin(a) * radius;
+      if (axis === 'y') pts.push(new THREE.Vector3(c, 0, s)); // the equator
+      else if (axis === 'z') pts.push(new THREE.Vector3(c, s, 0)); // the circle through the poles, facing you
+      else pts.push(new THREE.Vector3(offset, s, c)); // a smaller circle across the ball, to either side
+    }
+    return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 192, 0.0065, 8, true), seam);
+  };
+  ball.add(ring(R, 0, 'y'), ring(R, 0, 'z'));
+  const side = Math.sqrt(R * R - 0.3 * 0.3);
+  ball.add(ring(side, 0.3, 'x'), ring(side, -0.3, 'x'));
+  const group = fit(ball);
+  return {
+    group,
+    tick(t) {
+      if (reduced) return;
+      ball.rotation.x = t * 0.9; // tumbling as well as turning
+      group.position.y = Math.sin(t * 2.2) * 0.025; // and floating a little
+    },
+  };
+}
+
+/** A beaker of indicator: the liquid changes colour slowly, bubbles rise. */
+function buildBeaker(envMap) {
+  const glassMat = physical({ color: 0xdff4ff, transparent: true, opacity: 0.2, roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, envMap, envMapIntensity: 1.6, side: THREE.DoubleSide, depthWrite: false });
+  const profile = [[0, 0], [0.16, 0], [0.2, 0.04], [0.2, 0.5], [0.212, 0.512], [0.2, 0.524], [0.188, 0.512], [0.188, 0.07], [0.15, 0.03], [0, 0.03]].map(([x, y]) => new THREE.Vector2(x, y));
+  const glass = new THREE.Mesh(new THREE.LatheGeometry(profile, 72), glassMat);
+  glass.renderOrder = 3;
+  const liquidMat = physical({ color: 0xe8458f, transparent: true, opacity: 0.8, roughness: 0.18, clearcoat: 0.6, envMap, envMapIntensity: 0.7, depthWrite: false });
+  const surfaceMat = physical({ color: 0xff8fc0, transparent: true, opacity: 0.9, roughness: 0.1, envMap, envMapIntensity: 1 });
+  const liquid = new THREE.Mesh(new THREE.CylinderGeometry(0.184, 0.184, 0.3, 64), [liquidMat, surfaceMat, liquidMat]);
+  liquid.position.y = 0.035 + 0.15;
+  liquid.renderOrder = 1;
+  const bubbleMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, roughness: 0.05, envMap, envMapIntensity: 1.4, depthWrite: false });
+  const N = 34;
+  const bubbles = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), bubbleMat, N);
+  bubbles.renderOrder = 2;
+  bubbles.frustumCulled = false;
+  const seeds = Array.from({ length: N }, (_, i) => ({ a: (i * 2.399963) % (Math.PI * 2), r: 0.02 + 0.13 * ((i * 0.618) % 1), speed: 0.12 + 0.1 * ((i * 0.37) % 1), phase: (i * 0.173) % 1, size: 0.006 + 0.008 * ((i * 0.53) % 1) }));
+  const beaker = new THREE.Group();
+  beaker.add(liquid, bubbles, glass);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const at = new THREE.Vector3();
+  const size = new THREE.Vector3();
+  const update = (t) => {
+    const hue = 0.5 + 0.45 * (0.5 + 0.5 * Math.sin(t * 0.22)); // from teal, through blue and violet, to pink
+    liquidMat.color.setHSL(hue, 0.7, 0.52);
+    surfaceMat.color.setHSL(hue, 0.65, 0.68);
+    seeds.forEach((s, i) => {
+      const u = (s.phase + t * s.speed) % 1;
+      const y = 0.06 + u * 0.27;
+      const k = Math.min(1, (1 - u) * 6) * s.size;
+      m.compose(at.set(Math.cos(s.a + u * 3) * s.r, y, Math.sin(s.a + u * 3) * s.r), q, size.set(k, k, k));
+      bubbles.setMatrixAt(i, m);
+    });
+    bubbles.instanceMatrix.needsUpdate = true;
+  };
+  update(0.5);
+  return { group: fit(beaker), tick: (t) => { if (!reduced) update(t + 0.5); } };
+}
+
+// ───────────── the scene ─────────────
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 100);
+scene.add(new THREE.HemisphereLight(0xfff4ec, 0x3a2a3a, 1.6));
+const key = new THREE.DirectionalLight(0xffffff, 2.6);
+key.position.set(2, 3, 4);
+const rim = new THREE.DirectionalLight(0x9fb6ff, 2.2);
+rim.position.set(-3, 1, -2);
+scene.add(key, rim);
+camera.position.set(0, 0.08, 1.75);
+camera.lookAt(0, 0, 0);
+const pivot = new THREE.Group();
+scene.add(pivot);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; // (reflections for the glass beaker only)
+
+const POOL = [
+  { thing: 'heart', name: 'Heart Lab', note: 'real anatomy from BodyParts3D', build: buildHeart },
+  { thing: 'skull', name: 'Identifying Organs', note: 'real anatomy from BodyParts3D', build: buildSkull },
+  { thing: 'atom', name: 'Atom Scale Lab', note: 'electrons in their shells', build: buildAtom },
+  { thing: 'basketball', name: 'Bounce Lab', note: 'energy in a bouncing ball', build: buildBasketball },
+  { thing: 'beaker', name: 'Acid Lab', note: 'acids, bases and indicators', build: () => buildBeaker(envMap) },
+];
+// the heart first (its still picture is already on show), the rest in a new order each visit
+const order = [POOL[0], ...POOL.slice(1).sort(() => Math.random() - 0.5)];
+const made = new Map(); // object → its (promised) build
+
+const ensure = (o) => {
+  if (!made.has(o)) made.set(o, Promise.resolve().then(() => o.build()));
+  return made.get(o);
+};
+
+const dots = order.map((o, i) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.setAttribute('aria-label', `Show the ${o.thing}: ${o.name}`);
+  b.addEventListener('click', () => go(i));
+  dotsBox.appendChild(b);
+  return b;
+});
+
+let current = -1; // index in `order` of the object on show
+let active = null; // its { group, tick }
+let trans = null; // { phase: 'out' | 'in', t, target, next }
+let hold = 0;
+
+function show(i, item) {
+  if (active) pivot.remove(active.group);
+  active = item;
+  pivot.add(active.group);
+  current = i;
+  caption.replaceChildren(Object.assign(document.createElement('b'), { textContent: order[i].name }), ` · ${order[i].note}`);
+  dots.forEach((d, k) => d.toggleAttribute('aria-current', k === i));
+  hold = 0;
+  ensure(order[(i + 1) % order.length]).catch(() => {}); // (the next object is made while this one is on show)
+}
+
+async function go(i) {
+  if (trans || i === current) return;
+  trans = { phase: 'wait' };
+  try {
+    const next = await ensure(order[i]);
+    trans = { phase: 'out', t: 0, target: i, next };
+  } catch (e) {
+    console.warn(`3D ${order[i].thing} not shown:`, e.message);
+    trans = null;
+    hold = 0;
+  }
+}
+
+const ease = (k) => k * k * (3 - 2 * k);
+const back = (k) => 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2; // grows a little past its size, then settles
+
+function advance(dt) {
+  if (trans?.phase === 'out') {
+    trans.t += dt;
+    const k = Math.min(1, trans.t / OUT);
+    pivot.scale.setScalar(Math.max(0.001, 1 - ease(k)));
+    if (k >= 1) {
+      show(trans.target, trans.next);
+      trans = { phase: 'in', t: 0 };
+    }
+  } else if (trans?.phase === 'in') {
+    trans.t += dt;
+    const k = Math.min(1, trans.t / IN);
+    pivot.scale.setScalar(Math.max(0.001, back(k)));
+    if (k >= 1) {
+      pivot.scale.setScalar(1);
+      trans = null;
+    }
+  } else if (!trans && !reduced) {
+    hold += dt;
+    if (hold >= HOLD) go((current + 1) % order.length);
+  }
+}
+
+const resize = () => {
+  const r = stage.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  camera.aspect = r.width / r.height;
+  camera.updateProjectionMatrix();
+};
+
+try {
+  const first = await ensure(order[0]);
+  stage.appendChild(renderer.domElement);
+  resize();
+  addEventListener('resize', resize);
+  show(0, first);
+  // follow the pointer a little
+  let tx = 0;
+  let ty = 0;
+  addEventListener('pointermove', (e) => {
+    tx = (e.clientX / innerWidth - 0.5) * 0.5;
+    ty = (e.clientY / innerHeight - 0.5) * 0.3;
+  });
+  let visible = true;
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(stage);
+  const clock = new THREE.Clock();
+  let spin = 0.6;
+  let rx = 0;
+  let ry = 0;
+  renderer.setAnimationLoop(() => {
+    if (!visible || document.hidden) return;
+    const dt = Math.min(clock.getDelta(), 0.05);
+    if (!reduced) spin += dt * 0.25;
+    rx += (ty - rx) * 0.05;
+    ry += (tx - ry) * 0.05;
+    pivot.rotation.set(0.12 + rx, spin + ry, 0);
+    advance(dt);
+    active.tick?.(clock.elapsedTime, dt);
+    renderer.render(scene, camera);
+  });
+  still.style.opacity = '0';
+  still.style.transition = 'opacity 0.6s';
+} catch (e) {
+  console.warn('3D heart not shown:', e.message);
+}
