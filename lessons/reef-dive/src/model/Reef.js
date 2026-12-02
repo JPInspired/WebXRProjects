@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { anemone, makeCoralPiece } from './bodies.js';
-import { softPoints, pointAttributes } from './Water.js';
+import { softPoints, pointAttributes } from '../../../../shared/fx/Blend.js';
 
 // The shared reef around the room: a ring of coral outcrops around an open sandy clearing where the class
 // stands, with seagrass meadows on the sand, and clouds of plankton in the water. It shows the ecosystem's state:

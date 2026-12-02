@@ -24,6 +24,7 @@ Mixed reality lessons built with [WebXR](https://immersiveweb.dev/) and [three.j
 | **Identifying Organs** | Biology | [`lessons/organs-lab/`](lessons/organs-lab/) |
 | **Reef Dive** | Biology (IB) | [`lessons/reef-dive/`](lessons/reef-dive/) |
 | **Art Gallery** | Art | [`lessons/art-gallery/`](lessons/art-gallery/) |
+| **Solar System** | Physics | [`lessons/solar-system/`](lessons/solar-system/) |
 | **Hiroshima, 6 August 1945** | Humanities (VR) | [`lessons/hiroshima/`](lessons/hiroshima/) |
 
 **The lessons page** (`index.html`, titled *WebXR Library*) groups the lessons into subject sections (Chemistry, Physics, Biology, Computer Science, Art, Humanities), with a row of subject buttons that show one section at a time. To add a lesson, copy a `<button class="card">` block inside the right `<section>`; to add a subject, copy a whole `<section>` and give it a new `data-subject` (its button and counts appear by themselves; its colour is one line in the page’s styles).
@@ -631,6 +632,26 @@ The reef runs on a transparent monthly model in `src/model/Ecosystem.js`, using 
 
 **3D models:** the animals and coral colonies are realistic 3D models in `lessons/reef-dive/models/`, listed in `manifest.json`. They are optimised for Quest 3 (about 5 MB in total, compressed with meshopt and WebP). Each animal moves with a vertex-shader motion suited to it: a travelling tail wave for the fish and shark, wing-like flipper strokes for the turtle, curling arms for the octopus, sideways-stepping legs for the crab, a pulsing bell for the jellyfish and waves of contraction for the sea cucumber. Coral models still bleach white and die grey-brown in the reef lab. Any model that fails to load falls back to a shape the lesson draws itself. Sources and licences are in [`models/CREDITS.md`](lessons/reef-dive/models/CREDITS.md); how to add or replace a model is in the README there.
 
+## Solar System
+
+Loosely based on the Inspired lesson plan "Planets Mixed Reality". The classroom becomes a planetarium: through passthrough, a **space filter** (the ⚙ Settings pop-up sets it to light, medium or deep, remembered on each headset) tints the real room like the night sky, with the Milky Way, a faint nebula and twinkling stars; on a screen or in full VR the sky is opaque. The Sun, the eight planets, two belts, comets and the Oort Cloud stand round the student in a wide arc, **in order from the Sun**. Thirteen stations in all: the Sun, Mercury, Venus, Earth and the Moon, Mars (with Phobos and Deimos), the Asteroid Belt (with Ceres), Jupiter (with Io, Europa, Ganymede and Callisto), Saturn (with its rings, Titan and Enceladus), Uranus (on its side, with faint rings, Miranda and Titania), Neptune (with Triton), the Kuiper Belt (with Pluto and Charon, Eris, Haumea and Makemake), Comets (with their two tails) and the Oort Cloud (with a tiny ring that shows how small the planets' orbits are inside it).
+
+**Turning the sky.** Grab the sky, or any world, and pull sideways (a pinch or trigger in the headset, a drag with the mouse or a finger); the thumbstick sideways, and the left and right arrow keys, also move along the row. A quick press on a world brings it close: it grows in front of the student, its moons start to orbit, its facts appear on the right, and the others stay in the arc beside it. **Previous** and **Next** step from world to world, and **See All** goes back to the whole row.
+
+**Three rows to compare.** *In Order*: equal spacing and squeezed sizes (said plainly as not to scale). *Real Sizes*: the planets side by side at their true relative sizes, with the Sun looming behind (109 times as wide as Earth). *Real Distances*: spaced as far apart as they really are (0.18 m of row for each AU), with a **beam of light** that travels from the Sun to Neptune and shows when it reaches each planet (3 minutes to Mercury, 8 to Earth, over 4 hours to Neptune). Up close, **Show Earth Beside It** places Earth next to a world at the true size ratio, and Venus has **Peel Away the Clouds**.
+
+### Lesson objectives → activities
+
+| Objective | Activity |
+| --- | --- |
+| Identify the planets in our solar system | **Explore** the worlds with their names (which can be hidden), and **Who Am I?**: a planet appears with no name, up to three clues are read, and its name is picked (10, 6 or 3 points). |
+| Understand differences between planets, including size and position | The **Real Sizes** and **Real Distances** rows, **Earth beside it**, the facts and numbers for each world, and the moons that orbit it. |
+| Explain how the planets are ordered | **Put in Order:** the planets are shuffled; students drag each to a number (or press two to swap), check their order, and are told how many are in the right place. A hint places one for them. |
+
+**In a class.** The teacher's Show Everyone button brings every student to the world the teacher is looking at. Each student has their own sky (no bench is copied: `classCopy = false`).
+
+**Pictures and honesty.** The planet maps are from Solar System Scope (CC BY 4.0), at 2048 wide for the close-up (loaded only while a world is looked at, then let go) and 1024 wide for the row. The big moons, Pluto and the small moons are drawn in code from fixed seeds; Ceres, Eris, Haumea and Makemake are artists' impressions, and the lesson says so. Moon counts change every year, so they are worded "more than". Sources and licences: [`CREDITS.md`](lessons/solar-system/CREDITS.md); rebuilding the textures: `tools/solar-system/make-textures.cjs`.
+
 ## Hiroshima, 6 August 1945
 
 A virtual-reality visit to the streets round the Industrial Promotion Hall (today the Atomic Bomb Dome) in
@@ -786,6 +807,12 @@ lessons/organs-lab/
   src/model/                       Body (skeleton, desk, organs, function cards), Board (class board)
 tools/organs-model/                rebuilds body.glb from the BodyParts3D files and the Visible Human skull (not needed to run anything)
 tools/lesson-images/               captures the lessons page pictures from the lessons (not needed to run anything)
+lessons/solar-system/
+  textures/                        planet and sky pictures (Solar System Scope, CC BY 4.0), 1024 and 2048 wide
+  src/data/bodies.js               the thirteen stations: facts, moons, clues for Who Am I
+  src/model/                       Space (the filter), Bodies (every world), World (layout, swipe, rows, order), Textures (maps and the moons drawn in code), SpaceSound
+  src/ui/panels.js                 the menus and the information panel
+tools/solar-system/                makes the texture files from the downloaded maps (not needed to run anything)
 lessons/pc-builder/
   src/data/parts.js, rules.js      the parts catalogue and compatibility rules
   src/model/                       life-size part models, the case + slots, tray, power-on + tour

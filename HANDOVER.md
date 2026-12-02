@@ -86,6 +86,8 @@ The project's own code has **no licence file yet**: the owner should choose one 
 | Some Reef Dive models | CC0 | yes |
 | **Heart Lab heart model** (`lessons/heart-lab/models/heart.glb`, `heart.json`) | CC BY-SA 2.1 Japan (BodyParts3D) | yes, keep the credit in its `CREDITS.md`; changes to these two files stay under the same licence |
 | **Identifying Organs skeleton and organs** (`lessons/organs-lab/models/body.glb`) | CC BY-SA 2.1 Japan (BodyParts3D), except the skull: CC BY 4.0 (Visible Human, NIH 3D) | yes, keep both credits in its `CREDITS.md`; changes to this file stay under the same licence |
+| **Solar System planet and sky pictures** (`lessons/solar-system/textures/`) | CC BY 4.0 (Solar System Scope, based on NASA data) | yes, keep the credit in its `CREDITS.md` and on its start screen; some are artists' impressions, as the lesson says |
+| Solar System (everything else: moons, filter, effects) | made in code for this project, following the original Inspired Education EngageVR lesson | yes (it is the project’s own) |
 | Identifying Organs (everything else) | made in code for this project, following the original Inspired Education EngageVR lesson | yes (it is the project’s own) |
 | Acid Lab (everything) | made in code for this project | yes (it is the project’s own) |
 | Lithium Reactions (everything) | made in code for this project, following the original Inspired Education EngageVR lesson | yes (it is the project’s own) |

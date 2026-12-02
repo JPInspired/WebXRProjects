@@ -7,7 +7,8 @@ import { SPECIES, ORDER, KEY, ANSWERS } from './data/species.js';
 import { Ecosystem, BASE_ENV } from './model/Ecosystem.js';
 import { Reef } from './model/Reef.js';
 import { Sea } from './model/Sea.js';
-import { Water, OceanSound, addBlend } from './model/Water.js';
+import { Water, OceanSound } from './model/Water.js';
+import { addBlend } from '../../../shared/fx/Blend.js';
 import { loadModelOverrides, makeBody } from './model/bodies.js';
 import { drawControls, drawInfo, drawCard } from './ui/panels.js';
 

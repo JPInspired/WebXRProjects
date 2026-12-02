@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; upgrade-insecure-requests; script-src 'self' 'wasm-unsafe-eval' 'sha256-MTH3dJ7jGw/UXgHWfAqtrzHFc7G4tzOaVbPe6wepXtU=' 'sha256-3WlHA+9jrH9PKmcRa+myCcaFAh0KS7zXfl8LN8aJhzc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: wss://nos.lol wss://relay.primal.net wss://nostr.mom; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>try { const t = localStorage.getItem('webxr-classes:theme'); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
+  <title>Solar System</title>
+  <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+  <meta name="description" content="Stand inside a planetarium in mixed reality (WebXR): the Sun, the eight planets, their moons, the asteroid belt, the Kuiper Belt, comets and the Oort Cloud stand round you in order. Pull the sky sideways to turn it, look closer at each world, compare real sizes and distances, then put the planets in order.">
+  <!-- link preview: written by tools/lesson-images/share-picture.mjs (run it again if the site moves) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="WebXR Library">
+  <meta property="og:title" content="Solar System · WebXR Library">
+  <meta property="og:description" content="Stand inside a planetarium in mixed reality (WebXR): the Sun, the eight planets, their moons, the asteroid belt, the Kuiper Belt, comets and the Oort Cloud stand round you in order. Pull the sky sideways to turn it, look closer at each world, compare real sizes and distances, then put the planets in order.">
+  <meta property="og:url" content="https://jpinspired.github.io/WebXRProjects/lessons/solar-system/">
+  <meta property="og:image" content="https://jpinspired.github.io/WebXRProjects/assets/share/solar-system.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Solar System: a picture from the lesson">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- /link preview -->
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "../../shared/vendor/three/build/three.module.js",
+        "three/addons/": "../../shared/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="overlay">
+    <figure class="shot"><img src="../../assets/lessons/solar-system.webp" data-loop="../../assets/lessons/solar-system-loop.webp" alt="" width="960" height="600"></figure>
+    <span class="eyebrow" data-subject="physics">Physics</span>
+    <h1>Solar System</h1>
+    <p>Your classroom becomes a planetarium. The Sun, the planets and their moons, the asteroid belt, comets and the edge of the system stand round you in order. Turn the sky, look closer, compare real sizes and distances, then put the planets in order.</p>
+    <div class="buttons">
+      <button id="btn-ar" disabled>Checking for Mixed Reality…</button>
+      <button id="btn-vr" class="secondary" hidden>Enter VR</button>
+    </div>
+    <p class="hint" id="hint"></p>
+    <p class="hint credits">Planet maps by Solar System Scope (CC BY 4.0), moons and some worlds drawn in code — <a href="CREDITS.md" target="_blank" rel="noopener">credits &amp; licences</a></p>
+  </div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

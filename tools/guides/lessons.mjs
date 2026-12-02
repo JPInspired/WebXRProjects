@@ -141,6 +141,13 @@ export const GUIDES = [
     tips: ['Encourage students to read the explanation whenever a part is refused.', 'Ask what would happen if a single component were removed.', 'The laptop case is a useful comparison once a desktop has been built.'],
   },
   {
+    id: 'solar-system', title: 'Solar System', subject: 'physics', mins: 35, ages: 'Ages 7–14 · KS2–KS3', mode: 'Mixed reality · on your own',
+    intro: 'The classroom becomes a planetarium: the Sun, the planets and their moons, the asteroid belt, comets and the edge of the system stand round each student, in order from the Sun.',
+    aims: ['Identify the planets of the Solar System', 'Describe how the planets differ, including their size and their distance from the Sun', 'Explain how the planets are ordered, and why the order is not random', 'Name other objects in the Solar System: moons, dwarf planets, the asteroid belt, comets and the Oort Cloud'],
+    steps: [['Explore', 'Students turn the sky by pulling it sideways, press a world to bring it close, and read its facts. Moons orbit it, and the names can be hidden.'], ['Compare', 'In Real Sizes the planets stand side by side at their true relative sizes. In Real Distances they are as far apart as they really are, and a beam of light is timed from the Sun to Neptune.'], ['Put in Order', 'The planets are shuffled. Students drag each one to a number, check their order and see which are in the right place.'], ['Who Am I?', 'A planet appears with no name. Students read up to three clues and pick its name: the fewer clues, the more points.']],
+    tips: ['Start in the overview and ask which planet is closest to the Sun, then check it by pressing that world.', 'Use Show Everyone to bring the class to one world together, such as Saturn or the Asteroid Belt.', 'Hide the names in Put in Order for a challenge that depends on what each planet looks like.', 'The Real Distances row shows how empty the Solar System is: ask students why it cannot be drawn to scale on a page.', 'Moon and planet counts keep growing as telescopes improve, so the lesson says more than rather than an exact number.'],
+  },
+  {
     id: 'art-gallery', title: 'Art Gallery', subject: 'art', mins: 40, ages: 'Ages 7–18 · KS2–KS5', mode: 'Mixed reality · seated',
     intro: 'Twelve famous paintings arrive on an easel at each desk, at their real size wherever they fit.',
     aims: ['Recognise twelve famous paintings and their artists', 'Describe details of technique and meaning in a painting', 'Place works of art in their historical context', 'Compare the scale of paintings with their reproductions'],
