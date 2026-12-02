@@ -3,6 +3,7 @@ import { connect } from './transport.js';
 import { NET_CONFIG } from './config.js';
 import { openLobby } from './lobby.js';
 import { teacherKey, prove, check, pinned, pin, keysSupported, FP_RE } from './teacherKey.js';
+import { shownName } from './name.js';
 
 // Shared sessions: everyone keeps their own lab, placed in front of them; the teacher's bench is copied behind
 // every student's own (LabMirror.js).
@@ -35,7 +36,7 @@ export function sessionFromURL() {
 
 export function myName() {
   try {
-    return localStorage.getItem('webxr-classes:name') || 'Guest';
+    return shownName(localStorage.getItem('webxr-classes:name'));
   } catch {
     return 'Guest';
   }
@@ -278,7 +279,7 @@ export class Presence {
       if (!d || typeof d !== 'object') return;
       const p = this.ensure(id);
       this.heard(id);
-      p.name = String(d.name ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, '').trim().slice(0, 24) || 'Guest'; // (no hidden or direction-flipping characters)
+      p.name = shownName(d.name); // (3 to 12 safe characters: shared/net/name.js)
       p.trust = typeof d.trust === 'string' && FP_RE.test(d.trust) ? d.trust : null;
       p.claims = !!d.host; // (says it is a teacher: no vote in decideTeacher)
       if (!this.secure) p.host = !!d.host; // (no cryptography here: as before)

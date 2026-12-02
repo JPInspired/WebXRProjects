@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ON2fjFqTommKjaBR1mMh2SE+EKl1H+y6woCXC9vg6qI=' 'sha256-mbUPjhBDccTfTeoI1V/sd6oZuUx+zqHR4NHtqUDLFE0=' 'sha256-h9pHyWs+c5amuUgi43ZyuRLkYHgZz5XoEPMtqU1toAY=' 'sha256-YLmJy+vLaD3ZcBOVUs3bCbXPG8DqgAeh6QPw+gaNPYM=' 'sha256-ftZE1LeHKmu48DAjUwxzfzNsDVD/k/cBI4WbHTE9Z48='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: wss://nos.lol wss://relay.primal.net wss://nostr.mom; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ON2fjFqTommKjaBR1mMh2SE+EKl1H+y6woCXC9vg6qI=' 'sha256-mbUPjhBDccTfTeoI1V/sd6oZuUx+zqHR4NHtqUDLFE0=' 'sha256-C8AdwcsuptoQJV7TlgXErCi0JDJ5c663f96rwJuL0mM=' 'sha256-YLmJy+vLaD3ZcBOVUs3bCbXPG8DqgAeh6QPw+gaNPYM=' 'sha256-ftZE1LeHKmu48DAjUwxzfzNsDVD/k/cBI4WbHTE9Z48='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: wss://nos.lol wss://relay.primal.net wss://nostr.mom; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>WebXR Library</title>
   <meta name="description" content="Mixed reality lessons in science, computing, art and the humanities that run in the browser: open them on a Meta Quest or any screen, alone or as a whole class.">
@@ -286,8 +286,8 @@
       <div class="wrap">
         <p class="say"><b>Joining a Class?</b>Enter the code your teacher shares, on the same Wi-Fi as the teacher.</p>
         <form id="class-join">
-          <input id="class-code" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Class code">
-          <input id="class-name" maxlength="24" placeholder="Your name" autocomplete="nickname" aria-label="Your name">
+          <input id="class-code" maxlength="6" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Class code">
+          <input id="class-name" minlength="3" maxlength="12" placeholder="Your name" autocomplete="nickname" aria-label="Your name">
           <button class="btn primary" id="class-go">Join the Class</button>
         </form>
         <p class="status" id="class-status" role="status"></p>
@@ -603,7 +603,7 @@
     <h2 id="lesson-title">Lesson</h2>
     <p>How would you like to open it?</p>
     <a class="guide-link" id="guide-link" href="guide/">Read the Teacher Guide</a>
-    <label class="field">Your name (shown to others in a class session)<input id="name" maxlength="24" placeholder="e.g. Alex" autocomplete="nickname"></label>
+    <label class="field">Your name (shown to others in a class session)<input id="name" minlength="3" maxlength="12" placeholder="e.g. Alex" autocomplete="nickname"></label>
     <div class="choices">
       <button class="big primary" id="solo">Open Independently<small>Just you</small></button>
       <button class="big" id="create">Start a Class Session<small>Receive a code that a colleague or class can join. Everyone works on their own model and sees each other.</small></button>
@@ -620,6 +620,7 @@
 
   <script type="module">
     import { newSessionCode } from './shared/net/code.js';
+    import { cleanName, validName, NAME_MIN, NAME_MAX } from './shared/net/name.js';
     import { findClass } from './shared/net/lobby.js';
     import { wasRemoved as removedFrom } from './shared/net/removed.js';
 
@@ -634,8 +635,12 @@
     // ── your name ──
     const nameInput = document.getElementById('name');
     try { nameInput.value = localStorage.getItem('webxr-classes:name') || ''; } catch {}
+    // (letters, numbers, spaces, - . ' only, 3 to 12 characters: shared/net/name.js; anything else is removed as you type)
+    const tidyName = (el) => { const v = el.value.replace(/[^\p{L}\p{M}\p{N} .'\-]/gu, '').replace(/\s+/g, ' ').trimStart().slice(0, NAME_MAX); if (v !== el.value) el.value = v; };
+    nameInput.value = cleanName(nameInput.value);
     nameInput.addEventListener('input', () => {
-      try { localStorage.setItem('webxr-classes:name', nameInput.value.trim()); } catch {}
+      tidyName(nameInput);
+      try { localStorage.setItem('webxr-classes:name', cleanName(nameInput.value)); } catch {}
     });
 
     // ── opening a lesson: the page fades out for a moment first (the lesson fades in) ──
@@ -658,8 +663,9 @@
       const say = (text, bad = false) => { status.textContent = text; status.classList.toggle('bad', bad); };
       nameIn.value = nameInput.value;
       const keepName = (from, to) => from.addEventListener('input', () => {
+        tidyName(from);
         to.value = from.value;
-        try { localStorage.setItem('webxr-classes:name', from.value.trim()); } catch {}
+        try { localStorage.setItem('webxr-classes:name', cleanName(from.value)); } catch {}
       });
       keepName(nameIn, nameInput);
       keepName(nameInput, nameIn);
@@ -671,7 +677,8 @@
         e.preventDefault();
         if (busy) return;
         const code = codeIn.value;
-        if (code.length !== 4) return say('Enter the four-character code your teacher shares.', true);
+        if (code.length !== 6) return say('Enter the six-character code your teacher shares.', true);
+        if (!validName(nameIn.value)) { nameIn.focus(); return say(`Enter your name: ${NAME_MIN} to ${NAME_MAX} letters or numbers.`, true); }
         busy = true;
         goBtn.disabled = true;
         say(`Looking for class ${code}…`);
@@ -691,7 +698,7 @@
           goBtn.disabled = false;
         }
       };
-      if (params.get('join')) { codeIn.value = params.get('join').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); }
+      if (params.get('join')) { codeIn.value = params.get('join').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); }
     }
 
     // ── subject filter: one button per section (made from the sections, so adding a section adds its button) ──
@@ -807,14 +814,21 @@
       leaveTo(url.toString());
     };
     document.getElementById('solo').onclick = () => go(null);
-    document.getElementById('create').onclick = () => go(newSessionCode(), true);
+    const needName = () => {
+      if (validName(nameInput.value)) return true;
+      document.getElementById('error').textContent = `Enter your name first: ${NAME_MIN} to ${NAME_MAX} letters or numbers.`;
+      nameInput.focus();
+      return false;
+    };
+    document.getElementById('create').onclick = () => needName() && go(newSessionCode(), true);
     document.getElementById('join').onsubmit = (e) => {
       e.preventDefault();
       const code = document.getElementById('code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-      if (code.length < 4) {
-        document.getElementById('error').textContent = 'Enter the four-character code your teacher shows.';
+      if (code.length !== 6) {
+        document.getElementById('error').textContent = 'Enter the six-character code your teacher shows.';
         return;
       }
+      if (!needName()) return;
       // one way to join: the box at the top of the page (it finds the class and its real teacher)
       dialog.close();
       document.getElementById('class-code').value = code.slice(0, 4);
