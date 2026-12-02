@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 
+// scratch objects reused every frame (no garbage for the headset to collect)
+const _wCam = new THREE.Vector3(), _wSp = new THREE.Vector3(), _wMe = new THREE.Vector3(), _wV = new THREE.Vector3(), _wObj = new THREE.Object3D();
+
 // Makes the real classroom look underwater (through passthrough), and the virtual sea life sit in it:
 //  • a water tint around your head (lighter above, deeper below), drawn BEHIND the sea life so it can be
 //    strong on the real room while the animals stay vivid; three strengths (light / medium / deep)
@@ -320,7 +323,7 @@ export class Water {
   update(dt) {
     this.time += dt;
     const t = this.time;
-    const cam = this.app.viewCamera().getWorldPosition(new THREE.Vector3());
+    const cam = this.app.viewCamera().getWorldPosition(_wCam);
     this.dome.position.copy(cam);
     const lv = WATER_LEVELS[this.level];
     // colour: bluer when clear, greener with a bloom, darker and more opaque when murky
@@ -344,7 +347,8 @@ export class Water {
     bed.uTint.value.copy(u.uMid.value);
     for (const s of this.shafts) {
       s.material.opacity = (0.32 + 0.14 * Math.sin(t * 0.4 + s.userData.phase)) * (1 - this.murk * 0.8);
-      s.rotation.y = Math.atan2(cam.x - s.getWorldPosition(new THREE.Vector3()).x, cam.z - s.getWorldPosition(new THREE.Vector3()).z);
+      const sp = s.getWorldPosition(_wSp);
+      s.rotation.y = Math.atan2(cam.x - sp.x, cam.z - sp.z);
     }
 
     // particle size: pixels per metre, from the real framebuffer height (much taller in the headset)
@@ -355,7 +359,7 @@ export class Water {
     // marine snow drifts slowly down and sideways (worked out from the shared clock, in the reef's frame),
     // and the 5 m box of flakes repeats so there are always flakes around you
     const wrap = (v, c) => c + ((((v - c + 2.5) % 5) + 5) % 5) - 2.5;
-    const me = this.root.worldToLocal(cam.clone());
+    const me = this.root.worldToLocal(_wMe.copy(cam));
     for (const [pts, base, fall, sway] of [[this.snow, this.snowBase, 0.018, 0.04], [this.motes, this.motesBase, 0.006, 0.07]]) {
       const p = pts.geometry.attributes.position;
       for (let i = 0; i < p.count; i++) {
@@ -379,9 +383,11 @@ export class Water {
     });
     if (Math.random() < dt * 4) {
       const v = this.vents[Math.floor(Math.random() * this.vents.length)];
-      this.spawnBubble(this.root.localToWorld(v.clone()), 0.003 + Math.random() * 0.004);
+      this.spawnBubble(this.root.localToWorld(_wV.copy(v)), 0.003 + Math.random() * 0.004);
     }
-    const m = new THREE.Object3D();
+    const m = _wObj;
+    m.position.set(0, 0, 0);
+    m.scale.setScalar(1);
     this.bubbleData.forEach((b, i) => {
       if (b.life > 0) {
         b.life -= dt;

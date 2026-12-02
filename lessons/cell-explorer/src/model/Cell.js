@@ -3,6 +3,9 @@ import { ORGANELLES, CELLS, PROCESSES } from '../data/cells.js';
 import * as O from './organelles.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
+// scratch objects reused every frame (no garbage for the headset to collect)
+const _cQ = new THREE.Quaternion(), _cN = new THREE.Vector3(), _cC = new THREE.Vector3(), _cGrey = new THREE.Color(0x8a8f99), _cTmp = new THREE.Color();
+
 // One cell (animal, plant or bacterium), cut open so you can see inside.
 //  • every organelle is registered by id, so it can be named, tapped, pulled out or "knocked out"
 //  • knocking an organelle out switches off the jobs (processes) that depend on it, and you see it:
@@ -307,9 +310,9 @@ export class Cell {
   update(dt) {
     this.time += dt;
     // Cutting plane, in world space: keep the half of the cell away from you.
-    const q = this.group.getWorldQuaternion(new THREE.Quaternion());
-    const n = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
-    const c = this.group.getWorldPosition(new THREE.Vector3());
+    const q = this.group.getWorldQuaternion(_cQ);
+    const n = _cN.set(0, 0, -1).applyQuaternion(q);
+    const c = this.group.getWorldPosition(_cC);
     this.clip.setFromNormalAndCoplanarPoint(n, this.cut ? c : c.addScaledVector(n, -10));
 
     const energy = this.status('energy');
@@ -331,8 +334,8 @@ export class Cell {
     // A cell with no energy goes grey.
     for (const m of this.membraneMats) m.emissive.setHex(0x000000);
     const tint = energy === 0 ? 0.6 : 0;
-    for (const m of this.membraneMats) m.color.lerp(new THREE.Color(0x8a8f99), tint * dt * 2);
-    if (energy > 0) for (const m of this.membraneMats) m.color.lerp(new THREE.Color(m.userData.base ?? (m.userData.base = m.color.getHex())), dt * 2);
+    for (const m of this.membraneMats) m.color.lerp(_cGrey, tint * dt * 2);
+    if (energy > 0) for (const m of this.membraneMats) m.color.lerp(_cTmp.setHex(m.userData.base ?? (m.userData.base = m.color.getHex())), dt * 2);
 
     // Plant: no vacuole → plasmolysis (contents shrink from the wall); no wall → the cell swells.
     let target = 1;

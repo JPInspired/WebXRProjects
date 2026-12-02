@@ -5,6 +5,9 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { benchTop, metalMaterial } from '../../../../shared/lab/kit.js';
 import { mirrorLine } from '../../../../shared/net/LabMirror.js'; // (the class copy draws these lines from their points)
 
+// scratch objects reused every frame (no garbage for the headset to collect)
+const _rA = new THREE.Vector3(), _rB = new THREE.Vector3(), _rP = new THREE.Vector3(), _rCam = new THREE.Vector3();
+
 /** A small square picture drawn in code (warning signs, grilles), as a texture. */
 function drawn(size, draw) {
   const c = document.createElement('canvas');
@@ -553,14 +556,14 @@ export class Bench {
   }
 
   updateCable() {
-    const a = new THREE.Vector3(COUNTER.x - 0.065, TOP + 0.03, COUNTER.z);
-    const b = this.probe.localToWorld(new THREE.Vector3(0.11, 0, 0));
+    const a = _rA.set(COUNTER.x - 0.065, TOP + 0.03, COUNTER.z);
+    const b = this.probe.localToWorld(_rB.set(0.11, 0, 0));
     this.group.worldToLocal(b);
     const pos = this.cable.geometry.attributes.position;
     const sag = Math.max(0.01, 0.06 - Math.abs(a.y - b.y) * 0.3);
     for (let i = 0; i < pos.count; i++) {
       const t = i / (pos.count - 1);
-      const p = a.clone().lerp(b, t);
+      const p = _rP.copy(a).lerp(b, t);
       p.y = Math.max(TOP + 0.002, p.y - sag * Math.sin(Math.PI * t));
       pos.setXYZ(i, p.x, p.y, p.z);
     }
@@ -575,7 +578,7 @@ export class Bench {
     this.held.visible = !!s;
     if (!s) return;
     this.held.position.copy(s.group.position);
-    this.held.lookAt(this.app.viewCamera().getWorldPosition(new THREE.Vector3()));
+    this.held.lookAt(this.app.viewCamera().getWorldPosition(_rCam));
   }
 
   drawScreen() {

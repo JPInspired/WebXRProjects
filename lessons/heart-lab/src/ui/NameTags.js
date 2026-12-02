@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { makeLabel } from '../../../../shared/ui/labels.js';
 import { PARTS, partsFor } from '../data/heart.js';
 
+// scratch objects reused every frame (no garbage for the headset to collect)
+const _nM = new THREE.Matrix4(), _nEye = new THREE.Vector3(), _nFwd = new THREE.Vector3(), _nUp = new THREE.Vector3(), _nRight = new THREE.Vector3(), _nQ = new THREE.Quaternion(), _nP = new THREE.Vector3(), _nEdge = new THREE.Vector3();
+
 // Name tags like a textbook diagram: two neat columns either side of the heart, each with a thin line to its
 // part. Every frame they are laid out again for where you are looking from (parts on your left get a tag on the
 // left, sorted top to bottom and spaced so no two overlap), so they stay readable however the heart is turned.
@@ -49,13 +52,13 @@ export class NameTags {
     const heart = this.heart;
     const g = heart.group;
     g.updateMatrixWorld(true);
-    const toLocal = g.matrixWorld.clone().invert();
+    const toLocal = _nM.copy(g.matrixWorld).invert();
     // view axes in the heart group's coordinates
-    const eye = camera.getWorldPosition(new THREE.Vector3()).applyMatrix4(toLocal);
-    const fwd = eye.clone().normalize(); // from the heart towards you
-    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion()));
+    const eye = camera.getWorldPosition(_nEye).applyMatrix4(toLocal);
+    const fwd = _nFwd.copy(eye).normalize(); // from the heart towards you
+    const up = _nUp.set(0, 1, 0).applyQuaternion(camera.getWorldQuaternion(_nQ));
     up.transformDirection(toLocal);
-    const right = new THREE.Vector3().crossVectors(up, fwd).normalize();
+    const right = _nRight.crossVectors(up, fwd).normalize();
     up.crossVectors(fwd, right).normalize();
     const h = this.height / g.scale.x;
     const gap = h * 1.25;
@@ -93,10 +96,10 @@ export class NameTags {
       const dir = side ? 1 : -1;
       col.forEach((i, k) => {
         const x = dir * (R + i.t.w / 2);
-        const p = right.clone().multiplyScalar(x).addScaledVector(up, ys[k]);
+        const p = _nP.copy(right).multiplyScalar(x).addScaledVector(up, ys[k]);
         i.t.sprite.position.copy(p);
         // leader line: from the part to the near edge of its tag
-        const edge = right.clone().multiplyScalar(dir * R).addScaledVector(up, ys[k]);
+        const edge = _nEdge.copy(right).multiplyScalar(dir * R).addScaledVector(up, ys[k]);
         if (n < 24) {
           pos.setXYZ(n * 2, i.a.x, i.a.y, i.a.z);
           pos.setXYZ(n * 2 + 1, edge.x, edge.y, edge.z);

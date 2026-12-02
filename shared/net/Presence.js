@@ -98,11 +98,17 @@ export class Presence {
     this.reconnects = 0;
     this.open();
     if (this.auto) {
-      addEventListener('online', () => this.reconnect('online'));
-      document.addEventListener('visibilitychange', () => {
+      const onOnline = () => this.reconnect('online');
+      const onVisible = () => {
         if (document.hidden) this.hiddenAt = performance.now();
         else if (this.hiddenAt && performance.now() - this.hiddenAt > 4000) this.check('woke');
-      });
+      };
+      addEventListener('online', onOnline);
+      document.addEventListener('visibilitychange', onVisible);
+      this.unlisten = () => {
+        removeEventListener('online', onOnline);
+        document.removeEventListener('visibilitychange', onVisible);
+      };
       // once a second, whether or not the page is drawing (a background tab, or a headset that is off)
       this.beat = setInterval(() => {
         const now = performance.now();
@@ -281,6 +287,7 @@ export class Presence {
       const p = this.ensure(id);
       this.heard(id);
       p.name = shownName(d.name); // (3 to 12 safe characters: shared/net/name.js)
+      p.named = true; // (their hello has arrived: the name is theirs, not the placeholder)
       p.trust = typeof d.trust === 'string' && FP_RE.test(d.trust) ? d.trust : null;
       p.claims = !!d.host; // (says it is a teacher: no vote in decideTeacher)
       if (!this.secure) p.host = !!d.host; // (no cryptography here: as before)
@@ -583,6 +590,8 @@ export class Presence {
     this.auto = false;
     clearTimeout(this.retryTimer);
     clearInterval(this.beat);
+    this.unlisten?.();
+    this.unlisten = null;
     this.closeTransport();
   }
 }

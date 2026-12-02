@@ -806,12 +806,22 @@ export class LessonApp {
   onPeerJoinedAdmin(id) {
     this.broadcastAdmin(id);
     // a closed class: someone new is removed once their name arrives (anyone in the class when it closed may rejoin)
-    if (this.admin.closed) setTimeout(() => {
-      const p = this.presence?.peers.get(id);
-      if (!this.admin.closed || !p || this.admin.members?.has(p.name)) return;
-      this.removeNow(id);
-      this.explain({ title: 'Someone Tried to Join', text: `${p.name} tried to join while the class was closed, and was turned away. Tap Class Closed to let people in again.` });
-    }, 4000);
+    // (nobody is turned away until their own hello has arrived: before it, every newcomer is only the placeholder "Guest")
+    if (this.admin.closed) {
+      let tries = 0;
+      const decide = () => {
+        const p = this.presence?.peers.get(id);
+        if (!this.admin.closed || !p) return;
+        if (!p.named) {
+          if (++tries < 8) setTimeout(decide, 3000); // wait up to about 24 s for the name
+          return; // never named: not removed (it cannot be told apart from a slow connection)
+        }
+        if (this.admin.members?.has(p.name)) return;
+        this.removeNow(id);
+        this.explain({ title: 'Someone Tried to Join', text: `${p.name} tried to join while the class was closed, and was turned away. Tap Class Closed to let people in again.` });
+      };
+      setTimeout(decide, 3000);
+    }
     if (this.roomRefOut) this.presence.roomCh?.send(this.roomRefOut, id);
   }
 
