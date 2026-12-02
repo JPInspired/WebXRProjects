@@ -32,6 +32,9 @@ export const ERA = {
  * The ⓘ markers: where they stand (x, y, z in metres; see src/world/layout.js), in which moments they show, and
  * their text. `look` is where the "go to" button turns you to face.
  */
+/** A ground-level point: stands at head height at (x, z), on the street. */
+const g = (id, eras, x, z, en, el) => ({ id, eras, ground: true, at: [x, 1.7, z], en, el });
+
 export const MARKERS = [
   // ── the morning of 6 August 1945 ──
   { id: 'hall', eras: ['before'], at: [8, 30, 4], view: { pos: [-8, 0, -34], look: [10, 12, 8] },
@@ -74,13 +77,13 @@ export const MARKERS = [
     el: { title: 'Εβδομήντα Πέντε Χρόνια', kind: 'Μια πρόβλεψη που διαψεύστηκε', facts: ['Λεγόταν ότι τίποτα δεν θα φύτρωνε στη Χιροσίμα για 75 χρόνια.', 'Κι όμως, εκείνο το φθινόπωρο φύτρωσαν νέοι βλαστοί στα ερείπια και η κόκκινη πικροδάφνη άνθισε. Αργότερα έγινε το λουλούδι της πόλης.'] } },
 
   // ── 1958: the city of the novel ──
-  { id: 'park', eras: ['rebuilt', 'today'], at: [-150, 6, 120], view: { pos: [-150, 0, 95], look: [-150, 3, 150] },
+  { id: 'park', eras: ['rebuilt', 'today'], at: [-120, 6, 170], view: { pos: [-120, 0, 190], look: [-120, 3, 170] },
     en: { title: 'Peace Memorial Park', kind: 'Designed by Kenzo Tange', facts: ['The park was laid out where the busy Nakajima district had stood.', 'The architect Kenzo Tange lined up its museum, the Cenotaph and the ruined hall across the river along one straight line.', 'The Peace Memorial Museum opened in 1955.'] },
     el: { title: 'Πάρκο Μνήμης της Ειρήνης', kind: 'Σχέδιο του Κένζο Τάνγκε', facts: ['Το πάρκο δημιουργήθηκε εκεί όπου βρισκόταν η πολύβουη συνοικία Νακατζίμα.', 'Ο αρχιτέκτονας Κένζο Τάνγκε έστησε το μουσείο, το Κενοτάφιο και το ερειπωμένο μέγαρο απέναντι στο ποτάμι πάνω σε μία ευθεία γραμμή.', 'Το Μουσείο Μνήμης της Ειρήνης άνοιξε το 1955.'] } },
-  { id: 'cenotaph', eras: ['rebuilt', 'today'], at: [-150, 5, 175], view: { pos: [-150, 0, 200], look: [-150, 2, 175] },
+  { id: 'cenotaph', eras: ['rebuilt', 'today'], at: [-100, 5, 230], view: { pos: [-100, 0, 246], look: [-100, 2, 230] },
     en: { title: 'The Cenotaph', kind: '1952', facts: ['The saddle-shaped arch shelters a stone chest holding the names of those who died, a list that still grows each year.', 'Its words read: “Let all the souls here rest in peace, for we shall not repeat the evil.”', 'Through the arch you can see the ruined hall.'] },
     el: { title: 'Το Κενοτάφιο', kind: '1952', facts: ['Η καμάρα σε σχήμα σέλας προστατεύει μια πέτρινη λάρνακα με τα ονόματα όσων πέθαναν, έναν κατάλογο που μεγαλώνει κάθε χρόνο.', 'Η επιγραφή γράφει: «Ας αναπαυθούν εν ειρήνη όλες οι ψυχές εδώ, γιατί δεν θα επαναλάβουμε το κακό».', 'Μέσα από την καμάρα φαίνεται το ερειπωμένο μέγαρο.'] } },
-  { id: 'sadako', eras: ['rebuilt', 'today'], at: [-128, 9, 40], view: { pos: [-128, 0, 58], look: [-128, 4, 40] },
+  { id: 'sadako', eras: ['rebuilt', 'today'], at: [-140, 11, 110], view: { pos: [-140, 0, 126], look: [-140, 5, 110] },
     en: { title: 'Children’s Peace Monument', kind: 'Unveiled on 5 May 1958', facts: ['Sadako Sasaki was two years old when the bomb fell. Ten years later she fell ill with leukaemia, caused by the radiation.', 'In hospital she folded paper cranes: a Japanese tradition says a thousand cranes bring a wish. She died in 1955, aged twelve.', 'Her classmates raised money for this monument to every child who died because of the bomb.'] },
     el: { title: 'Μνημείο Ειρήνης των Παιδιών', kind: 'Αποκαλυπτήρια στις 5 Μαΐου 1958', facts: ['Η Σαντάκο Σασάκι ήταν δύο χρονών όταν έπεσε η βόμβα. Δέκα χρόνια αργότερα αρρώστησε από λευχαιμία, εξαιτίας της ακτινοβολίας.', 'Στο νοσοκομείο δίπλωνε χάρτινους γερανούς: μια ιαπωνική παράδοση λέει ότι χίλιοι γερανοί φέρνουν μια ευχή. Πέθανε το 1955, σε ηλικία δώδεκα ετών.', 'Οι συμμαθητές της μάζεψαν χρήματα για αυτό το μνημείο, αφιερωμένο σε κάθε παιδί που πέθανε εξαιτίας της βόμβας.'] } },
   { id: 'ruin-kept', eras: ['rebuilt'], at: [8, 28, 4], view: { pos: [-60, 0, -10], look: [8, 12, 4] },
@@ -100,18 +103,74 @@ export const MARKERS = [
   { id: 'dome-today', eras: ['today'], at: [8, 28, 4], view: { pos: [-60, 0, -10], look: [8, 12, 4] },
     en: { title: 'Atomic Bomb Dome', kind: 'World Heritage Site since 1996', facts: ['The ruined hall is kept as the bomb left it, held together with hidden steel supports.', 'It was listed by UNESCO in 1996 as a reminder of the destruction caused by nuclear weapons, and of the hope for peace.'] },
     el: { title: 'Θόλος της Ατομικής Βόμβας', kind: 'Μνημείο Παγκόσμιας Κληρονομιάς από το 1996', facts: ['Το ερειπωμένο μέγαρο διατηρείται όπως το άφησε η βόμβα, στηριγμένο με κρυφά χαλύβδινα στηρίγματα.', 'Η UNESCO το ανακήρυξε μνημείο το 1996, ως υπενθύμιση της καταστροφής που προκαλούν τα πυρηνικά όπλα και της ελπίδας για ειρήνη.'] } },
-  { id: 'flame', eras: ['today'], at: [-150, 4, 150], view: { pos: [-150, 0, 165], look: [-150, 1.5, 150] },
+  { id: 'flame', eras: ['today'], at: [-89, 4, 207], view: { pos: [-89, 0, 221], look: [-89, 1.5, 207] },
     en: { title: 'The Flame of Peace', kind: 'Lit in 1964', facts: ['The flame has burned since 1964.', 'It will be put out only when every nuclear weapon on Earth is gone.'] },
     el: { title: 'Η Φλόγα της Ειρήνης', kind: 'Αναμμένη από το 1964', facts: ['Η φλόγα καίει από το 1964.', 'Θα σβήσει μόνο όταν δεν θα υπάρχει πια κανένα πυρηνικό όπλο στη Γη.'] } },
-  { id: 'bell', eras: ['today'], at: [-102, 5, 70], view: { pos: [-102, 0, 84], look: [-102, 2, 70] },
+  { id: 'bell', eras: ['today'], at: [-95, 6, 95], view: { pos: [-95, 0, 110], look: [-95, 2, 95] },
     en: { title: 'The Peace Bell', kind: 'Since 1964', facts: ['Visitors are welcome to ring the bell for peace.', 'Its surface is a map of the world with no borders between the countries. Point at the log and pull the trigger (or click) to ring it.'] },
     el: { title: 'Η Καμπάνα της Ειρήνης', kind: 'Από το 1964', facts: ['Οι επισκέπτες μπορούν να χτυπήσουν την καμπάνα για την ειρήνη.', 'Η επιφάνειά της είναι ένας χάρτης του κόσμου χωρίς σύνορα ανάμεσα στις χώρες. Δείξτε το κούτσουρο και πατήστε τη σκανδάλη (ή κάντε κλικ) για να τη χτυπήσετε.'] } },
-  { id: 'cranes', eras: ['today'], at: [-128, 9, 40], view: { pos: [-128, 0, 58], look: [-128, 4, 40] },
+  { id: 'cranes', eras: ['today'], at: [-140, 11, 110], view: { pos: [-140, 0, 126], look: [-140, 5, 110] },
     en: { title: 'Ten Million Cranes', kind: 'Sent from around the world', facts: ['Every year people send about ten million paper cranes to the monument, many of them folded by school classes.', 'Choose Leave a Paper Crane on the left to add yours: in a class session, everyone sees each other’s cranes.'] },
     el: { title: 'Δέκα Εκατομμύρια Γερανοί', kind: 'Από όλο τον κόσμο', facts: ['Κάθε χρόνο οι άνθρωποι στέλνουν περίπου δέκα εκατομμύρια χάρτινους γερανούς στο μνημείο, πολλούς από αυτούς διπλωμένους από σχολικές τάξεις.', 'Επιλέξτε «Αφήστε έναν Χάρτινο Γερανό» στα αριστερά για να προσθέσετε τον δικό σας: σε μια ομαδική συνεδρία, όλοι βλέπουν τους γερανούς των άλλων.'] } },
   { id: 'ceremony', eras: ['today'], at: [40, 9, -30], view: { pos: [22, 0, -48], look: [60, 3, -10] },
     en: { title: 'Every 6 August', kind: 'The Peace Memorial Ceremony', facts: ['Each year on 6 August the city holds a ceremony in the park, and at 8:15 the whole city keeps a minute of silence.', 'In the evening, paper lanterns carrying messages of peace are floated down the river.'] },
     el: { title: 'Κάθε 6 Αυγούστου', kind: 'Η Τελετή Μνήμης της Ειρήνης', facts: ['Κάθε χρόνο στις 6 Αυγούστου η πόλη πραγματοποιεί τελετή στο πάρκο, και στις 8:15 όλη η πόλη τηρεί ενός λεπτού σιγή.', 'Το βράδυ, χάρτινα φανάρια με μηνύματα ειρήνης αφήνονται να ταξιδέψουν στο ποτάμι.'] } },
+
+  // ── ground-level points: small ⓘ posts at head height in the streets, found by walking up to them (each stands where it is true) ──
+  g("g-warning", ["before"], -8, -25,
+    {"title":"The Morning Warning","kind":"7:09 and 7:31","facts":["At 7:09 that morning an air-raid warning sounded in the city, because enemy aircraft had been seen. It ended at 7:31.","Many people went back to their work and their homes, believing the danger had passed."]},
+    {"title":"Η Πρωινή Προειδοποίηση","kind":"7:09 και 7:31","facts":["Στις 7:09 εκείνο το πρωί ηχούσε συναγερμός αεροπορικής επιδρομής στην πόλη, επειδή είχαν εντοπιστεί εχθρικά αεροπλάνα. Ο συναγερμός έληξε στις 7:31.","Πολλοί άνθρωποι επέστρεψαν στη δουλειά και στα σπίτια τους, πιστεύοντας ότι ο κίνδυνος είχε περάσει."]}),
+  g("g-tank", ["before"], 50, -33,
+    {"title":"Water for Fires","kind":"Civil defence","facts":["Because the city was built of wood, fire was the great fear. Water tanks stood beside the streets, and neighbours trained in fire-fighting.","Hiroshima had not yet been bombed like other Japanese cities, and many people wondered why."]},
+    {"title":"Νερό για τις Φωτιές","kind":"Πολιτική άμυνα","facts":["Επειδή η πόλη ήταν χτισμένη από ξύλο, ο μεγαλύτερος φόβος ήταν η φωτιά. Δεξαμενές νερού βρίσκονταν δίπλα στους δρόμους και οι γείτονες εκπαιδεύονταν στην πυρόσβεση.","Η Χιροσίμα δεν είχε βομβαρδιστεί όπως άλλες ιαπωνικές πόλεις, και πολλοί αναρωτιούνταν γιατί."]}),
+  g("g-bridge", ["before"], -100, -78,
+    {"title":"Aioi: Living Together","kind":"The name of the bridge","facts":["Aioi is a Japanese word that can mean “living together”.","Tram rails ran along the roadway, and the bridge led across to the island of Nakajima."]},
+    {"title":"Αϊόι: Να Ζούμε Μαζί","kind":"Το όνομα της γέφυρας","facts":["Η λέξη «Αϊόι» στα ιαπωνικά μπορεί να σημαίνει «ζούμε μαζί».","Στο οδόστρωμα υπήρχαν ράγες τραμ, και η γέφυρα οδηγούσε στο νησί Νακατζίμα."]}),
+  g("g-river", ["before"], -12, 34,
+    {"title":"The Riverside","kind":"Daily life","facts":["The rivers were part of everyday life: boats carried goods, and people washed and fished along the banks.","Stone steps led down to the water along the embankments."]},
+    {"title":"Η Όχθη του Ποταμού","kind":"Η καθημερινή ζωή","facts":["Τα ποτάμια ήταν μέρος της καθημερινότητας: βάρκες μετέφεραν εμπορεύματα και οι άνθρωποι έπλεναν και ψάρευαν στις όχθες.","Πέτρινα σκαλοπάτια οδηγούσαν στο νερό κατά μήκος των αναχωμάτων."]}),
+  g("g-shop", ["before"], 72, -5,
+    {"title":"Shops and Homes","kind":"The streets of the east bank","facts":["Many families lived above or behind their shop, so home and work were under one roof.","Wooden houses stood wall to wall, which is why fire was so dangerous."]},
+    {"title":"Μαγαζιά και Σπίτια","kind":"Οι δρόμοι της ανατολικής όχθης","facts":["Πολλές οικογένειες ζούσαν πάνω ή πίσω από το μαγαζί τους, οπότε το σπίτι και η δουλειά βρίσκονταν κάτω από την ίδια στέγη.","Τα ξύλινα σπίτια στέκονταν το ένα δίπλα στο άλλο, γι’ αυτό η φωτιά ήταν τόσο επικίνδυνη."]}),
+  g("g-water", ["after"], -12, 40,
+    {"title":"Looking for Water","kind":"The rivers","facts":["Many people who were hurt or burned went down to the rivers, looking for water and for relief from the heat of the fires.","The rivers soon filled with debris."]},
+    {"title":"Αναζητώντας Νερό","kind":"Τα ποτάμια","facts":["Πολλοί άνθρωποι που είχαν τραυματιστεί ή καεί κατέβηκαν στα ποτάμια, αναζητώντας νερό και ανακούφιση από τη ζέστη των φωτιών.","Τα ποτάμια γέμισαν γρήγορα με συντρίμμια."]}),
+  g("g-clocks", ["after"], 30, -30,
+    {"title":"Stopped Clocks","kind":"Found in the ruins","facts":["Some clocks and watches recovered from the ruins had stopped at about 8:15.","A few are kept today in the Peace Memorial Museum."]},
+    {"title":"Ρολόγια που Σταμάτησαν","kind":"Βρέθηκαν στα ερείπια","facts":["Κάποια ρολόγια που βρέθηκαν στα ερείπια είχαν σταματήσει περίπου στις 8:15.","Μερικά φυλάσσονται σήμερα στο Μουσείο Μνήμης της Ειρήνης."]}),
+  g("g-trees-after", ["after"], -9, -15,
+    {"title":"Trees That Survived","kind":"Hibaku trees","facts":["Some trees near the hypocentre were burned and left bare, but a number survived and grew leaves again the next spring.","Well over a hundred of these trees are still alive in the city. They are called hibaku trees: trees that were hit by the bomb."]},
+    {"title":"Δέντρα που Επέζησαν","kind":"Δέντρα «χιμπάκου»","facts":["Κάποια δέντρα κοντά στο υπόκεντρο κάηκαν και έμειναν γυμνά, αλλά αρκετά επέζησαν και έβγαλαν ξανά φύλλα την επόμενη άνοιξη.","Πάνω από εκατό από αυτά τα δέντρα ζουν ακόμη στην πόλη. Λέγονται δέντρα «χιμπάκου»: δέντρα που επλήγησαν από τη βόμβα."]}),
+  g("g-rubble", ["after"], 72, 60,
+    {"title":"The Ruined Streets","kind":"The afternoon","facts":["Within about two kilometres of the hypocentre, almost every building was destroyed or burned.","The streets were buried in rubble, and rescue workers came from outside the city to help."]},
+    {"title":"Οι Κατεστραμμένοι Δρόμοι","kind":"Το απόγευμα","facts":["Σε ακτίνα περίπου δύο χιλιομέτρων από το υπόκεντρο, σχεδόν κάθε κτίριο καταστράφηκε ή κάηκε.","Οι δρόμοι ήταν θαμμένοι στα συντρίμμια και ομάδες διάσωσης έφτασαν από έξω για να βοηθήσουν."]}),
+  g("g-boulevard", ["rebuilt"], 72, 150,
+    {"title":"Peace Boulevard","kind":"A very wide road","facts":["One of the main streets of the rebuilt city, Peace Boulevard, is about 100 metres wide.","Wide streets and open spaces helped to stop fires from spreading, and left room for trees."]},
+    {"title":"Λεωφόρος της Ειρήνης","kind":"Ένας πολύ πλατύς δρόμος","facts":["Ένας από τους κεντρικούς δρόμους της ξαναχτισμένης πόλης, η Λεωφόρος της Ειρήνης, έχει πλάτος περίπου 100 μέτρα.","Οι πλατιοί δρόμοι και οι ανοιχτοί χώροι εμπόδιζαν τις φωτιές να εξαπλωθούν και άφηναν χώρο για δέντρα."]}),
+  g("g-carp", ["rebuilt"], 160, 100,
+    {"title":"The Carp","kind":"A team for the city","facts":["In 1949 the people of Hiroshima started their own baseball team, the Hiroshima Carp.","The team had little money, and its first supporters gave what they could to keep it going."]},
+    {"title":"Οι Κυπρίνοι","kind":"Μια ομάδα για την πόλη","facts":["Το 1949 οι κάτοικοι της Χιροσίμα δημιούργησαν τη δική τους ομάδα μπέιζμπολ, τους Χιροσίμα Καρπ (Κυπρίνους).","Η ομάδα είχε λίγα χρήματα και οι πρώτοι οπαδοί έδιναν ό,τι μπορούσαν για να συνεχίσει."]}),
+  g("g-declaration", ["rebuilt"], -120, 175,
+    {"title":"A Message Each Year","kind":"The Peace Declaration","facts":["Since 1947 the mayor of Hiroshima has read a Peace Declaration every year on 6 August.","It asks the world to work for peace and for an end to nuclear weapons."]},
+    {"title":"Ένα Μήνυμα Κάθε Χρόνο","kind":"Η Διακήρυξη Ειρήνης","facts":["Από το 1947 ο δήμαρχος της Χιροσίμα διαβάζει κάθε χρόνο, στις 6 Αυγούστου, μια Διακήρυξη Ειρήνης.","Καλεί τον κόσμο να εργαστεί για την ειρήνη και για το τέλος των πυρηνικών όπλων."]}),
+  g("g-museum-1958", ["rebuilt"], -125, 282,
+    {"title":"The Museum on Pillars","kind":"Opened in 1955","facts":["The Peace Memorial Museum was designed by Kenzo Tange and opened in 1955.","It holds objects and photographs from the day of the bombing, so that visitors can understand what happened."]},
+    {"title":"Το Μουσείο πάνω σε Πυλώνες","kind":"Εγκαινιάστηκε το 1955","facts":["Το Μουσείο Μνήμης της Ειρήνης σχεδιάστηκε από τον Κένζο Τάνγκε και εγκαινιάστηκε το 1955.","Φιλοξενεί αντικείμενα και φωτογραφίες από την ημέρα του βομβαρδισμού, ώστε οι επισκέπτες να κατανοήσουν τι συνέβη."]}),
+  g("g-again", ["rebuilt"], -30, -78,
+    {"title":"Starting Again","kind":"The years of rebuilding","facts":["Rebuilding took years. Many families first lived in simple huts made from whatever could be found.","Slowly, new streets, shops and houses replaced the ruins."]},
+    {"title":"Ξανά από την Αρχή","kind":"Τα χρόνια της ανοικοδόμησης","facts":["Η ανοικοδόμηση κράτησε χρόνια. Πολλές οικογένειες έζησαν στην αρχή σε απλές παράγκες φτιαγμένες από ό,τι έβρισκαν.","Σιγά σιγά, νέοι δρόμοι, μαγαζιά και σπίτια αντικατέστησαν τα ερείπια."]}),
+  g("g-museum", ["today"], -125, 282,
+    {"title":"The Peace Memorial Museum","kind":"Opened in 1955","facts":["Visitors from all over the world come to see photographs and belongings from the day of the bombing.","Survivors tell their own stories there, so that their voices go on being heard."]},
+    {"title":"Το Μουσείο Μνήμης της Ειρήνης","kind":"Εγκαινιάστηκε το 1955","facts":["Επισκέπτες από όλο τον κόσμο έρχονται να δουν φωτογραφίες και προσωπικά αντικείμενα από την ημέρα του βομβαρδισμού.","Επιζώντες διηγούνται εκεί τις δικές τους ιστορίες, ώστε οι φωνές τους να συνεχίσουν να ακούγονται."]}),
+  g("g-repair", ["today"], -12, -30,
+    {"title":"Holding the Dome Together","kind":"Repairs","facts":["The Dome is checked and strengthened regularly, so that it does not crumble.","Work was done in 1967, in 1989–90 and in 2002–03, always to keep it as the bomb left it."]},
+    {"title":"Στηρίζοντας τον Θόλο","kind":"Εργασίες συντήρησης","facts":["Ο Θόλος ελέγχεται και ενισχύεται τακτικά ώστε να μην καταρρεύσει.","Έγιναν εργασίες το 1967, το 1989–90 και το 2002–03, πάντα με σκοπό να μείνει όπως τον άφησε η βόμβα."]}),
+  g("g-trees", ["today"], -9, -8,
+    {"title":"Trees That Remember","kind":"Hibaku trees","facts":["Some of the trees that survived the bombing are still alive, and the city looks after each one.","Seeds from them have been sent to countries around the world."]},
+    {"title":"Δέντρα που Θυμούνται","kind":"Δέντρα «χιμπάκου»","facts":["Μερικά από τα δέντρα που επέζησαν του βομβαρδισμού ζουν ακόμη και η πόλη τα φροντίζει ένα ένα.","Σπόροι τους έχουν σταλεί σε χώρες σε όλο τον κόσμο."]}),
+  g("g-names", ["today"], -100, 243,
+    {"title":"A Register of Names","kind":"Inside the Cenotaph","facts":["The stone chest under the arch holds a register of the names of people who died because of the bomb.","More than 340,000 names are kept there, and new names are added every year on 6 August."]},
+    {"title":"Ένας Κατάλογος Ονομάτων","kind":"Μέσα στο Κενοτάφιο","facts":["Η πέτρινη λάρνακα κάτω από την καμάρα φυλάσσει έναν κατάλογο με τα ονόματα όσων πέθαναν εξαιτίας της βόμβας.","Πάνω από 340.000 ονόματα φυλάσσονται εκεί, και νέα ονόματα προστίθενται κάθε χρόνο στις 6 Αυγούστου."]}),
 ];
 
 /** What appears on screen, moment by moment, during 8:15 (seconds from the start). */
@@ -174,6 +233,8 @@ export const UI = {
     places_: { hall: 'The Hall', bridge: 'Aioi Bridge', island: 'The Island', street: 'The Street', park: 'Peace Park', monument: 'Children’s Monument' },
     craneLeft: 'Your Paper Crane', craneLeftText: 'Your crane hangs with the others at the Children’s Peace Monument.',
     bellRung: 'The Peace Bell', bellRungText: 'Its sound carries across the park.',
+    pointsHeading: 'Points to find', found: (n, m) => `${n} of ${m} found`, nextPoint: 'Take Me to the Next Point', allFound: 'Every point found here',
+    nearHint: 'Small ⓘ posts stand in the streets. Walk up to one to read about that spot, or point at it and press the trigger (or click).',
   },
   el: {
     lesson: 'Χιροσίμα, 1945', moments: 'Στιγμές', places: 'Μέρη', text: 'Το Κείμενο', quiz: 'Κουίζ', moving: 'Κίνηση',
@@ -194,6 +255,8 @@ export const UI = {
     places_: { hall: 'Το Μέγαρο', bridge: 'Γέφυρα Αϊόι', island: 'Το Νησί', street: 'Ο Δρόμος', park: 'Πάρκο Ειρήνης', monument: 'Μνημείο Παιδιών' },
     craneLeft: 'Ο Χάρτινος Γερανός σας', craneLeftText: 'Ο γερανός σας κρέμεται μαζί με τους άλλους στο Μνημείο Ειρήνης των Παιδιών.',
     bellRung: 'Η Καμπάνα της Ειρήνης', bellRungText: 'Ο ήχος της ακούγεται σε όλο το πάρκο.',
+    pointsHeading: 'Σημεία προς ανακάλυψη', found: (n, m) => `Βρήκατε ${n} από ${m}`, nextPoint: 'Πήγαινέ με στο Επόμενο Σημείο', allFound: 'Βρέθηκαν όλα τα σημεία εδώ',
+    nearHint: 'Μικροί στύλοι ⓘ στέκονται στους δρόμους. Πλησιάστε έναν για να διαβάσετε για αυτό το μέρος, ή δείξτε τον και πατήστε τη σκανδάλη (ή κάντε κλικ).',
   },
 };
 
@@ -203,8 +266,8 @@ export const PLACES = [
   { id: 'hall', pos: [-14, 0, 22], look: [8, 12, 4] },
   { id: 'bridge', pos: [-150, 0.9, -78], look: [-60, 3, -78] },
   { id: 'island', pos: [-150, 0, -10], look: [8, 12, 4] },
-  { id: 'park', pos: [-150, 0, 205], look: [8, 12, 4] },
-  { id: 'monument', pos: [-128, 0, 60], look: [-128, 5, 40] },
+  { id: 'park', pos: [-120, 0, 190], look: [8, 12, 4] },
+  { id: 'monument', pos: [-140, 0, 126], look: [-140, 5, 110] },
 ];
 
 /** Where everyone starts. */

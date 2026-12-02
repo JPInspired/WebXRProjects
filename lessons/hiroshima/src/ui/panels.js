@@ -23,13 +23,25 @@ export function drawControls(ui, app) {
       ui.buttons([{ id: 'crane', label: L.crane, onClick: () => app.leaveCrane() }], { height: 52, size: 20 });
       ui.text(L.cranesLeft(app.craneCount()), { size: 19, color: THEME.dim });
     }
+    const points = app.groundHere();
+    if (points.length && s.era !== 'blast') {
+      const n = points.filter((m) => app.found.has(m.id)).length;
+      ui.text(L.nearHint, { size: 19, color: THEME.dim });
+      ui.buttons([{ id: 'next-point', label: n < points.length ? `${L.nextPoint}  (${L.found(n, points.length)})` : L.allFound, disabled: n >= points.length, onClick: () => app.nextPoint() }], { height: 52, size: 19 });
+    }
     if (locked) ui.text(UI[s.lang].lookTogetherText, { size: 19, color: THEME.dim });
   } else if (tab === 'places') {
     ui.buttons(PLACES.map((p) => ({ id: `place-${p.id}`, label: L.places_[p.id], onClick: () => app.goToPlace(p) })), { cols: 2, height: 52, size: 20, gap: 8 });
-    const here = MARKERS.filter((m) => m.eras.includes(s.era === 'blast' ? 'before' : s.era));
+    const era = s.era === 'blast' ? 'before' : s.era;
+    const here = MARKERS.filter((m) => !m.ground && m.eras.includes(era));
     if (here.length) {
       ui.gap(4);
       ui.buttons(here.map((m) => ({ id: `go-${m.id}`, label: `ⓘ ${m[s.lang].title}`, active: s.selected === m.id, onClick: () => app.goToMarker(m.id) })), { cols: 1, height: 46, size: 19, gap: 6 });
+    }
+    const points = app.groundHere();
+    if (points.length) {
+      ui.heading(`${L.pointsHeading}: ${L.found(points.filter((m) => app.found.has(m.id)).length, points.length)}`, { size: 21 });
+      ui.buttons(points.map((m) => ({ id: `go-${m.id}`, label: `${app.found.has(m.id) ? '✓' : 'ⓘ'} ${m[s.lang].title}`, active: s.selected === m.id, onClick: () => app.goToMarker(m.id) })), { cols: 1, height: 44, size: 18, gap: 5 });
     }
   } else if (tab === 'moving') {
     ui.text(app.presenting ? L.moveXR : L.moveDesk, { size: 20, color: THEME.dim });

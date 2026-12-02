@@ -659,6 +659,10 @@ Hiroshima, made for a Greek school's literature classes reading *The Flowers of 
 It is **VR, not mixed reality** (the city replaces your room), and it takes part in class sessions. Everything is made in code
 (no models, pictures or sound files): see its [`CREDITS.md`](lessons/hiroshima/CREDITS.md).
 
+**Walking, on a headset or a computer.** In the headset the left thumbstick walks, the right one turns (snap or smooth), and pointing at the ground and pulling the trigger (or pinching) jumps there; on a computer W A S D or the arrow keys walk, dragging looks around, and clicking the ground goes there. Walking only asks the moment's walk map (`src/world/layout.js`) whether a spot is free, so you can walk the streets, the park, the riverside paths and the bridge, and not through buildings or the rivers.
+
+**Ground-level points.** Besides the ⓘ markers high above the city, small ⓘ posts (a thin beam of light and a ring on the ground) stand at head height in the streets, five or so in each moment: an air-raid warning, a water tank, the meaning of "Aioi", survivor trees, Peace Boulevard, the Carp, the Peace Declaration, the register of names and more. Walk up to one (within about 2.5 m) and its facts open on the panels; pointing at it and pulling the trigger (or clicking) does the same. Found points turn green and stay found in every moment; the Moments tab counts them and **Take Me to the Next Point** goes to the nearest one not yet found, and the Places tab lists them with ticks. The points are data in `src/data/text.js` (the `g(…)` lines), in English and Greek.
+
 **Five moments, one place** (the *Moments* tab): the morning of 6 August 1945 (the wooden city, trams over the
 T-shaped Aioi Bridge, the hall with its green dome); **8:15**; the same afternoon (rubble, gutted buildings, burnt
 trees, fires and smoke, the hall's bare dome frame); **Rebuilt, 1958** (the world of the novel: new low houses, the

@@ -93,6 +93,7 @@ export class WalkMap {
     const i1 = Math.min(this.w - 1, Math.floor(x1 + margin - BOUNDS.x0));
     const j0 = Math.max(0, Math.floor(z0 - margin - BOUNDS.z0));
     const j1 = Math.min(this.h - 1, Math.floor(z1 + margin - BOUNDS.z0));
+    if (i1 < i0 || j1 < j0) return; // wholly outside the map (a negative end would make fill() cover the whole row)
     for (let j = j0; j <= j1; j++) this.cells.fill(0, j * this.w + i0, j * this.w + i1 + 1);
   }
 

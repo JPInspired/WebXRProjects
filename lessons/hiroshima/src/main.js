@@ -44,6 +44,7 @@ class App extends LessonApp {
     };
     this.menuTab = 'moments';
     this.myCranes = [];
+    this.found = new Set(); // the ground-level points found so far (they stay found in every moment)
     this.craneColour = CRANE_COLOURS[Math.floor(Math.random() * CRANE_COLOURS.length)];
     // the lesson brings its own sky and light: remove the shared ones
     for (const o of [...this.scene.children]) if (o.isLight) this.scene.remove(o);
@@ -195,7 +196,45 @@ class App extends LessonApp {
     const m = MARKERS.find((x) => x.id === id);
     if (!m) return;
     this.select(id);
-    this.teleport(m.view.pos, m.view.look);
+    const v = this.viewOf(m);
+    this.teleport(v.pos, v.look);
+  }
+
+  /** Where to stand to look at a marker: its own viewpoint, or (for a ground-level point) a free spot a few metres away, facing it. */
+  viewOf(m) {
+    if (m.view) return m.view;
+    const [x, , z] = m.at;
+    for (let r = 3; r <= 6; r += 0.5) {
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2;
+        const px = x + Math.sin(a) * r;
+        const pz = z + Math.cos(a) * r;
+        if (this.walker.ok(px, pz)) return { pos: [px, 0, pz], look: [x, 1.5, z] };
+      }
+    }
+    return { pos: [x, 0, z + 3], look: [x, 1.5, z] };
+  }
+
+  /** Walking up to a ground-level point: its facts open on the panels (if they were hidden on purpose they stay hidden: the point just turns green). */
+  discover(id) {
+    if (this.state.panels) return this.select(id);
+    this.found.add(id);
+    this.interaction?.pulse(0.3, 25);
+    sound.tap();
+    this.refresh();
+  }
+
+  /** This moment's ground-level points. */
+  groundHere() {
+    const era = this.state.era === 'blast' ? 'before' : this.state.era;
+    return MARKERS.filter((m) => m.ground && m.eras.includes(era));
+  }
+
+  /** Go to the nearest ground-level point not yet found (nothing left: nothing happens). */
+  nextPoint() {
+    const [fx, , fz] = this.viewerFeet();
+    const left = this.groundHere().filter((m) => !this.found.has(m.id)).sort((a, b) => Math.hypot(a.at[0] - fx, a.at[2] - fz) - Math.hypot(b.at[0] - fx, b.at[2] - fz));
+    if (left.length) this.goToMarker(left[0].id);
   }
 
   // ───────────── markers ─────────────
@@ -208,14 +247,26 @@ class App extends LessonApp {
     for (const m of MARKERS) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false }));
       s.position.set(...m.at);
-      const size = 1.6 + m.at[1] * 0.04;
+      const size = m.ground ? 0.62 : 1.6 + m.at[1] * 0.04;
       s.scale.setScalar(size);
       s.renderOrder = 7;
       s.userData = { marker: m, size };
-      const pick = new THREE.Mesh(new THREE.SphereGeometry(size * 0.6, 10, 8), hidden);
+      const pick = new THREE.Mesh(new THREE.SphereGeometry(m.ground ? 0.75 : size * 0.6, 10, 8), hidden);
       pick.position.copy(s.position);
       Object.assign(pick.userData, { handler: this, marker: m.id, tapOnly: true, eras: m.eras });
       this.scene.add(s, pick);
+      if (m.ground) {
+        // a ground-level point: a thin beam of light and a ring on the ground, so it can be found from down the street
+        const glowMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
+        const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, m.at[1] - 0.2, 6), glowMat);
+        beam.position.set(m.at[0], (m.at[1] - 0.2) / 2 + 0.05, m.at[2]);
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.68, 32).rotateX(-Math.PI / 2), glowMat);
+        ring.position.set(m.at[0], 0.05, m.at[2]);
+        beam.renderOrder = ring.renderOrder = 6;
+        this.scene.add(beam, ring);
+        s.userData.bits = [beam, ring];
+        s.userData.glow = glowMat;
+      }
       this.markerSprites.push(s);
       this.colliders.push(pick);
     }
@@ -245,6 +296,7 @@ class App extends LessonApp {
   }
 
   select(id) {
+    if (MARKERS.find((m) => m.id === id)?.ground) this.found.add(id);
     this.state.selected = id;
     this.state.panels = true;
     this.menuTab = this.menuTab === 'text' || this.menuTab === 'quiz' ? 'moments' : this.menuTab;
@@ -663,11 +715,23 @@ class App extends LessonApp {
     const t = this.time;
     for (const m of this.markerSprites) {
       const d = m.userData.marker;
-      m.visible = this.state.markers && !this.blast.running && d.eras.includes(this.markerEra);
+      const dist = head.distanceTo(m.position);
+      m.visible = this.state.markers && !this.blast.running && d.eras.includes(this.markerEra) && (!d.ground || dist < 90);
+      if (m.userData.bits) for (const b of m.userData.bits) b.visible = m.visible;
       if (!m.visible) continue;
       const sel = d.id === this.state.selected;
+      if (d.ground) {
+        // a ground-level point: white until found, then green; gold while selected. Walking up to one opens it.
+        const found = this.found.has(d.id);
+        const colour = sel ? 0xffd166 : found ? 0x9fe8b0 : 0xffffff;
+        m.material.color.set(colour);
+        m.userData.glow.color.set(colour);
+        m.scale.setScalar(m.userData.size * (1 + 0.1 * Math.sin(t * 3 + d.at[0])) * (sel ? 1.15 : 1));
+        if (!found && Math.hypot(head.x - d.at[0], head.z - d.at[2]) < 2.6) this.discover(d.id);
+        continue;
+      }
       m.material.color.set(sel ? 0xffd166 : 0xffffff);
-      const far = Math.max(1, head.distanceTo(m.position) / 25); // stay readable from across the river
+      const far = Math.max(1, dist / 25); // stay readable from across the river
       m.scale.setScalar(m.userData.size * far * (sel ? 1.12 + 0.06 * Math.sin(t * 4) : 1));
     }
     // the bell swings back after it is rung
