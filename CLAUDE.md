@@ -76,3 +76,10 @@ HANDOVER.md (moving the project, licences, security), CREDITS.md files beside an
 - If something can genuinely fail (a network call, a device feature), say so to the user and handle the failure openly (a clear message),
   rather than silently falling back to a second implementation.
 - Before finishing a change, search for what it left unused (`git grep` the old names) and remove it.
+
+## Waiting for things: events, not polling (owner's rule, 3 Dec 2026)
+- Never wait with a sleep loop that checks again and again (`for … sleep`, repeated `gh run list`). Start the waiting command in the
+  background so its finish is reported as an event: e.g. `gh run watch <run-id> --exit-status` for a deploy, a background test run,
+  or the Monitor tool for a condition. Carry on with other work, or stop, until the notification arrives.
+- In the site's own code, prefer reacting to events (messages, `visibilitychange`, `online`, XR session events) over timers that ask
+  repeatedly; keep a timer only where nothing can announce the change, and say why in a comment.
