@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ON2fjFqTommKjaBR1mMh2SE+EKl1H+y6woCXC9vg6qI=' 'sha256-HzgtgyHzeaUGfVT8g3iIRq0xqAkOngbIW9eo6rJaaaE=' 'sha256-bLBWaSYTeHMyeAF0UgM/xAhWaEqoKUFlhPtN4WK1eMY=' 'sha256-YLmJy+vLaD3ZcBOVUs3bCbXPG8DqgAeh6QPw+gaNPYM=' 'sha256-ftZE1LeHKmu48DAjUwxzfzNsDVD/k/cBI4WbHTE9Z48='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: wss://nos.lol wss://relay.primal.net wss://nostr.mom; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ON2fjFqTommKjaBR1mMh2SE+EKl1H+y6woCXC9vg6qI=' 'sha256-HzgtgyHzeaUGfVT8g3iIRq0xqAkOngbIW9eo6rJaaaE=' 'sha256-WDJ/uRdVHxd1vrq0C9c/bhNJ9IDfioWdZ9eW+H7EOEY=' 'sha256-YLmJy+vLaD3ZcBOVUs3bCbXPG8DqgAeh6QPw+gaNPYM=' 'sha256-ftZE1LeHKmu48DAjUwxzfzNsDVD/k/cBI4WbHTE9Z48='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: wss://nos.lol wss://relay.primal.net wss://nostr.mom; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>WebXR Library</title>
   <meta name="description" content="Mixed reality lessons in science, computing, art and the humanities that run in the browser: open them on a Meta Quest or any screen, alone or as a whole class.">
@@ -622,6 +622,7 @@
     import { newSessionCode } from './shared/net/code.js';
     import { newTeacherSession } from './shared/net/teacherKey.js';
     import { goSameSite } from './shared/util/nav.js';
+    import { joinGate, waitText } from './shared/util/gate.js';
     import { cleanName, validName, NAME_MIN, NAME_MAX } from './shared/net/name.js';
     import { findClass } from './shared/net/lobby.js';
     import { wasRemoved as removedFrom } from './shared/net/removed.js';
@@ -678,6 +679,8 @@
       form.onsubmit = async (e) => {
         e.preventDefault();
         if (busy) return;
+        const gate = joinGate.check();
+        if (gate.blocked) return say(`Too many tries. Try again in ${waitText(gate.secs)}.`, true);
         const code = codeIn.value;
         if (code.length !== 6) return say('Enter the six-character code your teacher shares.', true);
         if (!validName(nameIn.value)) { nameIn.focus(); return say(`Enter your name: ${NAME_MIN} to ${NAME_MAX} letters or numbers.`, true); }
@@ -687,6 +690,7 @@
         try {
           if (removedFrom(code)) throw new Error('Your teacher removed this headset from that class. Ask your teacher if you should rejoin.');
           const found = await findClass(code, { net });
+          joinGate.ok();
           say('Class found. Opening the lesson…');
           const url = new URL(`lessons/${found.lesson}/`, location.href);
           url.searchParams.set('session', code);
@@ -695,7 +699,8 @@
           if (net !== 'p2p') url.searchParams.set('net', net);
           leaveTo(url.toString());
         } catch (err) {
-          say(err.message, true);
+          const after = joinGate.fail();
+          say(after.blocked ? `Too many tries. Try again in ${waitText(after.secs)}.` : err.message, true);
           busy = false;
           goBtn.disabled = false;
         }

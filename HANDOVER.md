@@ -140,6 +140,8 @@ Students) turns away anyone new once everyone is in (people who were in the clas
 teacher is told when someone is turned away), and **Remove** takes a headset out. Names lose any hidden or
 direction-flipping characters and are cut to 24 characters. Students never sign in to anything.
 
+**Guessing codes.** After 5 failed attempts to enter a class (no class answers to the code, or the headset was removed), the next tries are refused for 5 minutes (`shared/util/gate.js`; the lessons page and a lesson's own join box). The count is kept on the device, so it slows guessing but cannot stop someone who clears their browser data: the site has no server to count attempts, and the real protection is the long, unguessable code. Mistyped codes or names are not counted, and a good entry clears the count.
+
 **If an account is ever compromised:** change its password, sign out every session, remove unknown keys, apps and
 tokens, then check the repository's recent commits; the restore points (tags) and the offline bundles in
 `Documents/WebXR-Backups/` put everything back (see "Where it lives now").

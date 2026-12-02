@@ -9,6 +9,7 @@ import { RoomScan, solveRoom, fingerprint } from './net/RoomAlign.js';
 import { newSessionCode } from './net/code.js';
 import { newTeacherSession } from './net/teacherKey.js';
 import { goSameSite } from './util/nav.js';
+import { joinGate, waitText } from './util/gate.js';
 import { findClass } from './net/lobby.js';
 import { initStartScreen } from './ui/StartScreen.js';
 import { PerfGuard } from './util/PerfGuard.js';
@@ -1103,6 +1104,11 @@ export class LessonApp {
         const code = box.querySelector('#join-code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
         if (!code) return;
         const btn = box.querySelector('#join-form button');
+        const gate = joinGate.check();
+        if (gate.blocked) {
+          btn.textContent = `Try again in ${waitText(gate.secs)}`; // (5 failed tries: a short wait)
+          return;
+        }
         btn.disabled = true;
         btn.textContent = 'Looking…';
         // ask the teacher's lesson which lesson it is and which teacher to trust (shared/net/teacherKey.js),
@@ -1114,7 +1120,16 @@ export class LessonApp {
           for (const k of ['net', 'name']) if (url.searchParams.get(k)) to.searchParams.set(k, url.searchParams.get(k));
           if (found.sameRoom) to.searchParams.set('room', 'same');
           if (found.teacher) to.searchParams.set('teacher', found.teacher);
-        } catch { /* not found in time */ }
+          joinGate.ok();
+        } catch {
+          // not found in time: counted; too many in a row and the next tries wait (otherwise join with the code alone, as before)
+          const after = joinGate.fail();
+          if (after.blocked) {
+            btn.disabled = false;
+            btn.textContent = `Try again in ${waitText(after.secs)}`;
+            return;
+          }
+        }
         to.searchParams.set('session', code);
         goSameSite(to.toString());
       };
