@@ -725,6 +725,11 @@ class App extends LessonApp {
     this.redrawPanels();
   }
 
+  /** The headset is struggling: the sun's shadows are the first thing to go. */
+  onLite(level) {
+    this.atmos.sun.castShadow = level === 0;
+  }
+
   update(dt) {
     this.time = (this.time ?? 0) + dt;
     if (this.presenting) this.updateXR(dt);

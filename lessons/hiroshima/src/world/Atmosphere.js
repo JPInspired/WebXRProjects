@@ -38,6 +38,24 @@ export class Atmosphere {
     this.flashLight = new THREE.PointLight(0xfff6e0, 0, 0, 0); // the fireball's light (decay 0: it lights the whole city)
     scene.add(this.hemi, this.sun, this.sun.target, this.flashLight);
     scene.fog = new THREE.FogExp2(0xffffff, 0.0005);
+    // the sun's shadows, only in a box round the viewer (the sun follows them: see update)
+    app.renderer.shadowMap.enabled = true;
+    app.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    const cam = this.sun.shadow.camera;
+    cam.left = cam.bottom = -45;
+    cam.right = cam.top = 45;
+    cam.near = 50;
+    cam.far = 400;
+    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.normalBias = 0.35;
+    // the ground has its own shader, so a see-through sheet just above it catches the shadows
+    this.shadowSheet = new THREE.Mesh(new THREE.PlaneGeometry(130, 130).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ color: 0x14202c, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    this.shadowSheet.position.y = 0.02;
+    this.shadowSheet.receiveShadow = true;
+    this.shadowSheet.renderOrder = 1;
+    scene.add(this.shadowSheet);
     this.sky = new THREE.Mesh(
       new THREE.SphereGeometry(30000, 32, 16),
       new THREE.ShaderMaterial({
@@ -142,6 +160,8 @@ export class Atmosphere {
     this.sky.position.copy(viewer);
     this.sun.position.copy(viewer).addScaledVector(this.now.sun, 200);
     this.sun.target.position.copy(viewer);
+    this.shadowSheet.position.set(viewer.x, 0.02, viewer.z);
+    this.shadowSheet.visible = this.sun.castShadow && this.now.skyMix > 0.5;
   }
 }
 

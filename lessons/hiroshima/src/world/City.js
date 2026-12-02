@@ -364,6 +364,12 @@ export class City {
     if (era === 'before' || era === 'blast') this.buildBefore(e);
     else if (era === 'after') this.buildAfter(e);
     else this.buildPeace(e, era);
+    // the buildings and trees throw shadows and catch them (the ground has its own shader: see Atmosphere.js)
+    group.traverse((o) => {
+      if (!o.isMesh || o === e.ground || !o.material.isMeshLambertMaterial) return;
+      o.castShadow = !o.material.alphaTest && ![M.plinth, M.ridge, M.fascia, M.eave].includes(o.material); // (the small trim is too fine to be worth drawing twice)
+      o.receiveShadow = true;
+    });
     return e;
   }
 
