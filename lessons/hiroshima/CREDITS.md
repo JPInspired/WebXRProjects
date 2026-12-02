@@ -1,8 +1,8 @@
 # Hiroshima, 6 August 1945: credits
 
-Everything in this lesson is made in code for this project: the city, the Industrial Promotion Hall (the Atomic
-Bomb Dome), the Aioi Bridge, the Peace Memorial Park, the trams, trees, smoke, the cloud, the sky, every texture
-(drawn on canvases in `src/world/textures.js`) and every sound (`src/audio.js`). There are no models, pictures or
+The city, the Industrial Promotion Hall (the Atomic Bomb Dome), the Aioi Bridge, the Peace Memorial Park, the trams, trees,
+smoke and the cloud are made in code for this project, and so are the drawn textures (on canvases, in `src/world/textures.js`)
+and every sound (`src/audio.js`). The only pictures from elsewhere are the CC0 photographs below. There are no models or
 sound files from anywhere else.
 
 The layout is simplified from the real city: the rivers, the T-shaped bridge, the hall, Shima Hospital (the
@@ -21,3 +21,19 @@ Five colour maps from [Poly Haven](https://polyhaven.com), **CC0** (public domai
 in `textures/`: `grey_roof_tiles` (roofs), `dark_wooden_planks` (laid over the drawn house fronts),
 `japanese_stone_wall` (river embankments), `dirt` (the ground in 1945, 1958 and today) and `burned_ground_01`
 (the ground after the bomb). The drawn versions are still used for everything else.
+
+## Sky and ground detail (2 Dec 2026)
+
+More maps from [Poly Haven](https://polyhaven.com), all **CC0** (public domain, no attribution needed), made small by
+`tools/hiroshima/make-textures.cjs` and `tools/hiroshima/make-sky.cjs` (1024 wide, WebP) into `textures/`:
+
+| File | From (Poly Haven) | Used for |
+| --- | --- | --- |
+| `sky.webp` | `kloofendal_43d_clear_puresky` (2k HDR, tone-mapped to a normal picture) | the clear sky of the morning, 1958 and today |
+| `roof_n`, `stone_n`, `dirt_n`, `dirt_r`, `burned_n`, `burned_r` | `grey_roof_tiles`, `japanese_stone_wall`, `dirt`, `burned_ground_01` (relief and roughness maps) | the relief of the roofs, the embankments and the ground |
+| `asphalt_d`, `asphalt_n`, `asphalt_r` | `asphalt_05` | the streets of 1958 and today |
+| `grass_d`, `grass_n`, `grass_r` | `grass_path_2` | grass in the park and the fields |
+| `debris_d`, `debris_n`, `debris_r` | `concrete_debris` | rubble, on the ground and in the heaps after the bomb |
+| `plaster_n`, `concrete_n` | `grey_plaster`, `concrete_wall_003` (relief maps) | the relief of plastered house walls and of concrete buildings |
+
+Leaves are drawn in code (`leafTexture()`), as are the clumps of leaf cards that make the trees and the oleander bushes.

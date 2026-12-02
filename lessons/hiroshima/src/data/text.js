@@ -215,12 +215,11 @@ export const TEXT_QUESTIONS = {
 /** The words on buttons and headings. */
 export const UI = {
   en: {
-    lesson: 'Hiroshima, 1945', moments: 'Moments', places: 'Places', text: 'The Text', quiz: 'Quiz', moving: 'Moving',
+    lesson: 'Hiroshima, 1945', more: 'More', places: 'Places', text: 'The Text', quiz: 'Quiz', landmarks: 'Landmarks', settingsHeading: 'This Lesson',
     play815: 'Play 8:15', again: 'Watch Again', skip: 'Skip to After',
     crane: 'Leave a Paper Crane', cranesLeft: (n) => `${n} paper ${n === 1 ? 'crane' : 'cranes'} left by the class`,
     flash: (on) => `Bright flash: ${on ? 'on' : 'soft'}`, markers: (on) => `Markers: ${on ? 'on' : 'off'}`, turn: (l) => `Turn: ${l}`,
     language: 'Ελληνικά', welcome: 'Welcome', guide: 'GUIDE',
-    welcomeText: ['Hiroshima, Japan. Walk the same streets in five moments: the morning of 6 August 1945, 8:15, the same afternoon, the rebuilt city of 1958 and today.', 'Choose a moment on the left. Every ⓘ marks something to discover: point at it, or click it.'],
     moveXR: 'Left stick: walk. Right stick: turn. Point at the ground and pull the trigger (or pinch) to jump there. B / Y: hide or show these panels.',
     moveDesk: 'W A S D or the arrow keys: walk. Drag to look around. Click the ground to go there. H: hide or show these panels.',
     textIntro: 'For The Flowers of Hiroshima by Edita Morris (1959). Discuss with a partner:',
@@ -237,12 +236,11 @@ export const UI = {
     nearHint: 'Small ⓘ posts stand in the streets. Walk up to one to read about that spot, or point at it and press the trigger (or click).',
   },
   el: {
-    lesson: 'Χιροσίμα, 1945', moments: 'Στιγμές', places: 'Μέρη', text: 'Το Κείμενο', quiz: 'Κουίζ', moving: 'Κίνηση',
+    lesson: 'Χιροσίμα, 1945', more: 'Περισσότερα', places: 'Μέρη', text: 'Το Κείμενο', quiz: 'Κουίζ', landmarks: 'Ορόσημα', settingsHeading: 'Αυτό το Μάθημα',
     play815: 'Παίξτε το 8:15', again: 'Ξανά', skip: 'Στο Μετά',
     crane: 'Αφήστε έναν Χάρτινο Γερανό', cranesLeft: (n) => `${n} ${n === 1 ? 'χάρτινος γερανός' : 'χάρτινοι γερανοί'} από την τάξη`,
     flash: (on) => `Έντονη λάμψη: ${on ? 'ναι' : 'απαλή'}`, markers: (on) => `Σημάδια: ${on ? 'ναι' : 'όχι'}`, turn: (l) => `Στροφή: ${l}`,
     language: 'English', welcome: 'Καλώς ήρθατε', guide: 'ΟΔΗΓΟΣ',
-    welcomeText: ['Χιροσίμα, Ιαπωνία. Περπατήστε στους ίδιους δρόμους σε πέντε στιγμές: το πρωί της 6ης Αυγούστου 1945, στις 8:15, το ίδιο απόγευμα, στην ξαναχτισμένη πόλη του 1958 και σήμερα.', 'Διαλέξτε μια στιγμή στα αριστερά. Κάθε ⓘ σημαίνει κάτι για να ανακαλύψετε: δείξτε το ή κάντε κλικ πάνω του.'],
     moveXR: 'Αριστερός μοχλός: περπάτημα. Δεξιός μοχλός: στροφή. Δείξτε το έδαφος και πατήστε τη σκανδάλη (ή τσιμπήστε) για να μεταφερθείτε εκεί. B / Y: απόκρυψη ή εμφάνιση των πινάκων.',
     moveDesk: 'W A S D ή τα βελάκια: περπάτημα. Σύρετε για να κοιτάξετε γύρω. Κάντε κλικ στο έδαφος για να πάτε εκεί. H: απόκρυψη ή εμφάνιση των πινάκων.',
     textIntro: 'Για το βιβλίο «Τα λουλούδια της Χιροσίμα» της Έντιτα Μόρις (1959). Συζητήστε με έναν συμμαθητή:',

@@ -9,7 +9,7 @@ import { PARK } from './world/layout.js';
 import { Walker } from './Walker.js';
 import { LessonAudio } from './audio.js';
 import { ERA, MARKERS, QUIZ, UI, START } from './data/text.js';
-import { drawControls, drawInfo, drawCard } from './ui/panels.js';
+import { drawControls, drawInfo, drawCard, drawMore, drawSettings } from './ui/panels.js';
 
 // scratch objects reused every frame (no garbage for the headset to collect)
 const _hFrom = new THREE.Vector3(), _hDir = new THREE.Vector3(), _hRot = new THREE.Matrix4(), _hRing = new THREE.Vector3(), _hPos = new THREE.Vector3(), _hCamDir = new THREE.Vector3(), _hQ = new THREE.Quaternion(), _hWant = new THREE.Vector3();
@@ -42,7 +42,7 @@ class App extends LessonApp {
       panels: true,
       quiz: { i: 0, picked: null, score: 0 },
     };
-    this.menuTab = 'moments';
+    this.menuTab = 'places'; // the tab of the More pop-up
     this.myCranes = [];
     this.found = new Set(); // the ground-level points found so far (they stay found in every moment)
     this.craneColour = CRANE_COLOURS[Math.floor(Math.random() * CRANE_COLOURS.length)];
@@ -74,6 +74,7 @@ class App extends LessonApp {
     this.setEra('before', { quiet: true });
     this.walker.teleportDesk(START.pos, START.look, false);
     this.state.explain = { title: ERA.before[this.state.lang].title, text: ERA.before[this.state.lang].text };
+    this.cardAt = this.viewerFeet();
     this.ready = true;
     this.classCopy = false; // (a place to stand in, no bench: the teacher shares a moment with Show Everyone: shared/net/LabMirror.js)
     this.start();
@@ -189,6 +190,7 @@ class App extends LessonApp {
 
   goToPlace(p) {
     sound.tap();
+    if (this.popupOpen) this.closePopup();
     this.teleport(p.pos, p.look);
   }
 
@@ -299,7 +301,7 @@ class App extends LessonApp {
     if (MARKERS.find((m) => m.id === id)?.ground) this.found.add(id);
     this.state.selected = id;
     this.state.panels = true;
-    this.menuTab = this.menuTab === 'text' || this.menuTab === 'quiz' ? 'moments' : this.menuTab;
+    if (this.popupOpen) this.closePopup(); // (opening a point closes the menu in front of it)
     this.infoPanel.scroll = 0;
     this.interaction?.pulse(0.4, 30);
     sound.tap();
@@ -322,6 +324,12 @@ class App extends LessonApp {
     this.refresh();
   }
 
+  /** A guide card stays until you walk away from where it appeared (or press ×). */
+  explain(e) {
+    super.explain(e);
+    this.cardAt = this.viewerFeet();
+  }
+
   toggleFlash() {
     this.state.flash = !this.state.flash;
     this.refresh();
@@ -329,9 +337,25 @@ class App extends LessonApp {
 
   setTab(id) {
     this.menuTab = id;
-    this.infoPanel.scroll = 0;
-    if (id === 'text' || id === 'quiz') this.state.selected = null;
+    if (this.popupPanel) this.popupPanel.scroll = 0;
     sound.tap();
+    this.refresh();
+  }
+
+  /** The More pop-up: places, the text and the quiz. */
+  openMore() {
+    this.togglePopup(UI[this.state.lang].more, (ui) => drawMore(ui, this), { width: 0.62, height: 0.74 });
+  }
+
+  /** The lesson's part of the ⚙ pop-up: turning, markers, the flash, and how to move. */
+  settingsSections(ui) {
+    drawSettings(ui, this);
+  }
+
+  /** Close the point that is open on the right. */
+  deselect() {
+    this.state.selected = null;
+    sound.close();
     this.refresh();
   }
 
@@ -711,6 +735,13 @@ class App extends LessonApp {
     this.atmos.update(head);
     this.fires.update(dt, this.scene.fog);
     this.updatePanels(dt);
+    if (this.state.explain && this.cardAt && !this.blast.running) {
+      const [fx, , fz] = this.viewerFeet();
+      if (Math.hypot(fx - this.cardAt[0], fz - this.cardAt[2]) > 6) {
+        this.state.explain = null;
+        this.refresh();
+      }
+    }
     // markers: only this moment's, gently pulsing; the selected one gold
     const t = this.time;
     for (const m of this.markerSprites) {
@@ -753,7 +784,8 @@ class App extends LessonApp {
   updatePanels(dt) {
     const lab = this.lab;
     lab.visible = this.state.panels;
-    for (const p of this.panels) p.mesh.visible = this.state.panels && (p !== this.explainPanel || !!this.state.explain);
+    const wanted = (p) => (p === this.explainPanel ? !!this.state.explain : p === this.infoPanel ? !!this.state.selected : p === this.popupPanel ? this.popupOpen != null : true);
+    for (const p of this.panels) p.mesh.visible = this.state.panels && wanted(p);
     if (!this.state.panels) return;
     const cam = this.presenting ? this.renderer.xr.getCamera() : this.camera;
     const pos = cam.getWorldPosition(_hPos);

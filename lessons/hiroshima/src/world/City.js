@@ -4,7 +4,7 @@ import {
   WATER_Y, FORK_Z, OTA, MOTOYASU, HONKAWA, ISLAND, BRIDGE, HALL, HYPO, PARK, AIOI_ST, EAST_STREETS, ISLAND_STREETS,
   BOUNDS, inWater, onStreet, rng, WalkMap,
 } from './layout.js';
-import { houseTexture, facadeTexture, barkTexture, photo } from './textures.js';
+import { houseTexture, facadeTexture, barkTexture, leafTexture, photo, detail } from './textures.js';
 import { hallIntact, hallRuin, hallFootprint } from './Hall.js';
 
 // The city around the hall, built in code, once per moment:
@@ -25,20 +25,22 @@ let M = null;
 function mats() {
   if (M) return M;
   const roof = photo('grey_roof_tiles', 5, 3); // (real tiles: CC0, Poly Haven)
+  const wall = detail('concrete_n', 2, 2); // the relief of real concrete, over every concrete wall
+  const relief = (scale) => ({ normalScale: new THREE.Vector2(scale, scale) });
   M = {
-    house: new THREE.MeshLambertMaterial({ map: houseTexture(false) }),
-    roof: new THREE.MeshLambertMaterial({ map: roof }),
-    concrete: new THREE.MeshLambertMaterial({ map: facadeTexture('old') }),
-    concreteBurnt: new THREE.MeshLambertMaterial({ map: facadeTexture('burnt') }),
-    concreteNew: new THREE.MeshLambertMaterial({ map: facadeTexture('new') }),
-    modern: new THREE.MeshLambertMaterial({ map: facadeTexture('modern') }),
+    house: new THREE.MeshLambertMaterial({ map: houseTexture(false), normalMap: detail('plaster_n', 4, 1), ...relief(0.35) }),
+    roof: new THREE.MeshLambertMaterial({ map: roof, normalMap: detail('roof_n', 5, 3), ...relief(1) }),
+    concrete: new THREE.MeshLambertMaterial({ map: facadeTexture('old'), normalMap: wall, ...relief(0.6) }),
+    concreteBurnt: new THREE.MeshLambertMaterial({ map: facadeTexture('burnt'), normalMap: wall, ...relief(0.9) }),
+    concreteNew: new THREE.MeshLambertMaterial({ map: facadeTexture('new'), normalMap: wall, ...relief(0.5) }),
+    modern: new THREE.MeshLambertMaterial({ map: facadeTexture('modern'), normalMap: wall, ...relief(0.4) }),
     flatRoof: new THREE.MeshLambertMaterial({ color: 0x77736c }),
-    rubble: new THREE.MeshLambertMaterial({ color: 0x5b534b }),
+    rubble: new THREE.MeshLambertMaterial({ color: 0x8c8278, map: detail('debris_d', 2, 2), normalMap: detail('debris_n', 2, 2), ...relief(1) }),
     char: new THREE.MeshLambertMaterial({ color: 0x1c1816 }),
     bark: new THREE.MeshLambertMaterial({ map: barkTexture(false) }),
     barkBurnt: new THREE.MeshLambertMaterial({ map: barkTexture(true) }),
-    leaves: new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }),
-    stone: new THREE.MeshLambertMaterial({ map: photo('japanese_stone_wall') }),
+    leaves: new THREE.MeshLambertMaterial({ color: 0xffffff, map: leafTexture(), alphaTest: 0.45, side: THREE.DoubleSide }),
+    stone: new THREE.MeshLambertMaterial({ map: photo('japanese_stone_wall'), normalMap: detail('stone_n'), ...relief(0.9) }),
     deck: new THREE.MeshLambertMaterial({ color: 0x8f8a80 }),
     rail: new THREE.MeshLambertMaterial({ color: 0xbdb7aa }),
     pole: new THREE.MeshLambertMaterial({ color: 0x4a443e }),
@@ -145,6 +147,33 @@ function instanced(geo, mat, list, { color = null } = {}) {
   return mesh;
 }
 
+/**
+ * A clump of foliage about 1 m in radius: fourteen leaf cards pointing every way, lit as if the clump were one round shape (each
+ * card's normals point away from the middle), so trees read as soft masses of leaves rather than hard blobs.
+ */
+function leafCluster() {
+  const rand = rng(77);
+  const cards = [];
+  for (let i = 0; i < 14; i++) {
+    const dir = new THREE.Vector3(rand() * 2 - 1, rand() * 1.6 - 0.6, rand() * 2 - 1).normalize();
+    const card = new THREE.PlaneGeometry(1.35, 1.35);
+    card.rotateZ(rand() * Math.PI * 2);
+    card.rotateX(rand() * Math.PI);
+    card.rotateY(rand() * Math.PI * 2);
+    card.translate(dir.x * 0.5, dir.y * 0.5, dir.z * 0.5);
+    cards.push(card);
+  }
+  const geo = mergeGeometries(cards, false);
+  const p = geo.attributes.position;
+  const n = geo.attributes.normal;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).normalize();
+    n.setXYZ(i, v.x, v.y, v.z);
+  }
+  return geo;
+}
+
 // ───────────── where the buildings go ─────────────
 
 /**
@@ -205,7 +234,7 @@ export class City {
       box: new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0),
       heap: rubbleHeap(),
       trunk: new THREE.CylinderGeometry(0.6, 1, 1, 7, 1).translate(0, 0.5, 0),
-      canopy: new THREE.IcosahedronGeometry(1, 0),
+      canopy: leafCluster(),
     };
     this.buildStatic();
     this.eras = {};
@@ -515,15 +544,22 @@ export class City {
       this.bellBody = b;
     }
     // oleanders in flower along the riverside
-    const flowers = [];
+    const bushes = [], blossoms = [];
     const fr = rng(today ? 8 : 9);
     for (let z = FORK_Z + 20; z < 330; z += 7) {
       for (const x of [ISLAND.x1 - 4, ISLAND.x0 + 4]) {
         if (fr() < 0.35) continue;
-        flowers.push({ x: x + (fr() - 0.5) * 2, y: 0.9, z, sx: 1.2 + fr() * 0.6, sy: 1, sz: 1.2 + fr() * 0.6, c: fr() < 0.5 ? 0xd8485f : 0xe98aa0 });
+        const bx = x + (fr() - 0.5) * 2;
+        const w = 0.9 + fr() * 0.4;
+        bushes.push({ x: bx, y: 0.85, z, sx: w, sy: 0.8, sz: w, ry: fr() * 6, c: new THREE.Color().setHSL(0.3, 0.38, 0.12 + fr() * 0.06) });
+        const pink = fr() < 0.5 ? 0xd8485f : 0xe98aa0;
+        for (let k = 0; k < 10; k++) {
+          const d = new THREE.Vector3(fr() * 2 - 1, fr() * 1.2 - 0.2, fr() * 2 - 1).normalize();
+          blossoms.push({ x: bx + d.x * w * 0.95, y: 0.85 + d.y * 0.8 * 0.9, z: z + d.z * w * 0.95, sx: 0.11, sy: 0.11, sz: 0.11, c: pink });
+        }
       }
     }
-    g.add(instanced(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), flowers));
+    g.add(instanced(this.geo.canopy, M.leaves, bushes), instanced(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), blossoms));
     return g;
   }
 
@@ -772,21 +808,40 @@ function ground(era) {
 
   // the far city and fields: one shader over a big disc, so the edge of the near picture never shows
   const far = { before: [0.55, 0.5, 0.43], blast: [0.55, 0.5, 0.43], after: [0.3, 0.27, 0.24], rebuilt: [0.56, 0.54, 0.5], today: [0.55, 0.55, 0.55] }[era];
+  // two kinds of real ground, each with colour, relief and roughness (CC0, Poly Haven): A is the main one (earth, asphalt, burnt earth),
+  // B is grass (or, in the ruins, patches of rubble)
+  const SURFACES = {
+    before: [['dirt', 'dirt_n', 'dirt_r'], ['grass_d', 'grass_n', 'grass_r']],
+    after: [['burned_ground_01', 'burned_n', 'burned_r'], ['debris_d', 'debris_n', 'debris_r']],
+    rebuilt: [['asphalt_d', 'asphalt_n', 'asphalt_r'], ['grass_d', 'grass_n', 'grass_r']],
+    today: [['asphalt_d', 'asphalt_n', 'asphalt_r'], ['grass_d', 'grass_n', 'grass_r']],
+  };
+  SURFACES.blast = SURFACES.before;
+  const [[dA, nA, rA], [dB, nB, rB]] = SURFACES[era];
   const mat = new THREE.ShaderMaterial({
     uniforms: {
       near: { value: near },
-      detail: { value: photo(era === 'after' ? 'burned_ground_01' : 'dirt') },
-      detailK: { value: { before: 0.6, blast: 0.6, after: 0.75, rebuilt: 0.35, today: 0.2 }[era] },
+      dA: { value: dA.endsWith('_d') ? detail(dA) : photo(dA) },
+      nA: { value: detail(nA) },
+      rA: { value: detail(rA) },
+      dB: { value: detail(dB) },
+      nB: { value: detail(nB) },
+      rB: { value: detail(rB) },
+      patches: { value: era === 'after' ? 1 : 0 },
+      detailK: { value: { before: 0.6, blast: 0.6, after: 0.75, rebuilt: 0.5, today: 0.45 }[era] },
       region: { value: new THREE.Vector4(R.x0, R.z0, R.x1 - R.x0, R.z1 - R.z0) },
       farColor: { value: new THREE.Color(...far) },
       fieldColor: { value: new THREE.Color(era === 'after' ? 0x3d3a30 : 0x5d7040) },
       light: { value: new THREE.Color(1, 1, 1) },
+      sunDirW: { value: new THREE.Vector3(0, 1, 0) },
+      sunCol: { value: new THREE.Color(0, 0, 0) },
       fogColor: { value: new THREE.Color() },
       fogDensity: { value: 0 },
     },
     vertexShader: `varying vec3 vW; varying float vD;
       void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; vec4 mv = viewMatrix * w; vD = -mv.z; gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `uniform sampler2D near; uniform sampler2D detail; uniform float detailK; uniform vec4 region; uniform vec3 farColor; uniform vec3 fieldColor; uniform vec3 light;
+    fragmentShader: `uniform sampler2D near; uniform sampler2D dA; uniform sampler2D nA; uniform sampler2D rA; uniform sampler2D dB; uniform sampler2D nB; uniform sampler2D rB;
+      uniform float detailK; uniform float patches; uniform vec4 region; uniform vec3 farColor; uniform vec3 fieldColor; uniform vec3 light; uniform vec3 sunDirW; uniform vec3 sunCol;
       uniform vec3 fogColor; uniform float fogDensity; varying vec3 vW; varying float vD;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
       float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -803,11 +858,24 @@ function ground(era) {
         col = mix(col, texture2D(near, uv).rgb, edge);
         float n = vnoise(vW.xz * 1.7) * 0.4 + vnoise(vW.xz * 0.35) * 0.4 + vnoise(vW.xz * 0.06) * 0.2;
         col *= 0.9 + 0.2 * n;
-        // real ground close by (a photo, one repeat every 4 m), fading out with distance
-        vec3 dt = texture2D(detail, vW.xz / 4.0).rgb;
+        // real ground close by (one repeat every 4 m), fading out with distance: grass where the picture is green, and in the ruins patches of rubble
+        float green = clamp((col.g - col.r) * 9.0, 0.0, 1.0);
+        float rubble = smoothstep(0.5, 0.62, vnoise(vW.xz * 0.045) * 0.7 + vnoise(vW.xz * 0.2) * 0.3);
+        float useB = mix(green, rubble, patches);
+        vec2 duv = vW.xz / 4.0;
+        vec3 dt = mix(texture2D(dA, duv).rgb, texture2D(dB, duv).rgb, useB);
+        vec3 nm = mix(texture2D(nA, duv).xyz, texture2D(nB, duv).xyz, useB) * 2.0 - 1.0;
+        float rough = mix(texture2D(rA, duv).r, texture2D(rB, duv).r, useB);
         float dk = detailK * (1.0 - smoothstep(40.0, 220.0, vD));
         col = mix(col, col * dt * 2.2, dk);
-        col *= light;
+        // relief: the sun rakes across the bumps (flat again in the distance), and a faint sheen where the ground is smooth
+        float rk = 1.0 - smoothstep(25.0, 140.0, vD);
+        vec3 N = normalize(vec3(nm.x * rk, max(nm.z, 0.2), nm.y * rk));
+        vec3 L = normalize(sunDirW);
+        float relief = clamp(mix(1.0, max(dot(N, L), 0.0) / max(L.y, 0.05), 0.7 * rk), 0.35, 1.6);
+        col *= light * relief;
+        vec3 H = normalize(L + normalize(cameraPosition - vW));
+        col += sunCol * pow(max(dot(N, H), 0.0), 28.0) * (1.0 - rough) * (1.0 - smoothstep(30.0, 180.0, vD)) * 0.22;
         float f = 1.0 - exp(-fogDensity * fogDensity * vD * vD);
         gl_FragColor = vec4(mix(col, fogColor, f), 1.0);
         #include <colorspace_fragment>

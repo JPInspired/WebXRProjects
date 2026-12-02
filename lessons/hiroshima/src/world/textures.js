@@ -15,6 +15,19 @@ export function photo(name, rx = 1, ry = rx) {
   return t;
 }
 
+/**
+ * A detail picture from textures/ (WebP, CC0 from Poly Haven: see CREDITS.md), repeating: relief maps (names ending _n) and roughness maps
+ * (_r) hold plain numbers, colour maps (_d) are sRGB.
+ */
+export function detail(name, rx = 1, ry = rx) {
+  const t = loader.load(new URL(`../../textures/${name}.webp`, import.meta.url).toString());
+  if (name.endsWith('_d')) t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rx, ry);
+  t.anisotropy = 8;
+  return t;
+}
+
 function canvas(w, h) {
   const c = document.createElement('canvas');
   c.width = w;
@@ -328,6 +341,34 @@ export function puffTexture() {
 }
 
 /** Bark for tree trunks (and charred bark). */
+/** A cluster of leaves on a see-through background, in light tones (every tree tints it its own green). */
+export function leafTexture() {
+  const [c, g] = canvas(256, 256);
+  const r = rng(11);
+  for (let i = 0; i < 160; i++) {
+    const a = r() * Math.PI * 2;
+    const d = Math.pow(r(), 0.8) * 108;
+    g.save();
+    g.translate(128 + Math.cos(a) * d, 128 + Math.sin(a) * d);
+    g.rotate(r() * Math.PI * 2);
+    const len = 20 + r() * 16;
+    const wid = 8 + r() * 6;
+    const shade = 140 + Math.floor(r() * 110);
+    g.fillStyle = `rgb(${Math.round(shade * 0.9)}, ${shade}, ${Math.round(shade * 0.78)})`;
+    g.beginPath();
+    g.ellipse(0, 0, len / 2, wid / 2, 0, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = 'rgba(0, 0, 0, 0.28)'; // the midrib
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(-len / 2, 0);
+    g.lineTo(len / 2, 0);
+    g.stroke();
+    g.restore();
+  }
+  return tex(c, { repeat: false });
+}
+
 export function barkTexture(burnt = false) {
   const [c, g] = canvas(64, 128);
   const r = rng(burnt ? 33 : 31);
