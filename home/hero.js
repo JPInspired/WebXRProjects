@@ -277,7 +277,9 @@ function buildBeaker(envMap) {
     bubbles.instanceMatrix.needsUpdate = true;
   };
   update(0.5);
-  return { group: fit(beaker), tick: (t) => { if (!reduced) update(t + 0.5); } };
+  const group = fit(beaker);
+  group.scale.multiplyScalar(0.75); // (a quarter smaller: it was too big for the stage)
+  return { group, tick: (t) => { if (!reduced) update(t + 0.5); } };
 }
 
 // ───────────── the scene ─────────────
