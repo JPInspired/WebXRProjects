@@ -11,7 +11,7 @@ export function photo(name, rx = 1, ry = rx) {
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(rx, ry);
-  t.anisotropy = 8;
+  t.anisotropy = 16;
   return t;
 }
 
@@ -24,7 +24,7 @@ export function detail(name, rx = 1, ry = rx) {
   if (name.endsWith('_d')) t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(rx, ry);
-  t.anisotropy = 8;
+  t.anisotropy = 16;
   return t;
 }
 
@@ -39,7 +39,7 @@ function tex(c, { repeat = false, srgb = true, mip = true } = {}) {
   const t = new THREE.CanvasTexture(c);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = 4;
+  t.anisotropy = 8;
   if (!mip) t.generateMipmaps = false;
   return t;
 }
