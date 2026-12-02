@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { connect } from './transport.js';
 import { NET_CONFIG } from './config.js';
 import { openLobby } from './lobby.js';
-import { teacherKey, prove, check, pinned, pin, keysSupported, FP_RE } from './teacherKey.js';
+import { teacherKey, prove, check, pinned, pin, keysSupported, FP_RE, matchesCode, codeIsTied } from './teacherKey.js';
 import { shownName } from './name.js';
 
 // Shared sessions: everyone keeps their own lab, placed in front of them; the teacher's bench is copied behind
@@ -287,7 +287,13 @@ export class Presence {
         check(d.proof, this.code, id).then((fp) => {
           p.fp = fp; // a proven teacher key (or null)
           this.decideTeacher();
-          p.host = !!fp && fp === this.trusted;
+          // a proven key that the code itself came from is the teacher, whatever anyone else says
+          if (fp && !this.host && codeIsTied(this.code) && matchesCode(fp, this.code) && this.trusted !== fp) {
+            this.trusted = fp;
+            pin(this.code, fp);
+            for (const q of this.peers.values()) q.host = !!q.fp && q.fp === fp;
+          }
+          p.host = !!fp && fp === this.trusted && (!codeIsTied(this.code) || matchesCode(fp, this.code));
           this.app.refresh();
         });
       } else {
@@ -448,8 +454,9 @@ export class Presence {
       // claims to be a teacher has no vote, so a pretend teacher cannot outvote the class on its own.
       const votes = new Map();
       for (const p of this.peers.values()) {
-        if (p.claims) { if (p.fp) votes.set(p.fp, (votes.get(p.fp) ?? 0) + 1); }
-        else if (p.trust) votes.set(p.trust, (votes.get(p.trust) ?? 0) + 2);
+        const fits = (fp) => !codeIsTied(this.code) || matchesCode(fp, this.code); // (only a key the code came from)
+        if (p.claims) { if (p.fp && fits(p.fp)) votes.set(p.fp, (votes.get(p.fp) ?? 0) + 1); }
+        else if (p.trust && fits(p.trust)) votes.set(p.trust, (votes.get(p.trust) ?? 0) + 2);
       }
       let best = null;
       for (const [fp, n] of votes) if (!best || n > best.n) best = { fp, n };

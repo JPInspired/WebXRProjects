@@ -7,6 +7,7 @@ import { Presence, sessionFromURL } from './net/Presence.js';
 import { wasRemoved, markRemoved } from './net/removed.js';
 import { RoomScan, solveRoom, fingerprint } from './net/RoomAlign.js';
 import { newSessionCode } from './net/code.js';
+import { newTeacherSession } from './net/teacherKey.js';
 import { findClass } from './net/lobby.js';
 import { initStartScreen } from './ui/StartScreen.js';
 import { PerfGuard } from './util/PerfGuard.js';
@@ -1078,8 +1079,8 @@ export class LessonApp {
         <form class="buttons" id="join-form"><input id="join-code" maxlength="8" placeholder="CODE" autocomplete="off" aria-label="Class code"><button class="secondary">Join the Class</button></form>`;
       // (no "same room" choice: lining up with the real room needs every headset to have scanned it first, too much
       // to ask in a school; a lesson address with &room=same still turns it on)
-      box.querySelector('#start-session').onclick = () => {
-        url.searchParams.set('session', newSessionCode());
+      box.querySelector('#start-session').onclick = async () => {
+        url.searchParams.set('session', await newTeacherSession(newSessionCode));
         url.searchParams.set('host', '1');
         location.href = url.toString();
       };

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ON2fjFqTommKjaBR1mMh2SE+EKl1H+y6woCXC9vg6qI=' 'sha256-mbUPjhBDccTfTeoI1V/sd6oZuUx+zqHR4NHtqUDLFE0=' 'sha256-C8AdwcsuptoQJV7TlgXErCi0JDJ5c663f96rwJuL0mM=' 'sha256-YLmJy+vLaD3ZcBOVUs3bCbXPG8DqgAeh6QPw+gaNPYM=' 'sha256-ftZE1LeHKmu48DAjUwxzfzNsDVD/k/cBI4WbHTE9Z48='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: wss://nos.lol wss://relay.primal.net wss://nostr.mom; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ON2fjFqTommKjaBR1mMh2SE+EKl1H+y6woCXC9vg6qI=' 'sha256-mbUPjhBDccTfTeoI1V/sd6oZuUx+zqHR4NHtqUDLFE0=' 'sha256-0xw+nrn8SyzOfoMB33cirlaE3NEvSBHjgiPHtOcgs+A=' 'sha256-YLmJy+vLaD3ZcBOVUs3bCbXPG8DqgAeh6QPw+gaNPYM=' 'sha256-ftZE1LeHKmu48DAjUwxzfzNsDVD/k/cBI4WbHTE9Z48='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: wss://nos.lol wss://relay.primal.net wss://nostr.mom; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>WebXR Library</title>
   <meta name="description" content="Mixed reality lessons in science, computing, art and the humanities that run in the browser: open them on a Meta Quest or any screen, alone or as a whole class.">
@@ -620,6 +620,7 @@
 
   <script type="module">
     import { newSessionCode } from './shared/net/code.js';
+    import { newTeacherSession } from './shared/net/teacherKey.js';
     import { cleanName, validName, NAME_MIN, NAME_MAX } from './shared/net/name.js';
     import { findClass } from './shared/net/lobby.js';
     import { wasRemoved as removedFrom } from './shared/net/removed.js';
@@ -820,7 +821,7 @@
       nameInput.focus();
       return false;
     };
-    document.getElementById('create').onclick = () => needName() && go(newSessionCode(), true);
+    document.getElementById('create').onclick = async () => needName() && go(await newTeacherSession(newSessionCode), true); // (the code comes from the teacher's key)
     document.getElementById('join').onsubmit = (e) => {
       e.preventDefault();
       const code = document.getElementById('code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
