@@ -4,6 +4,9 @@ import { sound } from '../util/sound.js';
 import { HoverGlow } from './HoverGlow.js';
 import { makeHands } from './Hands.js';
 
+// scratch objects reused every frame (no garbage for the headset to collect)
+const _grabP = new THREE.Vector3();
+
 // One input layer for everything:
 //  • mouse / touch on a normal screen (with OrbitControls)
 //  • XR controllers and tracked hands, with a ray or by reaching out and grabbing directly
@@ -461,7 +464,7 @@ export class Interaction {
     const dt = Math.min(0.1, (now - this.lastUpdate) / 1000);
     this.lastUpdate = now;
     for (const [src, g] of this.active) {
-      const p = g.handle.getWorldPosition(new THREE.Vector3());
+      const p = g.handle.getWorldPosition(_grabP);
       if (this.handsFx && src !== 'mouse' && src.userData.inputSource?.hand) {
         // smooth out hand-tracking jitter: small wobbles are damped, real movements are followed at once
         g.smooth ??= p.clone();

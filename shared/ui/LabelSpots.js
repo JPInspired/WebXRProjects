@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 
+// scratch objects reused every frame (no garbage for the headset to collect)
+const _lsW = new THREE.Vector3();
+
 // Spots to stick labels on, for "label it" activities: one dashed outline beside the model for each part, with a
 // line from it to a point on that part (the point that faces you). A label dropped on a spot counts for the part
 // its line points to, so even tiny or tucked-away parts are easy to label. The lines show through the model, and
@@ -177,7 +180,7 @@ export class LabelSpots {
   /** Lines follow the model; the spot under a held label lights up. */
   update(held) {
     const hover = held ? this.at(held) : null;
-    const w = new THREE.Vector3();
+    const w = _lsW;
     for (const s of this.spots) {
       s.obj.localToWorld(w.copy(s.at));
       const end = this.group.worldToLocal(w);

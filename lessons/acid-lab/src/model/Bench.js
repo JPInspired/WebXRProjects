@@ -3,6 +3,7 @@ import { makeLabel } from '../../../../shared/ui/labels.js';
 import { sound } from '../../../../shared/util/sound.js';
 import { LETTERS, PAPERS, paperColor } from '../data/acid.js';
 import { makeBeaker, benchTop, spottingTile } from '../../../../shared/lab/kit.js';
+import { removeAndDispose } from '../../../../shared/util/dispose.js';
 
 // The lab bench: six beakers of unknown solutions (A–F), a white tile in front of each for used test papers,
 // three paper dispensers (red litmus, blue litmus, universal indicator), a digital pH meter, a beaker of
@@ -179,7 +180,7 @@ export class Bench {
       const b = this.beakers[i];
       b.ph = u.ph;
       b.substance = u.id;
-      for (const s of Object.values(b.strips)) this.kit.remove(s);
+      for (const s of Object.values(b.strips)) removeAndDispose(s);
       b.strips = {};
     });
   }
@@ -264,7 +265,7 @@ export class Bench {
         this.heldStrip = null;
         if (!held.dipped) this.checkDip(held, true); // let go while it is in a solution
         if (!held.dipped) {
-          this.kit.remove(strip);
+          removeAndDispose(strip);
           return;
         }
         this.layOnTile(strip, held.dipped);
@@ -301,7 +302,7 @@ export class Bench {
   /** A used strip lies on the tile in front of its beaker (replacing an older one of the same kind). */
   layOnTile(strip, b) {
     const type = strip.userData.type;
-    if (b.strips[type]) this.kit.remove(b.strips[type]);
+    if (b.strips[type]) removeAndDispose(b.strips[type]);
     b.strips[type] = strip;
     strip.position.set(b.x + SLOT_X[type], TOP + 0.004, ROW_Z + 0.055);
     strip.rotation.set(-Math.PI / 2, 0, 0);

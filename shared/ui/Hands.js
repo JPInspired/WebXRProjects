@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { sound } from '../util/sound.js';
 
+// scratch objects reused every frame (no garbage for the headset to collect)
+const _pokeRay = new THREE.Raycaster();
+
 // Using the lessons with bare hands (no controllers). Works with Interaction.js, which still does the
 // pinching (the headset's own pinch = "select"). This adds:
 //  • soft hands drawn over your own in VR (in mixed reality you see your real hands, so they stay hidden);
@@ -217,7 +220,7 @@ class Hands {
   updatePoke(h) {
     const tip = this.pos(h, 'index-finger-tip');
     if (!tip) return;
-    const rc = new THREE.Raycaster();
+    const rc = _pokeRay;
     const n = v();
     let best = null;
     for (const mesh of this.ix.panelMeshes) {

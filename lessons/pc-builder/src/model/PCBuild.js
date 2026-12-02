@@ -5,6 +5,7 @@ import { caseMesh, partMesh, ghostOf, radiatorMesh } from './parts3d.js';
 import { makeLabel } from '../../../../shared/ui/labels.js';
 import { sound } from '../../../../shared/util/sound.js';
 import * as T from '../ui/explain.js';
+import { disposeTree } from '../../../../shared/util/dispose.js';
 
 // The computer on the workbench: the case, everything installed in it, the slots parts can snap into,
 // and the hands-on assembly (Lego-style): take a part from the tray, bring it to its slot, let go.
@@ -111,7 +112,10 @@ export class PCBuild {
   // ───────────── drawing ─────────────
 
   rebuild() {
-    for (const o of [...this.content.children]) this.content.remove(o);
+    for (const o of [...this.content.children]) {
+      this.content.remove(o);
+      disposeTree(o, { materials: false, textures: false }); // (each rebuild makes new shapes; the materials are shared)
+    }
     this.objects.clear();
     this.fans = [];
     this.leds = [];

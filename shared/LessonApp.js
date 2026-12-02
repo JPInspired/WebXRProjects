@@ -21,6 +21,9 @@ import { makeRealRoom } from './fx/RealRoom.js';
 import { makeGrounding } from './fx/Grounding.js';
 import { makeLabMirror } from './net/LabMirror.js';
 
+// scratch objects reused every frame (no garbage for the headset to collect)
+const _htP = new THREE.Vector3(), _htCam = new THREE.Vector3();
+
 // Everything every WebXR lesson needs, so each lesson only adds its own content:
 //  • three.js scene, desktop camera + orbit controls, lights, floor grid
 //  • a "lab" group holding the lesson, with a control panel (left), info panel (right)
@@ -1276,8 +1279,8 @@ export class LessonApp {
     if (!pose) return;
     this.reticle.matrix.fromArray(pose.transform.matrix);
     if (this.state.placing) {
-      const p = new THREE.Vector3().setFromMatrixPosition(this.reticle.matrix);
-      const cam = new THREE.Vector3();
+      const p = _htP.setFromMatrixPosition(this.reticle.matrix);
+      const cam = _htCam;
       this.renderer.xr.getCamera().getWorldPosition(cam);
       this.lab.position.set(p.x, p.y + 0.3, p.z);
       this.lab.rotation.set(0, Math.atan2(cam.x - p.x, cam.z - p.z), 0);

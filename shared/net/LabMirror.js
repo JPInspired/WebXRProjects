@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { THEME } from '../ui/CanvasPanel.js';
 import { makeShadowBlob } from '../util/contactShadows.js';
+import { disposeTree, inUse } from '../util/dispose.js';
+
+// scratch objects reused every frame (no garbage for the headset to collect)
+const _lmQ = new THREE.Quaternion(), _lmQ2 = new THREE.Quaternion(), _lmX = new THREE.Vector3(1, 0, 0), _lmV = new THREE.Vector3(), _lmTmp = new THREE.Vector3();
 
 // The teacher's bench, copied live behind every student's own bench (class sessions without room alignment).
 //
@@ -201,7 +205,10 @@ class LabMirror {
 
   /** Copy this device's own lab (without its loose parts, which come with the messages). */
   build() {
-    if (this.copy) this.stage.remove(this.copy);
+    if (this.copy) {
+      this.stage.remove(this.copy);
+      disposeTree(this.copy, { keep: inUse(this.app.lab) }); // (only the copy's own shapes, colours and pictures)
+    }
     this.nodes.clear();
     this.loose.clear();
     this.moving.clear();
@@ -461,7 +468,11 @@ class LabMirror {
   clearExtras() {
     for (const gl of this.glows.values()) removeOverlays(gl);
     this.glows.clear();
-    for (const t of this.trails.values()) t.line.removeFromParent();
+    for (const t of this.trails.values()) {
+      t.line.removeFromParent();
+      t.line.geometry.dispose();
+      t.line.material.dispose();
+    }
     this.trails.clear();
   }
 
@@ -872,12 +883,12 @@ class LabMirror {
       this.label.mesh.scale.setScalar(1 - 0.45 * k); // (smaller up close)
       app.lab.updateMatrixWorld();
       this.stage.position.set(0, THREE.MathUtils.lerp(P.lift, 0, k), THREE.MathUtils.lerp(-P.back, 0, k)).applyMatrix4(app.lab.matrixWorld);
-      this.stage.quaternion.copy(app.lab.getWorldQuaternion(new THREE.Quaternion())).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), P.tilt * (1 - k)));
+      this.stage.quaternion.copy(app.lab.getWorldQuaternion(_lmQ)).multiply(_lmQ2.setFromAxisAngle(_lmX, P.tilt * (1 - k)));
       // a part that belongs on the floor (Bounce Lab's drop zone) stays on the real floor, whatever the lab's height
       const floorPart = P.floorKey && this.nodes.get(P.floorKey);
       if (floorPart?.parent) {
         this.stage.updateMatrixWorld(true);
-        this.stage.position.y -= floorPart.getWorldPosition(new THREE.Vector3()).y - (P.floorY ?? 0);
+        this.stage.position.y -= floorPart.getWorldPosition(_lmV).y - (P.floorY ?? 0);
       }
       const name = this.labelText();
       if (name !== this.label.text) this.label.draw(name);
@@ -946,7 +957,7 @@ class LabMirror {
         this.glows.delete(k);
       }
     }
-    const tmp = new THREE.Vector3();
+    const tmp = _lmTmp;
     for (const [k, tr] of this.trails) {
       const node = this.nodes.get(k);
       if (node && now < tr.until && node.parent) {
@@ -1110,6 +1121,7 @@ function cloneTree(o, key, nodes, skip) {
 // ───────────── glow and trails ─────────────
 
 const glowMat = new THREE.MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide, toneMapped: false });
+glowMat.userData.shared = true; // (used by every glow: disposeTree leaves it)
 
 function addOverlays(node) {
   const out = [];

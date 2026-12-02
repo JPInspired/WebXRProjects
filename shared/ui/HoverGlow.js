@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 
+// scratch objects reused every frame (no garbage for the headset to collect)
+const _hgC = new THREE.Vector3(), _hgS = new THREE.Vector3(), _hgT1 = new THREE.Matrix4(), _hgSc = new THREE.Matrix4(), _hgT2 = new THREE.Matrix4();
+
 // A soft glow around whatever a hand or pointer is on (and whatever is held), so students can see what they are
 // about to grab. It is a slightly larger copy of the object's own shape, drawn faintly and additively: brighter
 // at the outline, a gentle tint across the middle. It fades in and out, and costs one extra draw per glowing part.
@@ -62,11 +65,7 @@ export class HoverGlow {
     this.t += dt;
     const heldSet = new Set([...held.values()].map((g) => g.object));
     for (const o of on) if (!this.items.has(o)) this.items.set(o, this.make(o));
-    const c = new THREE.Vector3();
-    const s = new THREE.Vector3();
-    const t1 = new THREE.Matrix4();
-    const sc = new THREE.Matrix4();
-    const t2 = new THREE.Matrix4();
+    const c = _hgC, s = _hgS, t1 = _hgT1, sc = _hgSc, t2 = _hgT2;
     for (const [o, it] of this.items) {
       const want = on.has(o) && o.visible && o.parent ? (heldSet.has(o) ? 0.55 : 1) : 0;
       it.a += (want - it.a) * Math.min(1, dt * 14);

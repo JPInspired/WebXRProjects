@@ -4,6 +4,7 @@ import { NET_CONFIG } from './config.js';
 import { openLobby } from './lobby.js';
 import { teacherKey, prove, check, pinned, pin, keysSupported, FP_RE, matchesCode, codeIsTied } from './teacherKey.js';
 import { shownName } from './name.js';
+import { disposeTree, inUse } from '../util/dispose.js';
 
 // Shared sessions: everyone keeps their own lab, placed in front of them; the teacher's bench is copied behind
 // every student's own (LabMirror.js).
@@ -377,6 +378,8 @@ export class Presence {
     const p = this.peers.get(id);
     if (!p) return;
     this.app.lab.remove(p.root);
+    disposeTree(p.root, { keep: inUse(this.app.lab) }); // (what their replica drew; never what this lab shares)
+    p.replica?.dispose?.();
     this.peers.delete(id);
     this.layout();
     this.app.refresh();

@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { THEME } from './CanvasPanel.js';
 import { sound } from '../util/sound.js';
 
+// scratch objects reused every frame (no garbage for the headset to collect)
+const _ctHead = new THREE.Vector3(), _ctQ = new THREE.Quaternion(), _ctQi = new THREE.Quaternion(), _ctFwd = new THREE.Vector3(), _ctUp = new THREE.Vector3(), _ctWant = new THREE.Vector3(), _ctLocal = new THREE.Vector3(), _ctOff = new THREE.Vector3(), _ctZ = new THREE.Vector3(0, 0, 1), _ctQ2 = new THREE.Quaternion();
+
 // The teacher's class tools (Teacher menu → Class), for shared sessions:
 //  • Pause the Class: every student's view dims, a message asks them to look towards the teacher, and their
 //    controls do nothing until the teacher resumes (the teacher's own view is not paused).
@@ -178,10 +181,10 @@ class ClassTools {
     const app = this.app;
     const now = performance.now();
     const cam = app.viewCamera();
-    const head = cam.getWorldPosition(new THREE.Vector3());
-    const q = cam.getWorldQuaternion(new THREE.Quaternion());
-    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
-    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
+    const head = cam.getWorldPosition(_ctHead);
+    const q = cam.getWorldQuaternion(_ctQ);
+    const fwd = _ctFwd.set(0, 0, -1).applyQuaternion(q);
+    const up = _ctUp.set(0, 1, 0).applyQuaternion(q);
     // the timer
     if (this.timerEnd && now >= this.timerEnd) {
       this.timerEnd = 0;
@@ -211,7 +214,7 @@ class ClassTools {
       if (key !== this.drawnKey) this.paint(lines, (this.drawnKey = key));
       // follows the view lazily: near the top, about 0.9 m away
       const centred = this.paused && student;
-      const want = head.clone().addScaledVector(fwd, 0.9).addScaledVector(up, centred ? 0.02 : 0.24);
+      const want = _ctWant.copy(head).addScaledVector(fwd, 0.9).addScaledVector(up, centred ? 0.02 : 0.24);
       if (!this.hudPos || this.hudPos.distanceTo(want) > 0.6) this.hudPos = want.clone();
       this.hudPos.lerp(want, Math.min(1, dt * 4));
       this.hud.position.copy(this.hudPos);
@@ -231,18 +234,19 @@ class ClassTools {
     this.beacon.visible = !!teacher && looking;
     this.arrow.visible = false;
     if (teacher) {
-      this.beacon.position.copy(teacher).add(new THREE.Vector3(0, 0.32, 0));
+      this.beacon.position.copy(teacher);
+      this.beacon.position.y += 0.32;
       this.beacon.lookAt(head);
       this.beacon.scale.setScalar(1 + 0.15 * Math.sin(now / 160));
       this.beacon.material.opacity = 0.65 + 0.3 * Math.sin(now / 160);
-      const local = teacher.clone().sub(head).applyQuaternion(q.clone().invert());
+      const local = _ctLocal.copy(teacher).sub(head).applyQuaternion(_ctQi.copy(q).invert());
       const ahead = local.z < 0 && Math.abs(Math.atan2(local.x, -local.z)) < 0.35 && Math.abs(Math.atan2(local.y, -local.z)) < 0.35;
       if (!ahead) {
         // on the edge of the view, pointing the way to turn
         const ang = Math.atan2(local.y, local.x);
         this.arrow.visible = true;
-        this.arrow.position.copy(head).addScaledVector(fwd, 0.7).add(new THREE.Vector3(Math.cos(ang) * 0.16, Math.sin(ang) * 0.11, 0).applyQuaternion(q));
-        this.arrow.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), ang - Math.PI / 2));
+        this.arrow.position.copy(head).addScaledVector(fwd, 0.7).add(_ctOff.set(Math.cos(ang) * 0.16, Math.sin(ang) * 0.11, 0).applyQuaternion(q));
+        this.arrow.quaternion.copy(q).multiply(_ctQ2.setFromAxisAngle(_ctZ, ang - Math.PI / 2));
       }
     }
   }
