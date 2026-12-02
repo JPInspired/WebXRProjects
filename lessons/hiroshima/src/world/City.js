@@ -32,7 +32,8 @@ function mats() {
     house: new THREE.MeshLambertMaterial({ map: fronts.map, bumpMap: fronts.bump, bumpScale: 1.4 }),
     plinth: new THREE.MeshLambertMaterial({ color: 0x77716a, normalMap: wall, ...relief(1) }), // the stone footing of a house
     ridge: new THREE.MeshLambertMaterial({ color: 0xffffff, normalMap: detail('roof_n', 4, 1), ...relief(0.8) }), // the tiles along a roof's ridge
-    fascia: new THREE.MeshLambertMaterial({ color: 0x3d3027, side: THREE.DoubleSide }), // the boards along the eaves
+    fascia: new THREE.MeshLambertMaterial({ color: 0x3d3027, side: THREE.DoubleSide }), // the boards along the eaves (and the underside of the roof)
+    eave: new THREE.MeshLambertMaterial({ map: roof, normalMap: detail('roof_n', 5, 3), ...relief(1), side: THREE.DoubleSide }), // the little eave over a shop front, seen from below too
     roof: new THREE.MeshLambertMaterial({ map: roof, normalMap: detail('roof_n', 5, 3), ...relief(1) }),
     concrete: new THREE.MeshLambertMaterial({ map: facadeTexture('old'), normalMap: wall, ...relief(0.6) }),
     concreteBurnt: new THREE.MeshLambertMaterial({ map: facadeTexture('burnt'), normalMap: wall, ...relief(0.9) }),
@@ -135,6 +136,11 @@ function ridge() {
     end([0.5, 0, 0.5], [0.5, 0, -0.5], [0.5, 1, 0]),
     end([-0.5, 0, -0.5], [-0.5, 0, 0.5], [-0.5, 1, 0]),
   ], false);
+}
+
+/** The underside of a roof where it overhangs the walls (the roof's own faces are one-sided, so without this you see straight through under the eaves): a 1 m square facing down, at the base. */
+function soffit() {
+  return quad([-0.5, 0, -0.5], [0.5, 0, -0.5], [0.5, 0, 0.5], [-0.5, 0, 0.5], 0, 0, 1, 1);
 }
 
 /** The boards along a roof's front and back edges: a front face and a thin top face on each (8 triangles), 1 m wide, deep and high. */
@@ -279,6 +285,7 @@ export class City {
       plinth: plinth(),
       ridge: ridge(),
       fascia: fascia(),
+      soffit: soffit(),
       heap: rubbleHeap(),
       trunk: new THREE.CylinderGeometry(0.6, 1, 1, 7, 1).translate(0, 0.5, 0),
       canopy: leafCluster(),
@@ -407,7 +414,7 @@ export class City {
     const houses = [];
     bodies.forEach((b, i) => { if (b.length) houses.push({ mesh: instanced(this.geo.body[i], M.house, b), list: b }); });
     houses.push({ mesh: instanced(this.geo.roof, M.roof, roofs), list: roofs, roof: true });
-    houses.push({ mesh: instanced(this.geo.eave, M.roof, eaves), list: eaves, roof: true });
+    houses.push({ mesh: instanced(this.geo.eave, M.eave, eaves), list: eaves, roof: true });
     houses.push(...this.houseTrim(bodies, roofs));
     houses.push({ mesh: instanced(this.geo.box, M.concrete, concrete), list: concrete, concrete: true });
     houses.push({ mesh: instanced(this.geo.box, M.flatRoof, flat), list: flat, concrete: true });
@@ -423,17 +430,19 @@ export class City {
    * along the eaves. They share each house's place and turn, so they fall with it when the blast wave reaches it (Blast.js).
    */
   houseTrim(bodies, roofs) {
-    const plinths = [], ridges = [], fascias = [];
+    const plinths = [], ridges = [], fascias = [], soffits = [];
     for (const b of bodies.flat()) if (b.sx < 10) plinths.push({ x: b.x, z: b.z, y: 0, sx: b.sx + 0.26, sy: 0.42, sz: b.sz + 0.26, ry: b.ry, dist: b.dist });
     for (const rf of roofs) {
       if (rf.sx >= 10) continue;
       ridges.push({ x: rf.x, z: rf.z, y: rf.y + rf.sy - 0.2, sx: rf.sx + 0.3, sy: 0.5, sz: 0.7, ry: rf.ry, c: rf.c.clone().multiplyScalar(0.5), dist: rf.dist });
       fascias.push({ x: rf.x, z: rf.z, y: rf.y - 0.14, sx: rf.sx, sy: 0.3, sz: rf.sz, ry: rf.ry, dist: rf.dist });
+      soffits.push({ x: rf.x, z: rf.z, y: rf.y - 0.04, sx: rf.sx, sy: 1, sz: rf.sz, ry: rf.ry, dist: rf.dist });
     }
     return [
       { mesh: instanced(this.geo.plinth, M.plinth, plinths), list: plinths, roof: true },
       { mesh: instanced(this.geo.ridge, M.ridge, ridges), list: ridges, roof: true },
       { mesh: instanced(this.geo.fascia, M.fascia, fascias), list: fascias, roof: true },
+      { mesh: instanced(this.geo.soffit, M.fascia, soffits), list: soffits, roof: true },
     ].filter((s) => s.list.length);
   }
 
