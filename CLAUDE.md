@@ -66,3 +66,5 @@ HANDOVER.md (moving the project, licences, security), CREDITS.md files beside an
 - Read a file before editing it. Check `git status` before committing so unrelated files are not swept in.
 - Do not touch lessons you were not asked to change; say clearly what was and was not changed.
 - Keep this file near 200 lines; update it when a rule changes, and keep personal details out (it is public).
+- Never link or redirect to another website. Every page change goes through `goSameSite()` (`shared/util/nav.js`), which refuses any
+  address outside this site; do not add external links to pages (credits stay in the CREDITS.md files).

@@ -8,6 +8,7 @@ import { wasRemoved, markRemoved } from './net/removed.js';
 import { RoomScan, solveRoom, fingerprint } from './net/RoomAlign.js';
 import { newSessionCode } from './net/code.js';
 import { newTeacherSession } from './net/teacherKey.js';
+import { goSameSite } from './util/nav.js';
 import { findClass } from './net/lobby.js';
 import { initStartScreen } from './ui/StartScreen.js';
 import { PerfGuard } from './util/PerfGuard.js';
@@ -415,7 +416,7 @@ export class LessonApp {
       return;
     }
     const url = this.lessonsURL();
-    const go = () => { location.href = url; };
+    const go = () => { goSameSite(url); };
     const session = this.renderer.xr.getSession();
     const leave = () => (session ? session.end().then(go, go) : go()); // leave the headset view first, then the page
     if (this.loading) this.loading.fadeOut(leave);
@@ -943,7 +944,7 @@ export class LessonApp {
     markRemoved(this.presence.code); // (and not straight back in with the code)
     this.presence.leave();
     this.explain({ title: 'You Have Left the Class', text: 'Your teacher removed you from the class. Going back to the lessons…' });
-    const go = () => { location.href = this.lessonsURL(); };
+    const go = () => { goSameSite(this.lessonsURL()); };
     setTimeout(() => {
       const session = this.renderer.xr.getSession();
       if (session) session.end().then(go, go);
@@ -1082,7 +1083,7 @@ export class LessonApp {
       box.querySelector('#leave-session').onclick = () => {
         url.searchParams.delete('session');
         url.searchParams.delete('room');
-        location.href = url.toString();
+        goSameSite(url.toString());
       };
     } else {
       box.innerHTML = `<p class="label">Teaching a Class?</p>
@@ -1095,7 +1096,7 @@ export class LessonApp {
       box.querySelector('#start-session').onclick = async () => {
         url.searchParams.set('session', await newTeacherSession(newSessionCode));
         url.searchParams.set('host', '1');
-        location.href = url.toString();
+        goSameSite(url.toString());
       };
       box.querySelector('#join-form').onsubmit = async (e) => {
         e.preventDefault();
@@ -1115,7 +1116,7 @@ export class LessonApp {
           if (found.teacher) to.searchParams.set('teacher', found.teacher);
         } catch { /* not found in time */ }
         to.searchParams.set('session', code);
-        location.href = to.toString();
+        goSameSite(to.toString());
       };
     }
     overlay.appendChild(box);
