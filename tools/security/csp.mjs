@@ -32,7 +32,8 @@ for (const file of pages) {
   let html = fs.readFileSync(file, 'utf8');
   const before = html;
   // the 3D engine from inside the project
-  const rel = path.relative(path.dirname(file), path.join(ROOT, 'shared/vendor/three')).split(path.sep).join('/');
+  let rel = path.relative(path.dirname(file), path.join(ROOT, 'shared/vendor/three')).split(path.sep).join('/');
+  if (!rel.startsWith('.')) rel = './' + rel; // (an import map needs ./ or ../ in front: a bare "shared/…" is refused by the browser)
   html = html.replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.16[01]\.0\/build\/three\.module\.js/g, `${rel}/build/three.module.js`);
   html = html.replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.16[01]\.0\/examples\/jsm\//g, `${rel}/examples/jsm/`);
   // fingerprints of the page's inline scripts
