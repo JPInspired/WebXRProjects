@@ -28,7 +28,21 @@ const PRESS_MS = 170; // how long a pressed button shows as pressed
 const APPEAR_MS = 220; // how long a panel takes to fade in
 let frame = 0; // counts the lesson's frames (panelFrame(), called once a frame by LessonApp)
 /** Once a frame: lets panels tell "drawn last frame too" from "hidden until now". */
-export const panelFrame = () => frame++;
+const glowing = new Set(); // panels whose "task finished" border is still fading
+export const panelFrame = () => {
+  frame++;
+  if (!glowing.size) return;
+  const now = performance.now();
+  for (const p of glowing) {
+    if (!p.doneGlow) {
+      glowing.delete(p);
+      p.redraw(); // (the last redraw, without the glow)
+    } else if (now - p.glowDrawn >= 80) {
+      p.glowDrawn = now;
+      p.redraw();
+    }
+  }
+};
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 export const font = (size, weight = 400) => `${weight} ${size}px ${FONT}`;
@@ -296,11 +310,8 @@ export class CanvasPanel {
   /** A task finished: glow green around the edge for a few seconds. */
   flashDone() {
     this.doneAt = performance.now();
-    clearInterval(this.doneTimer);
-    this.doneTimer = setInterval(() => {
-      this.redraw();
-      if (!this.doneGlow) clearInterval(this.doneTimer);
-    }, 80);
+    this.glowDrawn = 0;
+    glowing.add(this);
   }
 }
 

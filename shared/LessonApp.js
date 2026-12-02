@@ -814,24 +814,25 @@ export class LessonApp {
 
   onPeerJoinedAdmin(id) {
     this.broadcastAdmin(id);
-    // a closed class: someone new is removed once their name arrives (anyone in the class when it closed may rejoin)
-    // (nobody is turned away until their own hello has arrived: before it, every newcomer is only the placeholder "Guest")
-    if (this.admin.closed) {
-      let tries = 0;
-      const decide = () => {
-        const p = this.presence?.peers.get(id);
-        if (!this.admin.closed || !p) return;
-        if (!p.named) {
-          if (++tries < 8) setTimeout(decide, 3000); // wait up to about 24 s for the name
-          return; // never named: not removed (it cannot be told apart from a slow connection)
-        }
-        if (this.admin.members?.has(p.name)) return;
-        this.removeNow(id);
-        this.explain({ title: 'Someone Tried to Join', text: `${p.name} tried to join while the class was closed, and was turned away. Tap Class Closed to let people in again.` });
-      };
-      setTimeout(decide, 3000);
-    }
+    this.vetNewcomer(id);
     if (this.roomRefOut) this.presence.roomCh?.send(this.roomRefOut, id);
+  }
+
+  /** A headset's hello has arrived (its real name is known): a closed class decides about it now. */
+  onPeerNamed(id) {
+    this.vetNewcomer(id);
+  }
+
+  /**
+   * A closed class turns away anyone who was not in it when it closed (people who were may rejoin, by name). Nobody is
+   * judged before their own hello has arrived: before it, every newcomer is only the placeholder "Guest".
+   */
+  vetNewcomer(id) {
+    if (!this.isAdmin || !this.admin.closed) return;
+    const p = this.presence.peers.get(id);
+    if (!p?.named || this.admin.members?.has(p.name)) return;
+    this.removeNow(id);
+    this.explain({ title: 'Someone Tried to Join', text: `${p.name} tried to join while the class was closed, and was turned away. Tap Class Closed to let people in again.` });
   }
 
   /** Teacher: the look for every device in the class ('auto' = full, lightened only where needed; 'light'). */

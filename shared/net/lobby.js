@@ -17,7 +17,7 @@ export async function openLobby(code, info, net = 'p2p') {
   const ch = t.channel('which');
   const tell = (peerId) => ch.send({ ...info, code }, peerId);
   t.onPeerJoin(tell);
-  ch.onMessage((_, peerId) => tell(peerId)); // asked again (e.g. the first answer was missed)
+  ch.onMessage((_, peerId) => tell(peerId)); // asked by a student who has just arrived
   return t;
 }
 
@@ -35,7 +35,6 @@ export async function findClass(code, { net = 'p2p', timeoutMs = 20000 } = {}) {
       if (done) return;
       done = true;
       clearTimeout(timer);
-      clearInterval(ask);
       setTimeout(() => t.leave(), 300); // (a moment for the last message to be acknowledged)
       fn(value);
     };
@@ -54,7 +53,6 @@ export async function findClass(code, { net = 'p2p', timeoutMs = 20000 } = {}) {
       }, 1500);
     });
     t.onPeerJoin((peerId) => ch.send({ ask: true }, peerId));
-    const ask = setInterval(() => ch.send({ ask: true }), 2000);
     const timer = setTimeout(() => finish(reject, new Error('No class was found with that code. Check the code, that the teacher’s lesson is open, and that this device is on the same Wi-Fi as the teacher.')), timeoutMs);
   });
 }

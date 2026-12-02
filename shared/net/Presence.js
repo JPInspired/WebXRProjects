@@ -108,7 +108,8 @@ export class Presence {
         removeEventListener('online', onOnline);
         document.removeEventListener('visibilitychange', onVisible);
       };
-      // once a second, whether or not the page is drawing (a background tab, or a headset that is off)
+      // once a second, whether or not the page is drawing (a background tab, or a headset that is off): a timer is the only
+      // way to notice a device that has gone silent, because nothing announces it
       this.beat = setInterval(() => {
         const now = performance.now();
         if (this.lastTick && now - this.lastTick > 5000) this.check('paused'); // the device slept
@@ -287,6 +288,7 @@ export class Presence {
       this.heard(id);
       p.name = shownName(d.name); // (3 to 12 safe characters: shared/net/name.js)
       p.named = true; // (their hello has arrived: the name is theirs, not the placeholder)
+      this.app.onPeerNamed(id);
       p.trust = typeof d.trust === 'string' && FP_RE.test(d.trust) ? d.trust : null;
       p.claims = !!d.host; // (says it is a teacher: no vote in decideTeacher)
       if (d.host) {

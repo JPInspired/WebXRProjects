@@ -25,6 +25,6 @@ export function studioReflections(app) {
   };
   tone();
   setTimeout(tone, 0); // right after the lesson has built its scene
-  const timer = setInterval(tone, 2000);
+  const timer = setInterval(tone, 2000); // (a timer: nothing announces a part a lesson adds deep in its scene)
   return () => clearInterval(timer); // (call to stop checking, e.g. when the lesson is torn down)
 }

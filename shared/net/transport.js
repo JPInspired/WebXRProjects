@@ -128,6 +128,7 @@ class LocalTransport {
       if (m.kind === 'bye') this.drop(m.from);
       if (m.kind === 'msg') this.handlers[m.channel]?.(m.data, m.from);
     };
+    // (the same-device test transport: BroadcastChannel cannot tell when another tab has died, so tabs announce themselves)
     this.timer = setInterval(() => {
       if (this.left) return;
       this.bc.postMessage({ from: this.selfId, kind: 'here' });
