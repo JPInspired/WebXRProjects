@@ -1,0 +1,13 @@
+# Lessons page opening: credits
+
+The 3D objects that turn at the top of the lessons page (`home/hero.js`):
+
+| Object | Source | Licence |
+|---|---|---|
+| Heart | Heart Lab's model (`lessons/heart-lab/models/`), from BodyParts3D, © The Database Center for Life Science | CC BY-SA 2.1 Japan |
+| **Skull** (`home/skull.glb`) | "Skull and Eyes - Visible Human Male" by **kbrowne**, on NIH 3D (entry 3DPX-020591, https://3d.nih.gov/entries/3DPX-020591), made from the Visible Human CT by the NLM 3D: Anatomy project (2018) | **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/) |
+| Atom, basketball, beaker | made in code for this project | the project's own |
+
+**Changes to the skull:** the eyes and all textures were left out, the parts were merged into two meshes (bone and teeth), and
+it was centred and scaled. `tools/skull/convert-skull.mjs` makes `home/skull.glb` from the original file (7.7 MB, not kept in
+this repository). The credit above must stay on the lessons page (its footer) and here, as the licence requires.

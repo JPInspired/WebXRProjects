@@ -100,6 +100,7 @@ The project's own code has **no licence file yet**: the owner should choose one 
 | Microscope Lab (everything) | made in code for this project, following the original Inspired Education EngageVR lesson | yes (it is the project’s own) |
 | Enzyme Lab (everything) | made in code for this project, following the original Inspired Education EngageVR lesson | yes (it is the project’s own) |
 | Osmosis Lab (everything) | made in code for this project, following the original Inspired Education EngageVR lesson | yes (it is the project’s own) |
+| **Lessons page skull** (`home/skull.glb`) | "Skull and Eyes - Visible Human Male" by kbrowne, NIH 3D / NLM 3D: Anatomy (CC BY 4.0), changed | yes, **keep the credit** in the page footer and `home/CREDITS.md` |
 | **Art Gallery paintings** (`lessons/art-gallery/paintings/`) | public domain (photographs of old paintings, from Wikimedia Commons; sources in its `CREDITS.md`) | yes |
 | Art Gallery (everything else) | made in code for this project, following the Inspired Education "Seated Art Gallery" lesson plan | yes (it is the project’s own) |
 | Hiroshima, 6 August 1945 | made in code for this project, plus five CC0 photo textures from Poly Haven (`lessons/hiroshima/textures/`, see its `CREDITS.md`) | yes |

@@ -2,10 +2,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // The opening of the lessons page: one 3D object turning slowly in the hero, changing to the next every few seconds.
-// The pool: the Heart Lab's real heart (beating), a skull from Identifying Organs, an atom (electrons orbiting), the Bounce
+// The pool: the Heart Lab's real heart (beating), a real skull (the Visible Human), an atom (electrons orbiting), the Bounce
 // Lab's basketball and a beaker whose indicator changes colour (bubbles rising). The heart always comes first (the still
 // picture shown while this loads is the heart); the others are shuffled on every visit. Small dots under the object jump
 // to one. Visitors who prefer reduced motion get still objects that do not change by themselves (the dots still work).
@@ -68,34 +67,13 @@ async function buildHeart() {
   };
 }
 
-/** The skull: the face and jaw of the Identifying Organs skeleton (cut off above the neck) with its skull cap on top. */
+/** The skull: the Visible Human skull from NIH 3D (bones and teeth; see home/CREDITS.md and tools/skull/convert-skull.mjs). */
 async function buildSkull() {
-  const gltf = await loader.loadAsync('lessons/organs-lab/models/body.glb');
-  gltf.scene.updateMatrixWorld(true);
-  const NECK_Y = 1.455; // (metres, in the body model: everything above it is the head)
-  const parts = [];
-  const tri = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
-  for (const [name, minY] of [['bones', NECK_Y], ['skullcap', -Infinity]]) {
-    const mesh = gltf.scene.getObjectByName(name);
-    const pos = mesh.geometry.attributes.position;
-    const index = mesh.geometry.index;
-    const out = [];
-    for (let i = 0; i < (index ? index.count : pos.count); i += 3) {
-      let keep = true;
-      for (let k = 0; k < 3; k++) {
-        tri[k].fromBufferAttribute(pos, index ? index.getX(i + k) : i + k).applyMatrix4(mesh.matrixWorld);
-        if (tri[k].y < minY) keep = false;
-      }
-      if (keep) for (const p of tri) out.push(p.x, p.y, p.z);
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(out, 3));
-    parts.push(geo);
-  }
-  const bone = new THREE.Mesh(toCreasedNormals(mergeGeometries(parts), 0.9), physical({ color: 0xe9e0cb, roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.4, sheen: 0.3, sheenColor: 0xfff2d8, side: THREE.DoubleSide }));
-  const group = new THREE.Group();
-  group.add(bone);
-  return { group: fit(group) };
+  const gltf = await loader.loadAsync('home/skull.glb');
+  const bone = physical({ color: 0xe6dcc6, roughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.35, sheen: 0.3, sheenColor: 0xfff2d8 });
+  const teeth = physical({ color: 0xf6f1e6, roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.2 });
+  gltf.scene.traverse((o) => { if (o.isMesh) o.material = o.name === 'teeth' ? teeth : bone; });
+  return { group: fit(gltf.scene) };
 }
 
 /** An atom: a nucleus of protons and neutrons, three tilted shells, electrons orbiting. */
@@ -263,7 +241,7 @@ const envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; // (reflect
 
 const POOL = [
   { thing: 'heart', name: 'Heart Lab', note: 'real anatomy from BodyParts3D', build: buildHeart },
-  { thing: 'skull', name: 'Identifying Organs', note: 'real anatomy from BodyParts3D', build: buildSkull },
+  { thing: 'skull', name: 'Identifying Organs', note: 'a real skull, from the Visible Human scan', build: buildSkull },
   { thing: 'atom', name: 'Atom Scale Lab', note: 'electrons in their shells', build: buildAtom },
   { thing: 'basketball', name: 'Bounce Lab', note: 'energy in a bouncing ball', build: buildBasketball },
   { thing: 'beaker', name: 'Acid Lab', note: 'acids, bases and indicators', build: () => buildBeaker(envMap) },
