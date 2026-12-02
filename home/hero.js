@@ -137,7 +137,7 @@ async function buildSaturn() {
   await saturn.init();
   const group = new THREE.Group();
   group.add(saturn.group);
-  saturn.group.scale.setScalar(0.27); // (the rings reach 2.3 times the planet’s radius: about the size of the other objects)
+  saturn.group.scale.setScalar(0.224); // (the rings reach 2.3 times the planet’s radius: about the size of the other objects)
   return { group, tick: (t, dt) => { if (!reduced) saturn.tick(t, dt); } };
 }
 
