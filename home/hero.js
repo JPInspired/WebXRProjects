@@ -2,10 +2,13 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { framed, sizeFrame } from '../lessons/art-gallery/src/model/Props.js';
+import { gpuMesh } from '../lessons/pc-builder/src/model/parts3d.js';
 
 // The opening of the lessons page: one 3D object turning slowly in the hero, changing to the next every few seconds.
 // The pool: the Heart Lab's real heart (beating), a real skull (the Visible Human), an atom (electrons orbiting), the Bounce
-// Lab's basketball and a beaker whose indicator changes colour (bubbles rising). The heart always comes first (the still
+// Lab's basketball, a beaker whose indicator changes colour (bubbles rising), the Art Gallery's Starry Night in its gilt frame
+// and the PC Builder's graphics card (its fans turning). The heart always comes first (the still
 // picture shown while this loads is the heart); the others are shuffled on every visit. Small dots under the object jump
 // to one. Visitors who prefer reduced motion get still objects that do not change by themselves (the dots still work).
 // Only the object on show is built when it is about to be needed, and nothing is drawn while the hero is off screen.
@@ -77,6 +80,54 @@ async function buildSkull() {
 }
 
 /** An atom: a nucleus of protons and neutrons, three tilted shells, electrons orbiting. */
+/** Keep an object's front towards you, swaying a little instead of turning all the way round (the turn would show its back for half of the 12 seconds). */
+const facing = (group, t, sway) => { group.rotation.y = -group.parent.rotation.y + (reduced ? 0 : Math.sin(t * 0.5) * sway); };
+
+/** The Art Gallery's Starry Night, in the gallery's own gilt frame (the picture is public domain, see home/CREDITS.md). */
+async function buildPainting() {
+  const texture = await new THREE.TextureLoader().loadAsync('lessons/art-gallery/paintings/starry.webp');
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const f = framed();
+  sizeFrame(f, 0.921, 0.737); // the real painting: 92.1 by 73.7 cm
+  f.canvas.material.map = texture;
+  const group = fit(f.g);
+  return {
+    group,
+    tick(t) {
+      facing(group, t, 0.5);
+      if (!reduced) group.rotation.x = Math.sin(t * 0.7) * 0.05; // and nods a little
+    },
+  };
+}
+
+/** The PC Builder's high-end graphics card, fan side towards you, the fans turning. */
+function buildGpu() {
+  const card = gpuMesh('gpu-high');
+  card.rotation.x = -Math.PI / 2; // the card hangs fans-down in the PC: turn it to show them
+  const holder = new THREE.Group();
+  holder.add(card);
+  const blades = [];
+  card.traverse((o) => {
+    if (o.userData.spin === 'z') blades.push(o);
+    if (o.isMesh) {
+      o.material = o.material.clone(); // (the card's materials are shared with the PC Builder's: reflections for the metal only here)
+      o.material.envMap = envMap;
+      o.material.envMapIntensity = 0.9;
+    }
+  });
+  const group = fit(holder);
+  group.scale.multiplyScalar(0.8); // (a long object: smaller, so it stays inside the stage as it sways)
+  group.rotation.x = 0.35; // tipped to show the top edge and its power sockets
+  return {
+    group,
+    tick(t) {
+      facing(group, t, 0.8);
+      if (!reduced) blades.forEach((b, i) => { b.rotation.z = -t * (9 + i * 0.4); });
+    },
+  };
+}
+
 function buildAtom() {
   const atom = new THREE.Group();
   const nucleus = new THREE.Group();
@@ -245,6 +296,8 @@ const POOL = [
   { thing: 'atom', name: 'Atom Scale Lab', note: 'electrons in their shells', build: buildAtom },
   { thing: 'basketball', name: 'Bounce Lab', note: 'energy in a bouncing ball', build: buildBasketball },
   { thing: 'beaker', name: 'Acid Lab', note: 'acids, bases and indicators', build: () => buildBeaker(envMap) },
+  { thing: 'painting', name: 'Art Gallery', note: 'The Starry Night, Vincent van Gogh (1889)', build: buildPainting },
+  { thing: 'graphics card', name: 'PC Builder', note: 'a graphics card, its fans turning', build: buildGpu },
 ];
 // the heart first (its still picture is already on show), the rest in a new order each visit
 const order = [POOL[0], ...POOL.slice(1).sort(() => Math.random() - 0.5)];

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { PAINTINGS } from '../data/paintings.js';
-import { woodMaterial, goldMaterial, weave, frameGeometry, desk, easel } from './Props.js';
+import { framed, sizeFrame, desk, easel } from './Props.js';
 
 // The easel on the desk, the painting on it (real size whenever it fits, otherwise scaled down to fit), its
 // hotspots, the "True Size" copy standing behind the desk, and the zoom for the guessing game.
@@ -10,33 +10,6 @@ const FIT = { w: 0.9, h: 0.62 }; // the most the desk easel can hold (m)
 const AT = new THREE.Vector3(0, TOP + 0.1, -0.05); // the bottom middle of the painting on the easel
 const BIG_BACK = 1.9; // m behind the desk: the true-size painting
 const loader = new THREE.TextureLoader();
-
-/** A painting in its gilt frame: a group whose painting mesh is w by h metres. */
-function framed() {
-  const g = new THREE.Group();
-  // the painted canvas: a varnished sheen, and the weave just felt under it
-  const bump = weave().clone();
-  bump.needsUpdate = true;
-  const canvas = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, bumpMap: bump, bumpScale: 0.35, envMapIntensity: 0.3 }));
-  g.add(canvas);
-  // the back board, so it is solid from behind
-  const back = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), woodMaterial('back', 'x', 1));
-  g.add(back);
-  const frame = new THREE.Mesh(new THREE.BufferGeometry(), goldMaterial());
-  g.add(frame);
-  return { g, canvas, back, frame, bump };
-}
-
-function sizeFrame(f, w, h) {
-  f.canvas.scale.set(w, h, 1);
-  f.bump.repeat.set(w / 0.005, h / 0.005); // a thread about every 1.25 mm
-  const t = THREE.MathUtils.clamp(Math.min(w, h) * 0.09, 0.035, 0.24); // the frame's width
-  f.back.scale.set(w + 1.9 * t, h + 1.9 * t, 0.012);
-  f.back.position.z = -0.12 * t - 0.006;
-  f.frame.geometry.dispose();
-  f.frame.geometry = frameGeometry(w, h, t);
-  f.t = t;
-}
 
 export class Gallery {
   constructor(app) {
