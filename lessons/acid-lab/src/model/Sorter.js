@@ -148,13 +148,13 @@ export class Sorter {
     const tol = this.app.state.level === 'advanced' ? 1.0 : 1.6;
     if (Math.abs(guess - s.ph) <= tol) {
       this.place(it);
-      sound.bond();
+      sound.correct();
       this.app.interaction.pulse(0.5, 40);
       this.app.onSorted(it.id, true, guess);
     } else {
       this.wrong++;
       it.group.position.copy(it.home);
-      sound.refuse();
+      sound.wrong();
       this.app.interaction.pulse(0.8, 100);
       this.app.onSorted(it.id, false, guess);
     }

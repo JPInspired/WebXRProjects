@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { connect } from './transport.js';
 import { NET_CONFIG } from './config.js';
 import { openLobby } from './lobby.js';
-import { teacherKey, prove, check, pinned, pin, keysSupported, FP_RE, matchesCode, codeIsTied } from './teacherKey.js';
+import { teacherKey, prove, check, pinned, pin, FP_RE, matchesCode } from './teacherKey.js';
 import { shownName } from './name.js';
 import { disposeTree, inUse } from '../util/dispose.js';
 
@@ -70,11 +70,10 @@ export class Presence {
     this.code = code;
     // Who the real teacher is (shared/net/teacherKey.js): the teacher's headset signs its connection with a
     // secret key; everyone else trusts one key's fingerprint (from the code or link, or the one most trust).
-    this.secure = keysSupported();
     if (teacher) pin(code, teacher);
-    this.trusted = this.secure ? pinned(code) : null;
+    this.trusted = pinned(code);
     this.key = null;
-    this.keyReady = host && this.secure
+    this.keyReady = host
       ? teacherKey(code).then((k) => { this.key = k; if (k) this.trusted = k.fp; }).catch((e) => console.warn('Teacher key:', e.message))
       : Promise.resolve();
     this.sameRoom = sameRoom;
@@ -290,18 +289,17 @@ export class Presence {
       p.named = true; // (their hello has arrived: the name is theirs, not the placeholder)
       p.trust = typeof d.trust === 'string' && FP_RE.test(d.trust) ? d.trust : null;
       p.claims = !!d.host; // (says it is a teacher: no vote in decideTeacher)
-      if (!this.secure) p.host = !!d.host; // (no cryptography here: as before)
-      else if (d.host) {
+      if (d.host) {
         check(d.proof, this.code, id).then((fp) => {
           p.fp = fp; // a proven teacher key (or null)
           this.decideTeacher();
           // a proven key that the code itself came from is the teacher, whatever anyone else says
-          if (fp && !this.host && codeIsTied(this.code) && matchesCode(fp, this.code) && this.trusted !== fp) {
+          if (fp && !this.host && matchesCode(fp, this.code) && this.trusted !== fp) {
             this.trusted = fp;
             pin(this.code, fp);
             for (const q of this.peers.values()) q.host = !!q.fp && q.fp === fp;
           }
-          p.host = !!fp && fp === this.trusted && (!codeIsTied(this.code) || matchesCode(fp, this.code));
+          p.host = !!fp && fp === this.trusted && matchesCode(fp, this.code);
           this.app.refresh();
         });
       } else {
@@ -456,7 +454,7 @@ export class Presence {
    * teacher key that most headsets here trust or prove, and keep it for this session.
    */
   decideTeacher() {
-    if (!this.secure || this.trusted || this.deciding) return;
+    if (this.trusted || this.deciding) return;
     this.deciding = setTimeout(() => {
       this.deciding = null;
       if (this.trusted) return;
@@ -464,7 +462,7 @@ export class Presence {
       // claims to be a teacher has no vote, so a pretend teacher cannot outvote the class on its own.
       const votes = new Map();
       for (const p of this.peers.values()) {
-        const fits = (fp) => !codeIsTied(this.code) || matchesCode(fp, this.code); // (only a key the code came from)
+        const fits = (fp) => matchesCode(fp, this.code); // (only a key the code came from)
         if (p.claims) { if (p.fp && fits(p.fp)) votes.set(p.fp, (votes.get(p.fp) ?? 0) + 1); }
         else if (p.trust && fits(p.trust)) votes.set(p.trust, (votes.get(p.trust) ?? 0) + 2);
       }

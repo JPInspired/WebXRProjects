@@ -4,7 +4,7 @@ import {
   WATER_Y, FORK_Z, OTA, MOTOYASU, HONKAWA, ISLAND, BRIDGE, HALL, HYPO, PARK, AIOI_ST, EAST_STREETS, ISLAND_STREETS,
   BOUNDS, inWater, onStreet, rng, WalkMap,
 } from './layout.js';
-import { houseTexture, facadeTexture, barkTexture, leafTexture, photo } from './textures.js';
+import { houseTexture, facadeTexture, barkTexture, photo } from './textures.js';
 import { hallIntact, hallRuin, hallFootprint } from './Hall.js';
 
 // The city around the hall, built in code, once per moment:

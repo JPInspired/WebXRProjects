@@ -128,19 +128,19 @@ class App extends LessonApp {
   nudgeT(d) {
     const b = this.bench;
     if (b.inFlask) {
-      sound.refuse();
+      sound.wrong();
       this.explain({ title: 'Set It Before You Start', text: 'For a fair test the temperature stays the same for the whole run. Finish this run, press “Next run”, then change the temperature.' });
       return;
     }
     const i = Math.max(0, Math.min(TEMPS.length - 1, TEMPS.indexOf(b.T) + d));
     b.setT(TEMPS[i]);
-    sound.click();
+    sound.tap();
     if (this.state.mode !== 'experiment') this.setMode('experiment', true);
     this.refresh();
   }
 
   onStep(step) {
-    sound.click();
+    sound.tap();
     if (this.state.mode !== 'experiment') this.setMode('experiment', true);
     const b = this.bench;
     const text = {
@@ -182,7 +182,7 @@ class App extends LessonApp {
     const s = this.state;
     const task = this.task();
     if (!task) return;
-    sound.click();
+    sound.tap();
     if (k === '⌫') s.entry = s.entry.slice(0, -1);
     else if (k === '✓') this.submit(task);
     else if (s.entry.length < 3) s.entry = (s.entry === '0' ? '' : s.entry) + k;
@@ -197,13 +197,13 @@ class App extends LessonApp {
     s.entry = '';
     if (!ok && r.tries === 0) {
       r.tries = 1;
-      sound.refuse();
+      sound.wrong();
       this.explain({ kicker: 'LOOK AGAIN', title: task.kind === 'read' ? 'Check your reading' : 'Check your sum', text: task.kind === 'read' ? `Read the scale where the ${task.t} s ring is. The numbers count the gas from the top (closed end) down. It is ${val > task.v ? 'less' : 'more'} than ${val}.` : `The rate is the volume divided by the time: ${r.reads[30]} cm³ in half a minute is ${r.reads[30]} × 2 cm³ per minute.` });
       return;
     }
     const value = ok ? val : Math.round(task.v);
     r.tries = 0;
-    sound.bond();
+    sound.correct();
     if (task.kind === 'rate') {
       r.rate = value;
       s.rates[this.bench.T] = value;
@@ -224,14 +224,14 @@ class App extends LessonApp {
     s.run = { reads: {}, tries: 0, rate: null };
     s.entry = '';
     this.jitter = 1 + 0.04 * gauss();
-    sound.click();
+    sound.tap();
     this.explain({ title: 'Fresh Flask', text: `New hydrogen peroxide and a refilled cylinder. ${this.bench.whole.visible ? 'Here is a new piece of liver to cut.' : 'Use the other half of the liver.'} Choose the temperature, then start.` });
   }
 
   /** Inside the flask: 'off' or 'bubble' (the molecules in a magnified bubble above the flask). */
   setMolecules(mode) {
     this.molecules.setMode(mode);
-    sound.click();
+    sound.tap();
     if (mode !== 'off') this.explain({ title: 'Inside the Flask', text: 'The molecules in the flask, magnified about ten million times. Change the temperature, put the liver in and watch what the enzyme does.' });
     this.refresh();
   }
@@ -351,7 +351,7 @@ class App extends LessonApp {
       this.molShownBefore = this.molecules.mode;
       this.molecules.setMode('bubble');
     } else if (this.molShownBefore === 'off') this.molecules.setMode('off');
-    sound.click();
+    sound.tap();
     this.broadcastAdmin();
     this.refresh();
   }

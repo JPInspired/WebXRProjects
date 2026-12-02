@@ -7,7 +7,6 @@ import { T } from '../data/heart.js';
 // Extra flows for the conditions: back through a leaky mitral valve, through a hole in the septum, and
 // along the narrowed coronary artery.
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const COLORS = { deoxy: 0x3d6dff, oxy: 0xff2b2b, mix: 0xb244c8 };
 
 /** A path through waypoints, with the radius blood spreads over at each (chambers are wide, vessels narrow). */

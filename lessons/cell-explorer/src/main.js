@@ -101,7 +101,7 @@ class App extends LessonApp {
     if (!id) return;
     const o = ORGANELLES[id];
     this.state.selected = id;
-    sound.click();
+    sound.tap();
     this.explain({ title: o.name, text: `${o.purpose} Think of it as ${o.analogy}.` });
   }
 
@@ -115,13 +115,13 @@ class App extends LessonApp {
   knock(id) {
     this.cell.knock(id);
     this.explorer.returnSpecimen();
-    sound.refuse();
+    sound.wrong();
     this.explain({ title: `What if the ${ORGANELLES[id].name.toLowerCase()} were missing?`, text: ORGANELLES[id].knockout });
   }
 
   revive(id) {
     this.cell.revive(id);
-    sound.bond();
+    sound.correct();
     this.explain({ title: `${ORGANELLES[id].name} back`, text: 'Everything that depended on it starts working again — every part of a cell relies on the others.' });
   }
 

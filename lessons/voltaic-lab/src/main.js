@@ -116,7 +116,7 @@ class App extends LessonApp {
     const b = this.bench;
     if (b.series) b.series = false;
     b.select(i);
-    sound.click();
+    sound.tap();
     if (this.state.mode !== 'lab') this.setMode('lab', true);
   }
 
@@ -124,7 +124,7 @@ class App extends LessonApp {
     const b = this.bench;
     b.series = !b.series;
     b.refreshAll();
-    sound.click();
+    sound.tap();
     if (b.series) this.explain({ kicker: 'IN SERIES', title: 'Cells Linked + To −', text: 'The meter now reads across the whole chain. Their voltages add up, but a cell connected the wrong way round takes its voltage away instead.' });
   }
 
@@ -145,7 +145,7 @@ class App extends LessonApp {
     const c = this.bench.cell;
     if (c.bridge) {
       this.bench.setBridge(c, false);
-      sound.click();
+      sound.tap();
     } else {
       this.bench.setBridge(c, true);
       if (c.bridge) this.onBridge(c);
@@ -155,7 +155,7 @@ class App extends LessonApp {
   emptyCell() {
     this.bench.empty(this.bench.cell);
     this.state.curve = null;
-    sound.click();
+    sound.tap();
   }
 
   onStrip(c, side, metal) {
@@ -170,7 +170,7 @@ class App extends LessonApp {
   }
 
   onPoured(c, id) {
-    sound.click();
+    sound.tap();
     if (this.bench.selected !== c.i && !this.bench.series) this.bench.select(c.i);
     this.explain({ kicker: 'ELECTROLYTE', title: ELECTROLYTES[id].name, text: ELECTROLYTES[id].why });
   }
@@ -184,14 +184,14 @@ class App extends LessonApp {
   toggleMeterMode() {
     if (this.state.level !== 'advanced') return;
     this.bench.mode = this.bench.mode === 'V' ? 'A' : 'V';
-    sound.click();
+    sound.tap();
     if (this.bench.mode === 'A') this.explain({ kicker: 'AMMETER', title: 'Measuring the Current', text: 'Now the meter is in the circuit and current flows through it. The voltage pushes, but the resistance inside the cell (the solutions and the salt bridge) limits how much current flows.' });
   }
 
   toggleParticles() {
     this.state.particles = !this.state.particles;
     this.applyMode();
-    sound.click();
+    sound.tap();
   }
 
   chainLabel() {
@@ -211,7 +211,7 @@ class App extends LessonApp {
     const n = this.bench.chain().length;
     const row = { label: `${n > 1 ? `×${n}: ` : ''}${this.chainLabel()}`, V: r.V, I: this.state.level === 'advanced' ? r.I : null, n };
     this.state.runs.push(row);
-    sound.bond();
+    sound.correct();
     const best = Math.max(...this.state.runs.map((x) => x.V));
     this.explain({ kicker: 'RECORDED', title: `${r.V.toFixed(2)} V`, text: r.V >= best && this.state.runs.length > 1 ? 'Your best so far. Is it the metals, the electrolyte, or linking cells that made the difference?' : 'Try another combination: change one thing at a time so the test is fair.' });
   }
@@ -268,7 +268,7 @@ class App extends LessonApp {
   aboutBattery(id) {
     this.state.battery = id;
     const b = BATTERIES.find((x) => x.id === id);
-    sound.click();
+    sound.tap();
     this.explain({ kicker: 'REAL BATTERIES', title: `${b.name}: ${b.volts}`, text: b.note });
   }
 
@@ -292,7 +292,7 @@ class App extends LessonApp {
     const ch = this.challenge();
     if (ch.revealed) return;
     this.state.vote = { id: ch.id, a };
-    sound.click();
+    sound.tap();
   }
 
   tally(ch) {
@@ -309,7 +309,7 @@ class App extends LessonApp {
   setRound(i) {
     this.state.round = i;
     this.state.revealed = false;
-    sound.click();
+    sound.tap();
   }
 
   reveal() {

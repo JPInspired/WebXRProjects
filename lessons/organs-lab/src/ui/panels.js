@@ -5,7 +5,6 @@ export const MODES = [['notes', 'Sticky notes'], ['build', 'Build the body'], ['
 const GOOD = '#7ee2a8';
 const BAD = '#ff8a8a';
 const WARN = '#ffd166';
-const css = (c) => `#${c.toString(16).padStart(6, '0')}`;
 
 // ───────────────────────── Left: controls ─────────────────────────
 

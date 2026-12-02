@@ -324,7 +324,7 @@ export class MoleculeBuilder {
         const cand = this.candidate;
         this.candidate = null;
         if (tray.binContains(world) && !this.rules.bin) {
-          sound.refuse();
+          sound.wrong();
           this.app.explain(X.cannotDestroy(atom.sym));
           atom.pos.add(new THREE.Vector3(0, 0.15, -0.1)); // bounce it back out of the bin
         } else if (tray.binContains(world)) {
@@ -336,10 +336,10 @@ export class MoleculeBuilder {
             this.addBond(atom, cand, 1);
             this.energy.out += E(atom.sym, cand.sym, 1);
             this.app.interaction.pulse(0.5, 40);
-            sound.bond();
+            sound.correct();
             this.changed(X.bondFormed(atom.sym, cand.sym));
           } else if (!broke) {
-            sound.refuse();
+            sound.wrong();
             this.app.explain(X.bondFull(this.free(atom) > 0 ? cand.sym : atom.sym));
           }
         } else {
@@ -364,7 +364,7 @@ export class MoleculeBuilder {
         atoms.forEach((a) => this.held.delete(a));
         tray.highlightBin(false);
         if (tray.binContains(world) && !this.rules.bin) {
-          sound.refuse();
+          sound.wrong();
           atoms.forEach((a) => a.pos.add(new THREE.Vector3(0, 0.15, -0.1)));
           this.app.explain(X.cannotDestroy(null));
         } else if (tray.binContains(world)) {
@@ -383,13 +383,13 @@ export class MoleculeBuilder {
     const { a, b } = bond;
     if (bond.order < 3 && this.free(a) > 0 && this.free(b) > 0) {
       this.energy.out += E(a.sym, b.sym, bond.order + 1) - E(a.sym, b.sym, bond.order);
-      sound.bond();
+      sound.correct();
       bond.order += 1;
       this.makeBondMeshes(bond);
       this.changed(X.bondOrderChanged(a.sym, b.sym, bond.order, false));
     } else if (bond.order > 1) {
       this.energy.in += E(a.sym, b.sym, bond.order) - E(a.sym, b.sym, 1);
-      sound.click();
+      sound.tap();
       bond.order = 1;
       this.makeBondMeshes(bond);
       this.changed(X.bondOrderChanged(a.sym, b.sym, 1, false));

@@ -104,19 +104,19 @@ class App extends LessonApp {
   }
 
   onCut(piece) {
-    sound.click();
+    sound.tap();
     if (this.state.mode !== 'lab') this.setMode('lab', true);
     const n = this.bench.pieces.length;
     this.explain({ title: `Piece ${n} of 5 cut`, text: n < 5 ? 'Keep going: cut all 5 before drying and weighing them.' : 'All 5 pieces cut. Now dry and weigh each one.' });
   }
 
   onDried(p) {
-    sound.click();
+    sound.tap();
     this.explain({ title: 'Dried', text: 'Blotting off the water stops it adding to the mass you read on the balance. Now weigh it.' });
   }
 
   onWeighing(p) {
-    sound.click();
+    sound.tap();
     if (!p.dried) this.explain({ kicker: 'CAREFUL', title: 'Still Wet', text: 'A wet piece reads heavier than it really is. Dry it on the towel first, or record it anyway and see what happens.' });
     else this.explain({ title: 'On the Balance', text: 'Press “Record this mass” on the left when you are ready.' });
   }
@@ -126,7 +126,7 @@ class App extends LessonApp {
   }
 
   onRecorded(p, which) {
-    sound.bond();
+    sound.correct();
     if (which === 'initial') {
       this.explain({ title: `Starting mass: ${p.initialMass.toFixed(2)} g`, text: p.wet0 ? 'That reading includes some water that had not been dried off: it will look a little high.' : 'Now put it in one of the five beakers.' });
     } else {
@@ -143,7 +143,7 @@ class App extends LessonApp {
   }
 
   onPlaced(p) {
-    sound.click();
+    sound.tap();
     const left = this.bench.pieces.filter((x) => x.initialMass != null && x.conc == null).length;
     this.explain({ title: `In the ${p.conc.toFixed(2)} M beaker`, text: left ? `${left} more piece${left === 1 ? '' : 's'} to place before you press play.` : 'Every piece is in a beaker. Press play to start the 24-hour soak.' });
   }
@@ -157,17 +157,17 @@ class App extends LessonApp {
 
   pressReset() {
     this.bench.resetClock();
-    sound.click();
+    sound.tap();
   }
 
   onSoakDone() {
-    sound.bond();
+    sound.correct();
     this.explain({ title: '24 Hours Done', text: 'Take each piece out, dry it on the towel and weigh it again to find its final mass.' });
   }
 
   newPotato() {
     this.bench.reset(true);
-    sound.click();
+    sound.tap();
     this.explain({ title: 'A Fresh Potato', text: 'Cut, dry, weigh, soak and weigh again, just like before. Repeating the experiment and averaging the results makes the class graph more reliable.' });
   }
 
@@ -183,7 +183,7 @@ class App extends LessonApp {
 
   setVerdict(conc, term) {
     this.state.verdicts[conc] = this.state.verdicts[conc] === term ? null : term;
-    sound.click();
+    sound.tap();
   }
 
   exitAnswer(qi, i) {
@@ -212,7 +212,7 @@ class App extends LessonApp {
     const ch = this.challenge();
     if (ch.revealed) return;
     this.state.vote = { id: ch.id, a };
-    sound.click();
+    sound.tap();
   }
 
   tally(ch) {
@@ -229,7 +229,7 @@ class App extends LessonApp {
   setRound(i) {
     this.state.round = i;
     this.state.revealed = false;
-    sound.click();
+    sound.tap();
   }
 
   reveal() {
@@ -355,7 +355,7 @@ class App extends LessonApp {
   /** Osmosis, magnified: show or hide my bubble. */
   toggleMembrane() {
     this.membrane.setOn(!this.membrane.on);
-    sound.click();
+    sound.tap();
     if (this.membrane.on) this.explain({ title: 'The Potato’s Membrane', text: 'The edge of a potato cell, magnified. Water crosses the membrane both ways; salt cannot. Pick a solution on the card and watch which way more water goes.' });
     this.refresh();
   }
@@ -364,7 +364,7 @@ class App extends LessonApp {
   toggleShowMembrane() {
     this.showMembrane = !this.showMembrane;
     if (this.showMembrane && !this.membrane.on) this.membrane.setOn(true);
-    sound.click();
+    sound.tap();
     this.broadcastAdmin();
     this.refresh();
   }

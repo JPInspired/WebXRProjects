@@ -142,7 +142,7 @@ export class LabelQuiz {
       if (at) tag.position.copy(at);
       tag.rotation.set(0, 0, 0);
       this.spots.done(id);
-      sound.bond();
+      sound.correct();
       this.app.interaction.pulse(0.5, 40);
       if (this.right === this.total) {
         sound.release(300);
@@ -153,7 +153,7 @@ export class LabelQuiz {
     } else {
       this.wrong++;
       this.setLook(tag, 'wrong');
-      sound.refuse();
+      sound.wrong();
       this.app.interaction.pulse(0.8, 100);
       this.app.explain({ title: `Not quite: that is the ${PARTS[hit.id].name.toLowerCase()}`, text: `Look for ${PARTS[id].look}.` });
       setTimeout(() => {

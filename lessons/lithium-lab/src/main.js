@@ -123,7 +123,7 @@ class App extends LessonApp {
 
   toggleScreen() {
     this.bench.setScreen(!this.bench.screenOn);
-    sound.click();
+    sound.tap();
     this.refresh();
   }
 
@@ -161,7 +161,7 @@ class App extends LessonApp {
     const o = (this.state.obs[slot] ??= {});
     if (o.flame === id) return;
     o.flame = id;
-    sound.bond();
+    sound.correct();
     if (this.state.mode !== 'lab') this.setMode('lab', true);
     this.explain({ title: `${slot === 'A' ? 'Lithium' : `Metal ${slot}`}: a ${METALS[id].flameName} flame`, text: 'Each metal gives the flame its own colour. Compare it with the reference chart.' });
   }
@@ -169,7 +169,7 @@ class App extends LessonApp {
   setVerdict(slot, id) {
     this.state.verdicts[slot] = this.state.verdicts[slot] === id ? undefined : id;
     if (!this.state.verdicts[slot]) delete this.state.verdicts[slot];
-    sound.click();
+    sound.tap();
   }
 
   // ───────────── predictions ─────────────
@@ -192,7 +192,7 @@ class App extends LessonApp {
     const ch = this.challenge();
     if (ch.revealed) return;
     this.state.vote = { id: ch.id, a };
-    sound.click();
+    sound.tap();
   }
 
   tally(ch) {
@@ -209,7 +209,7 @@ class App extends LessonApp {
   setRound(i) {
     this.state.round = i;
     this.state.revealed = false;
-    sound.click();
+    sound.tap();
   }
 
   reveal() {

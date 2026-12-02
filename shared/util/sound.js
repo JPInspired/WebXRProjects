@@ -2,11 +2,11 @@
 // soft, warm and short. Browsers only allow audio after a tap/click, which always happens before anything here
 // can play.
 //
-//   UI        tap (any menu button: played for you by the shared input code), click (same, for older lessons),
+//   UI        tap (any menu button: played for you by the shared input code),
 //             hover (a button lit up by a pointer or hand, in the headset), open / close (a pop-up card)
 //   class     pause / resume, attention (Look Here), arrive (the lab appears or lands), land (on a surface)
 //   hands     pick (picked something up), put (put it down: played for you unless the lesson made its own sound)
-//   answers   correct / bond, wrong / refuse, done (a task finished: see LessonApp.celebrate)
+//   answers   correct, wrong, done (a task finished: see LessonApp.celebrate)
 //   lab       snap, thud, beep, power, release(kJ)
 //   loops     loop('bubbles' | 'hum' | 'fizz') → { set(level 0..1), stop() } for sounds that last (fizzing, fans)
 // Each headset can switch sound off (⚙ Settings › Sound): sound.muted, remembered on the headset.
@@ -139,7 +139,6 @@ export const sound = {
 
   // UI
   tap: play('tap', tap, 60),
-  click: play('tap', tap, 60), // older name: the same sound as every other menu button
 
   // hands
   pick: play('pick', () => { tone(520, 0.08, { gain: 0.05, to: 700 }); noise(0.04, 0.03, 2500); }),
@@ -147,9 +146,7 @@ export const sound = {
 
   // answers
   correct: play('correct', correct, 80),
-  bond: play('correct', correct, 80), // older name
   wrong: play('wrong', wrong, 80),
-  refuse: play('wrong', wrong, 80), // older name
   done: play('done', () => {
     [523, 659, 784, 1047].forEach((f, i) => bell(f, 0.7, 0.06, i * 0.09));
     noise(0.5, 0.02, 7000, { type: 'highpass', delay: 0.3 });

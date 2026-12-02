@@ -94,7 +94,7 @@ export class Membrane {
 
   choose(c) {
     this.c = c;
-    sound.click();
+    sound.tap();
     this.card.redraw();
   }
 

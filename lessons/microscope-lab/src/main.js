@@ -119,7 +119,7 @@ class App extends LessonApp {
     }
     s.part = id;
     if (!s.seen.includes(id)) s.seen.push(id);
-    sound.click();
+    sound.tap();
     const all = s.seen.length === PART_IDS.length;
     this.explain({ done: all, title: PARTS[id].name, text: `${PARTS[id].job}${all ? ' That is every part. Next: prepare a slide.' : ''}` });
   }
@@ -133,7 +133,7 @@ class App extends LessonApp {
   }
 
   onStep(step, id) {
-    sound.click();
+    sound.tap();
     if (this.state.mode !== 'lab') this.setMode('lab', true);
     const smp = SAMPLES[id];
     if (step === 'stain') this.explain({ title: smp.stain === 'water' ? `A drop of water on the ${smp.short.toLowerCase()}` : `${smp.stain[0].toUpperCase()}${smp.stain.slice(1)} on the ${smp.short.toLowerCase()}`, text: `${smp.stain === 'water' ? 'This sample needs no stain: a drop of water keeps it alive and flat.' : 'The stain will colour parts of the cells so that you can see them.'} Next: a coverslip.` });
@@ -149,7 +149,7 @@ class App extends LessonApp {
     const s = b.slides.find((x) => x.id === id);
     if (!s.stained || !s.covered) {
       s.group.position.copy(s.home);
-      sound.refuse();
+      sound.wrong();
       this.explain({ title: 'Not Ready Yet', text: `This slide still needs ${!s.stained ? 'a drop of stain (or water) and ' : ''}a coverslip.` });
       return;
     }
@@ -157,7 +157,7 @@ class App extends LessonApp {
     this.state.mag = 4;
     b.setObjective(4);
     this.state.pick = null;
-    sound.bond();
+    sound.correct();
     if (this.state.mode !== 'lab') this.setMode('lab', true);
     this.explain({ title: `${SAMPLES[id].name} on the stage`, text: 'Start with the ×4 lens. Use the coarse focus (or the − / + buttons) until the cells come into view, then the fine focus to make them sharp.' });
     this.view.redraw();
@@ -180,7 +180,7 @@ class App extends LessonApp {
     if (m === s.mag) return;
     s.mag = m;
     this.bench.setObjective(m);
-    sound.click();
+    sound.tap();
     if (m === 40) this.explain({ title: '×40 Lens: ×400', text: 'High power: more detail, a smaller area, and only the fine focus from now on.' });
     else this.explain({ title: `×${m} lens: ×${m * 10}`, text: m === 4 ? 'Low power: the biggest area, easy to find things.' : 'Medium power. Refocus with the fine focus.' });
     this.view.redraw();
@@ -194,13 +194,13 @@ class App extends LessonApp {
   focus(d, knob) {
     const s = this.state;
     if (knob === 'coarse' && s.mag === 40) {
-      sound.refuse();
+      sound.wrong();
       this.explain({ kicker: 'CAREFUL', title: 'Not the Coarse Focus At ×40', text: 'At high power the lens is almost touching the slide: the coarse knob could crack it. Use the fine focus.' });
       return;
     }
     const before = this.blur();
     s.focus = THREE.MathUtils.clamp(s.focus + d, 0, 100);
-    sound.click();
+    sound.tap();
     const after = this.blur();
     if (before >= 1.5 && after < 1.5 && this.bench.onStage) this.explain({ title: 'In Focus', text: this.state.mag === 4 ? 'Sharp. Now try the ×10 lens and label what you see.' : 'Sharp. Pick a label on the right and tap that part in the view.' });
     this.view.redraw();
@@ -211,7 +211,7 @@ class App extends LessonApp {
 
   pickLabel(l) {
     this.state.pick = this.state.pick === l ? null : l;
-    sound.click();
+    sound.tap();
   }
 
   onViewClick(uv) {
@@ -236,13 +236,13 @@ class App extends LessonApp {
     const tol = (12 * FIELD[s.mag]) / VIEW_PX;
     const hit = findStructure(id, s.pick, p.x, p.y, tol, this.time());
     if (!hit) {
-      sound.refuse();
+      sound.wrong();
       this.explain({ title: 'Not Quite', text: `That is not a ${s.pick}. ${ABOUT_LABEL[s.pick]} Look again.` });
       return;
     }
     const list = (s.found[id] ??= []);
     if (!list.some((f) => f.label === s.pick)) list.push({ label: s.pick, x: Math.round(p.x), y: Math.round(p.y) });
-    sound.bond();
+    sound.correct();
     s.lastLabel = s.pick;
     s.pick = null;
     const left = labelsFor(id, s.level).filter((l) => !list.some((f) => f.label === l));

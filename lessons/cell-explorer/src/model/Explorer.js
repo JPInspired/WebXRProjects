@@ -86,7 +86,7 @@ export class Explorer {
     root.visible = false;
     const home = copy.position.clone();
     const offset = home.clone().sub(lab.worldToLocal(world.clone()));
-    sound.click();
+    sound.tap();
 
     return {
       move: (w) => copy.position.copy(lab.worldToLocal(w.clone())).add(offset),
@@ -114,7 +114,7 @@ export class Explorer {
     });
     this.specimen = { id, root, copy, scale: copy.scale.x * k };
     this.standLabel.visible = false;
-    sound.bond();
+    sound.correct();
     this.app.interaction.pulse(0.5, 40);
     this.app.examine(id, Math.round(k * 10) / 10);
   }

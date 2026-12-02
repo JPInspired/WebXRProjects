@@ -288,7 +288,7 @@ export class Bench {
     if (over && (now || performance.now() - held.since > 250)) {
       held.dipped = over;
       this.react(held.strip, over.ph);
-      sound.click();
+      sound.tap();
       this.app.interaction.pulse(0.5, 40);
     }
   }
@@ -361,7 +361,7 @@ export class Bench {
     m.calibrated = true;
     m.reading = 7;
     m.target = 7;
-    sound.bond();
+    sound.correct();
     return true;
   }
 
@@ -406,7 +406,7 @@ export class Bench {
         m.target = target;
         if (m.reading == null) m.reading = 7 + (Math.random() - 0.5);
         if (b.letter) this.app.selectSolution(b.letter, true);
-        sound.click();
+        sound.tap();
       } else {
         m.reading = null;
       }

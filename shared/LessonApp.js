@@ -6,8 +6,7 @@ import { THEME, STYLE, panelFrame } from './ui/CanvasPanel.js';
 import { Presence, sessionFromURL } from './net/Presence.js';
 import { wasRemoved, markRemoved } from './net/removed.js';
 import { RoomScan, solveRoom, fingerprint } from './net/RoomAlign.js';
-import { newSessionCode } from './net/code.js';
-import { newTeacherSession } from './net/teacherKey.js';
+import { newTeacherSession, keysSupported } from './net/teacherKey.js';
 import { goSameSite } from './util/nav.js';
 import { joinGate, waitText } from './util/gate.js';
 import { findClass } from './net/lobby.js';
@@ -88,6 +87,11 @@ export class LessonApp {
       this.removedFrom = session.code;
       session = null;
     }
+    if (session && !keysSupported()) {
+      // class sessions check the teacher's key, which needs a secure page (https): work on your own, and say so
+      this.insecurePage = true;
+      session = null;
+    }
     if (session) {
       this.presence = new Presence(this, { lessonId: this.lessonId, ...session });
       // same room: lining up is shown, with floor marks as a fallback (shared/net/RoomLineUp.js)
@@ -131,6 +135,9 @@ export class LessonApp {
     this.perf = new PerfGuard(this); // frames-per-second counter (teacher, or ?fps) and the headset safety net
     this.clock = new THREE.Clock();
     this.renderer.setAnimationLoop((t, frame) => this.frame(frame));
+    if (this.insecurePage) {
+      this.explain({ title: 'Class Sessions Are Off', text: 'Class sessions need a secure page (an https address). Open the lessons from the website address to start or join a class.' });
+    }
     if (this.removedFrom) {
       this.explain({ title: 'Removed From the Session', text: `Your teacher removed this headset from session ${this.removedFrom}. You can still use the lesson on your own. Ask your teacher if you should rejoin.` });
     }
@@ -1094,8 +1101,13 @@ export class LessonApp {
         <form class="buttons" id="join-form"><input id="join-code" maxlength="8" placeholder="CODE" autocomplete="off" aria-label="Class code"><button class="secondary">Join the Class</button></form>`;
       // (no "same room" choice: lining up with the real room needs every headset to have scanned it first, too much
       // to ask in a school; a lesson address with &room=same still turns it on)
-      box.querySelector('#start-session').onclick = async () => {
-        url.searchParams.set('session', await newTeacherSession(newSessionCode));
+      box.querySelector('#start-session').onclick = async (e) => {
+        try {
+          url.searchParams.set('session', await newTeacherSession());
+        } catch (err) {
+          e.target.textContent = err.message;
+          return;
+        }
         url.searchParams.set('host', '1');
         goSameSite(url.toString());
       };
@@ -1112,8 +1124,8 @@ export class LessonApp {
         btn.disabled = true;
         btn.textContent = 'Looking…';
         // ask the teacher's lesson which lesson it is and which teacher to trust (shared/net/teacherKey.js),
-        // as the join box on the lessons page does; nobody answering: join with the code alone, as before
-        let to = url;
+        // as the join box on the lessons page does; nobody answering is an error the student sees
+        let to;
         try {
           const found = await findClass(code, { net: url.searchParams.get('net') || 'p2p', timeoutMs: 12000 });
           to = new URL(`../${found.lesson}/`, location.href);
@@ -1122,13 +1134,11 @@ export class LessonApp {
           if (found.teacher) to.searchParams.set('teacher', found.teacher);
           joinGate.ok();
         } catch {
-          // not found in time: counted; too many in a row and the next tries wait (otherwise join with the code alone, as before)
+          // not found in time: counted; too many in a row and the next tries wait
           const after = joinGate.fail();
-          if (after.blocked) {
-            btn.disabled = false;
-            btn.textContent = `Try again in ${waitText(after.secs)}`;
-            return;
-          }
+          btn.disabled = false;
+          btn.textContent = after.blocked ? `Try again in ${waitText(after.secs)}` : 'No Class Found: Check the Code';
+          return;
         }
         to.searchParams.set('session', code);
         goSameSite(to.toString());

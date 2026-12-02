@@ -101,7 +101,7 @@ class App extends LessonApp {
   setStation(id, quiet = false) {
     this.bench.setStation(id);
     if (id !== 'drop' && this.state.life) this.toggleLife();
-    sound.click();
+    sound.tap();
     if (quiet) return;
     const text = {
       drop: 'The balcony is at 5, 10 or 15 m, as in the original lab. Drop something and watch the chart: how does the height change with time? Try “Watch it life-size”.',
@@ -114,12 +114,12 @@ class App extends LessonApp {
 
   setting(key, value) {
     this.bench.set(key, value);
-    sound.click();
+    sound.tap();
   }
 
   setQty(q) {
     this.state.qty = q;
-    sound.click();
+    sound.tap();
   }
 
   run() {
@@ -131,11 +131,11 @@ class App extends LessonApp {
 
   stopRun() {
     this.bench.resetStation();
-    sound.click();
+    sound.tap();
   }
 
   onStart(station) {
-    sound.click();
+    sound.tap();
     void station;
   }
 
@@ -143,7 +143,7 @@ class App extends LessonApp {
   onFinished(station, data) {
     const row = { station, ...data };
     this.state.rows.push(row);
-    sound.bond();
+    sound.correct();
     if (station === 'drop') {
       sound.thud();
       this.explain({ kicker: 'LANDED', title: `${data.h} m in ${data.t.toFixed(2)} s`, text: `It hit the ground at ${Math.abs(data.v).toFixed(1)} m/s. ${DROP_OBJECTS[data.obj].vt < 5 ? 'Air resistance held it back to a slow, steady speed: look at the velocity chart.' : 'Press the row in the datasheet to work out g from your time.'}` });
@@ -161,7 +161,7 @@ class App extends LessonApp {
     const k = w.indexOf(i);
     if (k >= 0) w.splice(k, 1);
     else w.push(i);
-    sound.click();
+    sound.tap();
   }
 
   answerCheck(station, k) {
@@ -174,7 +174,7 @@ class App extends LessonApp {
     this.state.life = !this.state.life;
     this.tower.setVisible(this.state.life);
     this.classroom?.setCeiling(!this.state.life); // the pole rises through the ceiling
-    sound.click();
+    sound.tap();
     if (this.state.life) {
       if (!this.presenting) {
         // on a screen, step back to see the whole pole
@@ -190,7 +190,7 @@ class App extends LessonApp {
 
   chooseInsight(id) {
     this.state.insight = this.state.insight === id ? null : id;
-    sound.click();
+    sound.tap();
   }
 
   // ───────────── predictions ─────────────
@@ -213,7 +213,7 @@ class App extends LessonApp {
     const ch = this.challenge();
     if (ch.revealed) return;
     this.state.vote = { id: ch.id, a };
-    sound.click();
+    sound.tap();
   }
 
   tally(ch) {
@@ -230,7 +230,7 @@ class App extends LessonApp {
   setRound(i) {
     this.state.round = i;
     this.state.revealed = false;
-    sound.click();
+    sound.tap();
   }
 
   reveal() {

@@ -108,21 +108,21 @@ class App extends LessonApp {
 
   selectBall(id, quiet = false) {
     this.state.ball = id;
-    if (!quiet) sound.click();
+    if (!quiet) sound.tap();
     const b = BALLS[id];
     if (!quiet || this.state.mode === 'drop') this.explain({ title: b.name, text: b.fact });
   }
 
   selectSurface(id) {
     this.state.surf = id;
-    sound.click();
+    sound.tap();
     this.floor.moveRuler(id);
     this.explain({ title: SURFACES[id].name, text: SURFACES[id].why });
   }
 
   setHeight(cm) {
     this.state.height = THREE.MathUtils.clamp(cm, 10, 200);
-    sound.click();
+    sound.tap();
   }
 
   /** The Drop button: the chosen ball, let go above the middle of the chosen mat. */
@@ -186,7 +186,7 @@ class App extends LessonApp {
   key(k) {
     const s = this.state;
     if (!s.pending) return;
-    sound.click();
+    sound.tap();
     if (k === '⌫') s.entry = s.entry.slice(0, -1);
     else if (k === '✓') this.submitReading();
     else if (s.entry.length < 3) s.entry = (s.entry === '0' ? '' : s.entry) + k;
@@ -203,7 +203,7 @@ class App extends LessonApp {
     if (!ok && p.tries === 0) {
       p.tries++;
       s.entry = '';
-      sound.refuse();
+      sound.wrong();
       this.explain({ kicker: 'LOOK AGAIN', title: 'Check Your Reading', text: `Not quite. Read where the yellow line meets the ruler, from the bottom of the ball. It is ${read > p.true2 ? 'lower' : 'higher'} than ${read} cm. Press “Replay” to watch it again.` });
       return;
     }
@@ -213,7 +213,7 @@ class App extends LessonApp {
     if (s.drops.length > 60) s.drops.shift();
     s.pending = null;
     s.entry = '';
-    sound.bond();
+    sound.correct();
     const pct = Math.round((100 * value) / p.h1);
     const same = s.drops.filter((d) => d.ball === p.ball && d.surf === p.surf && !d.out).length;
     this.explain({
@@ -227,7 +227,7 @@ class App extends LessonApp {
     const d = this.state.drops.find((x) => x.n === n);
     if (!d) return;
     d.out = !d.out;
-    sound.click();
+    sound.tap();
     if (!d.out) return;
     const why = d.cause === 'edge' ? 'In this drop the ball landed on the edge of the mat and shot off sideways, so it bounced lower: a good one to leave out.'
       : d.cause === 'spin' ? 'In this drop the ball was spinning when it landed and went off sideways, losing some of its bounce: a good one to leave out.'
@@ -290,7 +290,7 @@ class App extends LessonApp {
     const ch = this.challenge();
     if (ch.revealed) return;
     this.state.vote = { id: ch.id, a };
-    sound.click();
+    sound.tap();
   }
 
   tally(ch) {
@@ -307,7 +307,7 @@ class App extends LessonApp {
   setRound(i) {
     this.state.round = i;
     this.state.revealed = false;
-    sound.click();
+    sound.tap();
   }
 
   reveal() {

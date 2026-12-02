@@ -182,28 +182,6 @@ export function houseTexture(burnt = false) {
   return t0;
 }
 
-/** Grey-blue roof tiles (kawara) in rows; 1 tile row ≈ 1/16 of the texture. */
-export function roofTexture(tone = '#4b5260') {
-  const [c, g] = canvas(256, 256);
-  const r = rng(11);
-  g.fillStyle = tone;
-  g.fillRect(0, 0, 256, 256);
-  for (let y = 0; y < 256; y += 16) {
-    const grad = g.createLinearGradient(0, y, 0, y + 16);
-    grad.addColorStop(0, 'rgba(255,255,255,0.10)');
-    grad.addColorStop(0.75, 'rgba(0,0,0,0.05)');
-    grad.addColorStop(1, 'rgba(0,0,0,0.45)');
-    g.fillStyle = grad;
-    g.fillRect(0, y, 256, 16);
-    for (let x = (y / 16) % 2 ? 8 : 0; x < 256; x += 16) {
-      g.fillStyle = 'rgba(0,0,0,0.25)';
-      g.fillRect(x, y, 1.5, 16);
-    }
-  }
-  grain(g, 256, 256, 0.1, r);
-  return tex(c, { repeat: true });
-}
-
 /** A concrete building's facade: rows of windows. `style`: 'old' (1930s), 'burnt' (gutted), 'new' (1950s), 'modern'. */
 export function facadeTexture(style = 'old') {
   const [c, g] = canvas(256, 256);
@@ -360,21 +338,5 @@ export function barkTexture(burnt = false) {
     g.fillRect(r() * 64, 0, 1 + r() * 2, 128);
   }
   grain(g, 64, 128, 0.2, r);
-  return tex(c, { repeat: true });
-}
-
-/** Leaves (a canopy's speckled light and shade). */
-export function leafTexture(tint = '#4a6b3c') {
-  const [c, g] = canvas(128, 128);
-  const r = rng(41);
-  g.fillStyle = tint;
-  g.fillRect(0, 0, 128, 128);
-  for (let i = 0; i < 900; i++) {
-    const v = r();
-    g.fillStyle = v > 0.55 ? `rgba(220,255,170,${0.15 + r() * 0.2})` : `rgba(0,20,0,${0.2 + r() * 0.3})`;
-    g.beginPath();
-    g.arc(r() * 128, r() * 128, 1 + r() * 3, 0, Math.PI * 2);
-    g.fill();
-  }
   return tex(c, { repeat: true });
 }

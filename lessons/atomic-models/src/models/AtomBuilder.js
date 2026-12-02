@@ -108,7 +108,7 @@ export class AtomBuilder {
           app.state.atom[key] += 1;
           app.refresh();
           app.interaction.pulse(kind === 'proton' ? 1 : 0.5, kind === 'proton' ? 90 : 40);
-          if (kind === 'electron') sound.bond();
+          if (kind === 'electron') sound.correct();
           else sound.snap();
           app.explain(X.particleDropped(kind, true, prev, { ...app.state.atom }));
         } else if (!fromAtom) {

@@ -116,7 +116,7 @@ export class RopeRulers {
           this.y = y;
         }
         if (hit && !snapped) {
-          sound.click();
+          sound.tap();
           this.app.interaction.pulse(0.4, 20);
         }
         snapped = hit;

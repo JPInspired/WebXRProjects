@@ -100,7 +100,7 @@ class App extends LessonApp {
   /** Choose a moment (from the menu, or the teacher's Show Everyone). */
   chooseEra(id) {
     if (this.followsTeacherMoment && !this.applyingTeacher) return;
-    sound.click();
+    sound.tap();
     this.setEra(id);
   }
 
@@ -187,7 +187,7 @@ class App extends LessonApp {
   }
 
   goToPlace(p) {
-    sound.click();
+    sound.tap();
     this.teleport(p.pos, p.look);
   }
 
@@ -266,7 +266,7 @@ class App extends LessonApp {
     try { localStorage.setItem(LANG_KEY, this.state.lang); } catch { /* not remembered */ }
     const era = this.state.era;
     if (this.state.explain && !this.blast.running) this.state.explain = { title: ERA[era][this.state.lang].title, text: ERA[era][this.state.lang].text };
-    sound.click();
+    sound.tap();
     this.refresh();
   }
 
@@ -279,7 +279,7 @@ class App extends LessonApp {
     this.menuTab = id;
     this.infoPanel.scroll = 0;
     if (id === 'text' || id === 'quiz') this.state.selected = null;
-    sound.click();
+    sound.tap();
     this.refresh();
   }
 
@@ -409,7 +409,7 @@ class App extends LessonApp {
 
   toggleShowAll() {
     this.showAll = !this.showAll;
-    sound.click();
+    sound.tap();
     this.broadcastAdmin();
     this.refresh();
   }

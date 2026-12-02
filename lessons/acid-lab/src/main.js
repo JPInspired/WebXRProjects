@@ -143,14 +143,14 @@ class App extends LessonApp {
 
   putGogglesOn() {
     this.state.goggles = true;
-    sound.bond();
+    sound.correct();
     this.explain({ title: 'Goggles On', text: 'Good. In a real lab you would keep them on until everything is cleared away.' });
   }
 
   /** Papers and the meter can only be picked up with goggles on. */
   gogglesOn() {
     if (this.state.goggles) return true;
-    sound.refuse();
+    sound.wrong();
     this.explain({ kicker: 'SAFETY FIRST', title: 'Put Your Goggles On', text: `Press “Put my goggles on” on the left before you handle the solutions. ${SAFETY}` });
     return false;
   }
@@ -160,7 +160,7 @@ class App extends LessonApp {
   showSubstance(id, known) {
     const sub = SUBSTANCES[id];
     this.state.substance = { id, known };
-    sound.click();
+    sound.tap();
     this.explain({ title: sub.name, text: known ? `pH ${sub.ph}: ${describePH(sub.ph)}. ${sub.fact}` : `${sub.fact} Where does it belong on the scale?` });
   }
 
@@ -192,7 +192,7 @@ class App extends LessonApp {
   selectSolution(letter, quiet = false) {
     this.state.selected = letter;
     this.bench.select(letter);
-    if (!quiet) sound.click();
+    if (!quiet) sound.tap();
   }
 
   tested(letter, type) {
@@ -211,12 +211,12 @@ class App extends LessonApp {
 
   recordLitmus(v) {
     this.state.rec[this.state.selected].litmus = v;
-    sound.click();
+    sound.tap();
   }
 
   recordUI(n) {
     this.state.rec[this.state.selected].ui = n;
-    sound.click();
+    sound.tap();
   }
 
   recordMeter() {
@@ -224,7 +224,7 @@ class App extends LessonApp {
     if (!LETTERS.includes(m.in)) return;
     const value = this.bench.shown;
     this.state.rec[m.in].meter = value;
-    sound.bond();
+    sound.correct();
     const notes = [];
     if (m.stable < 1) notes.push('The reading was still changing: next time wait for STABLE.');
     if (m.contaminated) notes.push('The probe was not rinsed after the last solution, so this reading may be off.');
@@ -241,7 +241,7 @@ class App extends LessonApp {
   }
 
   onContaminated() {
-    sound.refuse();
+    sound.wrong();
     this.explain({ kicker: 'CAREFUL', title: 'The Probe Was Not Rinsed', text: 'Drops of the last solution are still on the probe and are mixing into this one, so the reading is being pulled towards the last sample. Rinse in distilled water, then measure again.' });
   }
 
@@ -428,7 +428,7 @@ class App extends LessonApp {
   /** Inside a solution: show or hide my ion bubble. */
   toggleIons() {
     this.ions.setOn(!this.ions.on);
-    sound.click();
+    sound.tap();
     if (this.ions.on) this.explain({ title: 'Inside a Solution', text: 'A tiny bubble of solution, magnified: red dots are hydrogen ions, blue dots are hydroxide ions. Change the pH, or add a drop of acid or alkali, and count them.' });
     this.refresh();
   }
@@ -437,7 +437,7 @@ class App extends LessonApp {
   toggleShowIons() {
     this.showIons = !this.showIons;
     if (this.showIons && !this.ions.on) this.ions.setOn(true);
-    sound.click();
+    sound.tap();
     this.broadcastAdmin();
     this.refresh();
   }

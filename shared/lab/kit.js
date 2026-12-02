@@ -43,9 +43,10 @@ const METALS = {
   zn: [0xa9b4bd, 0.45], cu: [0xc8764a, 0.3], mg: [0xd4d8de, 0.3], fe: [0x6e7277, 0.55], pb: [0x7d8590, 0.6],
   ag: [0xe6e8ec, 0.18], al: [0xc9cdd2, 0.35], li: [0xb8bcc0, 0.45], na: [0xc6c2b4, 0.5], k: [0xbfb9a8, 0.5],
 };
-export function metalMaterial(kind, fallback = 0x9aa0aa) {
-  const [color, roughness] = METALS[kind] ?? [fallback, 0.4];
-  return once(`metal-${kind}-${fallback}`, () => new THREE.MeshStandardMaterial({ color, metalness: 0.9, roughness, map: brushed(), envMapIntensity: 1 }));
+export function metalMaterial(kind) {
+  if (!METALS[kind]) throw new Error(`Unknown metal: ${kind}`);
+  const [color, roughness] = METALS[kind];
+  return once(`metal-${kind}`, () => new THREE.MeshStandardMaterial({ color, metalness: 0.9, roughness, map: brushed(), envMapIntensity: 1 }));
 }
 
 /** Fine brushing marks, for metal. */

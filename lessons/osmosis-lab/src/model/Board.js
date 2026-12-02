@@ -10,7 +10,6 @@ const W = 1664;
 const H = 832;
 export const BOARD_W = 2.6;
 const GOOD = '#7ee2a8';
-const BAD = '#ff8a8a';
 const DIM = '#aab3d8';
 const FONT = 'system-ui, sans-serif';
 const css = (c) => `#${c.toString(16).padStart(6, '0')}`;

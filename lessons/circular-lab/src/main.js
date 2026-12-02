@@ -109,7 +109,7 @@ class App extends LessonApp {
     else if (what === 'slower') k.slower();
     else if (what === 'steady') k.holdSteady();
     else k.stop();
-    sound.click();
+    sound.tap();
   }
 
   chooseBall(g) {
@@ -121,26 +121,26 @@ class App extends LessonApp {
 
   chooseLength(L) {
     this.kit.setLength(L);
-    sound.click();
+    sound.tap();
     this.explain({ title: `String length ${L.toFixed(1)} m`, text: 'The clip now marks a circle of this radius. Spin it up again and keep the clip just below the tube.' });
   }
 
   chooseHanging(M) {
     this.kit.setHanging(M);
-    sound.click();
+    sound.tap();
     this.explain({ title: `${M} g hanging: a pull of ${(this.kit.F).toFixed(2)} N`, text: 'A bigger pull is a bigger centripetal force. To keep the same circle, the ball must now go round faster.' });
   }
 
   toggleGate() {
     this.kit.gate.on = !this.kit.gate.on;
-    sound.click();
+    sound.tap();
   }
 
   toggleArrows() {
     if (this.state.mode === 'world') this.plenary.arrows = !this.plenary.arrows;
     else this.kit.arrows = !this.kit.arrows;
     if (this.state.mode === 'world') this.kit.arrows = this.plenary.arrows;
-    sound.click();
+    sound.tap();
   }
 
   pressStartStop() {
@@ -161,16 +161,16 @@ class App extends LessonApp {
     const gateBit = res.gate ? ` The light gate read ${res.gate.toFixed(2)}: your timing was ${Math.abs(res.f - res.gate) / res.gate < 0.05 ? 'very close' : `${Math.round((Math.abs(res.f - res.gate) / res.gate) * 100)}% out`}.` : '';
     const steadyBit = res.steady < 0.7 ? ' The clip was not in place for much of it, so this result is less reliable.' : '';
     this.explain({ kicker: 'RESULT', title: `${res.f.toFixed(2)} turns per second`, text: `${res.n} turns in ${res.t.toFixed(2)} s with the ${res.m} g ball on ${res.L.toFixed(1)} m.${gateBit}${steadyBit}${this.state.level === 'advanced' ? ` Theory says ${ideal.toFixed(2)}.` : ''}` });
-    sound.bond();
+    sound.correct();
   }
 
   pressCount() {
-    if (this.kit.countTurn()) sound.click();
+    if (this.kit.countTurn()) sound.tap();
   }
 
   pressReset() {
     this.kit.resetWatch();
-    sound.click();
+    sound.tap();
   }
 
   // ───────────── real world ─────────────
@@ -183,7 +183,7 @@ class App extends LessonApp {
     const k = this.kit;
     if (k.cut) {
       k.retie();
-      sound.click();
+      sound.tap();
       return;
     }
     if (!k.cutString()) {
@@ -229,7 +229,7 @@ class App extends LessonApp {
     const ch = this.challenge();
     if (ch.revealed) return;
     this.state.vote = { id: ch.id, a };
-    sound.click();
+    sound.tap();
   }
 
   tally(ch) {
@@ -246,7 +246,7 @@ class App extends LessonApp {
   setRound(i) {
     this.state.round = i;
     this.state.revealed = false;
-    sound.click();
+    sound.tap();
   }
 
   reveal() {

@@ -121,13 +121,13 @@ class App extends LessonApp {
   noteOrgan(id) {
     this.state.note.organ = id;
     this.state.note.stuck = null;
-    sound.click();
+    sound.tap();
   }
 
   noteFunction(id) {
     this.state.note.fn = id;
     this.state.note.stuck = null;
-    sound.click();
+    sound.tap();
   }
 
   stickNote() {
@@ -146,15 +146,15 @@ class App extends LessonApp {
 
   onPlaced(p, correct) {
     if (correct) {
-      sound.bond();
+      sound.correct();
       const b = this.body;
       const left = b.active.length - b.placed;
       this.explain({ done: !left, kicker: 'IN PLACE', title: p.o.name, text: left ? `${p.o.where} ${left} to go.` : 'Every organ is in its place. Well done. Next: what does each one do?' });
-    } else sound.click();
+    } else sound.tap();
   }
 
   onWrong(p, other) {
-    sound.refuse();
+    sound.wrong();
     const sameKind = p.o.card === other.o.card;
     this.explain({
       kicker: 'NOT THERE',
@@ -168,7 +168,7 @@ class App extends LessonApp {
   }
 
   onOrganTapped(p) {
-    sound.click();
+    sound.tap();
     if (this.state.mode === 'systems' || p.ok || this.body.complete) {
       const sys = SYSTEMS.filter((s) => s.organs.includes(p.id)).map((s) => s.name.toLowerCase()).join(', ');
       this.explain({ kicker: 'THIS IS THE', title: p.o.name, text: `${CARDS.find((c) => c.id === p.o.card).text}. Part of the ${sys}.` });
@@ -183,17 +183,17 @@ class App extends LessonApp {
       b.hints++;
       if (id === 'brain') b.capOpen = true;
     }
-    sound.click();
+    sound.tap();
   }
 
   setRibs(v) {
     this.body.ribs = v;
-    sound.click();
+    sound.tap();
   }
 
   toggleCap() {
     this.body.capOpen = !this.body.capOpen;
-    sound.click();
+    sound.tap();
   }
 
   checkBody() {
@@ -211,26 +211,26 @@ class App extends LessonApp {
     this.body.reset();
     this.body.setLevel(this.state.level);
     this.applyMode();
-    sound.click();
+    sound.tap();
     this.explain({ title: 'Back on the Desk', text: 'Every organ is back on the desk. Start again.' });
   }
 
   // ───────────── function cards ─────────────
 
   onCardMatched(k) {
-    sound.bond();
+    sound.correct();
     const b = this.body;
     this.explain({ done: b.matched === b.activeCards.length, kicker: 'MATCHED', title: k.c.name, text: `${k.c.text}. ${b.matched === b.activeCards.length ? 'All the cards are matched: your skeleton is a labelled diagram.' : `${b.activeCards.length - b.matched} cards to go.`}` });
   }
 
   onCardWrong(k, p) {
-    sound.refuse();
+    sound.wrong();
     this.explain({ kicker: 'NOT THAT ONE', title: `That is the ${p.o.name.toLowerCase()}`, text: `“${k.c.text}” is not its job. The card is back on the desk.` });
   }
 
   resetCards() {
     this.body.resetCards();
-    sound.click();
+    sound.tap();
   }
 
   // ───────────── systems ─────────────
@@ -241,7 +241,7 @@ class App extends LessonApp {
 
   setSystem(id) {
     this.state.system = id;
-    sound.click();
+    sound.tap();
     const s = SYSTEMS.find((x) => x.id === id);
     if (s) this.explain({ kicker: 'BODY SYSTEMS', title: s.name, text: `${s.job} ${s.needs}` });
   }
@@ -250,7 +250,7 @@ class App extends LessonApp {
   setMissing(id) {
     this.state.missing = id && id !== this.state.missing && MISSING[id] ? id : null;
     if (this.state.missing) this.state.system = null;
-    sound.click();
+    sound.tap();
     this.refresh();
   }
 
@@ -264,7 +264,7 @@ class App extends LessonApp {
     // the card on the right grows as each step happens
     const def = MISSING[id];
     const shown = def.steps.filter(([at]) => t >= at).length + (t >= def.steps[def.steps.length - 1][0] + 1.6 ? 1 : 0);
-    if (shown !== this.missShown) { this.missShown = shown; this.infoPanel.redraw(); if (shown > 0 && shown <= def.steps.length) sound.refuse(); }
+    if (shown !== this.missShown) { this.missShown = shown; this.infoPanel.redraw(); if (shown > 0 && shown <= def.steps.length) sound.wrong(); }
     return { id, def, t };
   }
 
@@ -293,7 +293,7 @@ class App extends LessonApp {
 
   reveal() {
     this.state.revealed = !this.state.revealed;
-    sound.click();
+    sound.tap();
   }
 
   // ───────────── ask the doctor ─────────────

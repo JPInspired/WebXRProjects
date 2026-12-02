@@ -289,7 +289,7 @@ class App extends LessonApp {
         this.say(`${step.explain.title}. ${step.explain.text}`);
       }
       if (step.text.startsWith('BEEP')) [0, 350, 700].forEach((t) => setTimeout(sound.beep, t));
-      else if (step.kind === 'bad') sound.refuse();
+      else if (step.kind === 'bad') sound.wrong();
       if (step.stop) {
         this.state.power = 'failed';
         this.interaction.pulseAll(0.8, 200);

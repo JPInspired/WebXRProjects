@@ -292,7 +292,7 @@ export class PCBuild {
         }
         const res = canInstall(id, target, this.build);
         if (!res.ok) {
-          sound.refuse();
+          sound.wrong();
           app.interaction.pulse(0.8, 120);
           app.explain(T.refused(id, res.reason));
           this.rebuild();
@@ -309,8 +309,8 @@ export class PCBuild {
           }
           stash = null;
         }
-        sound.click();
-        setTimeout(() => sound.click(), 60);
+        sound.tap();
+        setTimeout(() => sound.tap(), 60);
         app.interaction.pulse(0.6, 40);
         app.state.booted = false;
         this.rebuild();

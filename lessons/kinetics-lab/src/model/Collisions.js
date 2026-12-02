@@ -122,7 +122,7 @@ export class Collisions {
 
   choose(opt) {
     this.opt = opt;
-    sound.click();
+    sound.tap();
     this.card.redraw();
   }
 

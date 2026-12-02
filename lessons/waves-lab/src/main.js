@@ -122,7 +122,7 @@ class App extends LessonApp {
     const next = THREE.MathUtils.clamp(set[key] + dir, 0, MAX);
     if (next === set[key]) return;
     set[key] = next;
-    sound.click();
+    sound.tap();
     if (!tank) s.done[key] = true;
     const [title, text] = CHANGES[tank ? 'tank' : 'rope'][key][dir > 0 ? 'up' : 'down'];
     this.explain({ title, text: !tank && key === 'a' && next === 0 ? 'No shaking at all: the rope lies flat. A wave needs something to disturb it.' : text });
@@ -130,7 +130,7 @@ class App extends LessonApp {
 
   setLink(id) {
     this.state.link = id;
-    sound.click();
+    sound.tap();
   }
 
   setSetup(id) {
@@ -175,7 +175,7 @@ class App extends LessonApp {
       const m = this.measured();
       if (m.waveOk && !s.done.measure) {
         s.done.measure = true;
-        sound.bond();
+        sound.correct();
         this.explain({ title: 'One Wavelength', text: `Crest to crest is ${(m.span * 100).toFixed(1)} cm: that is the wavelength. Unfreeze, change the frequency or the tension, freeze again, and see how it has changed.` });
         return;
       }
@@ -188,7 +188,7 @@ class App extends LessonApp {
     s.snaps.push({ ...s.w });
     if (s.snaps.length > 3) s.snaps.shift();
     if (s.snaps.length >= 2) s.done.snaps = true;
-    sound.bond();
+    sound.correct();
     this.buildGhosts();
     this.explain({ title: `Snapshot ${s.snaps.length} kept`, text: 'A still copy of this wave now stands behind your rope. Change one control and compare: what changed, and what stayed the same?' });
   }
@@ -236,7 +236,7 @@ class App extends LessonApp {
     const ch = this.challenge();
     if (!ch || ch.revealed) return;
     this.state.vote = { id: ch.id, a };
-    sound.click();
+    sound.tap();
   }
 
   /** Everyone's answers to a question: mine and those of the others in the session. */
@@ -254,13 +254,13 @@ class App extends LessonApp {
   setRound(i) {
     this.state.round = i;
     this.state.revealed = false;
-    sound.click();
+    sound.tap();
   }
 
   newQuiz() {
     this.state.seed = 1 + Math.floor(Math.random() * 9000);
     this.state.revealed = false;
-    sound.click();
+    sound.tap();
   }
 
   reveal() {

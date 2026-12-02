@@ -67,7 +67,7 @@ export async function teacherKey(code) {
 
 /**
  * The class code a fingerprint gives: six characters from the same easy-to-read alphabet as shared/net/code.js.
- * Since 2 December 2026 a new class's code is made this way from the teacher's key, so every headset can check that
+ * A class's code is made this way from the teacher's key, so every headset can check that
  * whoever claims to be the teacher really owns the key the code came from. A pretend teacher (a student adding
  * host=1 to the address, or answering for the code) would need a key whose fingerprint gives the same six
  * characters: about 887 million tries for each new code, far longer than any lesson.
@@ -83,16 +83,15 @@ export function codeFor(fp) {
   return c;
 }
 
-/** Does this fingerprint belong to the code? (codes made before 2 December 2026 are not tied to a key) */
+/** Does this fingerprint belong to the code? */
 export const matchesCode = (fp, code) => FP_RE.test(fp ?? '') && codeFor(fp) === code;
-export const codeIsTied = (code) => /^[A-Z0-9]{6}$/.test(code ?? '');
 
 /**
  * Start a new class: make the teacher's key first, then the code from it (kept on this device, so the lesson that
- * opens next uses the same key). Falls back to a plain random code where the browser cannot make keys.
+ * opens next uses the same key). A browser that cannot make keys (a page that is not secure, https) cannot start a class.
  */
-export async function newTeacherSession(fallback) {
-  if (!subtle()) return fallback();
+export async function newTeacherSession() {
+  if (!subtle()) throw new Error('Class sessions need a secure page (an https address).');
   const pair = await subtle().generateKey(ALG, true, ['sign', 'verify']);
   const rawPub = new Uint8Array(await subtle().exportKey('raw', pair.publicKey));
   const jwk = await subtle().exportKey('jwk', pair.privateKey);
@@ -127,12 +126,11 @@ export async function check(proof, code, peerId) {
 /** The fingerprint this tab trusts for a session code (from the code, the link, or chosen earlier). */
 export function pinned(code) {
   const fp = read(sessionStorage, PINS)[code] ?? null;
-  return fp && (!codeIsTied(code) || matchesCode(fp, code)) ? fp : null;
+  return fp && matchesCode(fp, code) ? fp : null;
 }
 
 export function pin(code, fp) {
-  if (!FP_RE.test(fp)) return;
-  if (codeIsTied(code) && !matchesCode(fp, code)) return; // (a key that does not belong to this code is never trusted)
+  if (!matchesCode(fp, code)) return; // (a key that does not belong to this code is never trusted)
   const all = read(sessionStorage, PINS);
   all[code] = fp;
   write(sessionStorage, PINS, all);

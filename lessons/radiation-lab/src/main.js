@@ -113,14 +113,14 @@ class App extends LessonApp {
 
   startCount() {
     if (this.bench.timer || this.state.mode === 'halflife') return;
-    sound.click();
+    sound.tap();
     this.bench.startCount(10);
     this.refresh();
   }
 
   resetCount() {
     this.bench.resetCount();
-    sound.click();
+    sound.tap();
   }
 
   toggleSound() {
@@ -129,7 +129,7 @@ class App extends LessonApp {
 
   clipProbe() {
     this.bench.clipProbe();
-    sound.click();
+    sound.tap();
   }
 
   /** A 10-second count has finished: put it in the table (if it was a fair test). */
@@ -166,7 +166,7 @@ class App extends LessonApp {
       hint = drop > Math.max(6, 3 * Math.sqrt(r.none)) ? `A big drop from ${r.none} with no absorber: ${ABSORBERS[ab].name.toLowerCase()} stops some of its radiation.` : `About the same as with no absorber (${r.none}): ${ABSORBERS[ab].name.toLowerCase()} does not stop much of it.`;
     } else if (ab === 'none') hint = count < bg + 2 * Math.sqrt(bg) + 2 ? 'Hardly more than background. Is it radioactive at all? Count again to be sure.' : 'Well above background. Now try paper, aluminium and lead.';
     if (count <= bg + 2 * Math.sqrt(bg) + 2 && ab !== 'none') hint += ' That is down to about background.';
-    sound.bond();
+    sound.correct();
     this.explain({ title: `${SOURCES[h.id].short}, ${ABSORBERS[ab].short.toLowerCase()}: ${count} counts`, text: hint });
   }
 
@@ -174,12 +174,12 @@ class App extends LessonApp {
 
   takeTongs() {
     this.state.tongs = true;
-    sound.bond();
+    sound.correct();
     this.explain({ title: 'Tongs', text: 'Never touch a source with your fingers. Hold it with tongs, at arm’s length, pointing away from people, and put it back in the lead box as soon as you have finished with it.' });
   }
 
   needTongs() {
-    sound.refuse();
+    sound.wrong();
     this.explain({ kicker: 'SAFETY FIRST', title: 'Use the Tongs', text: 'Radioactive sources are never handled with bare hands. Pick up the tongs first (on the right of the bench).' });
   }
 
@@ -191,7 +191,7 @@ class App extends LessonApp {
     }
     if (this.state.mode !== 'test') this.setMode('test', true);
     this.bench.place(id);
-    sound.click();
+    sound.tap();
     const src = SOURCES[id];
     this.explain({ title: src.name, text: `${src.fact} Count for 10 s with no absorber, then with paper, aluminium and lead.` });
   }
@@ -199,12 +199,12 @@ class App extends LessonApp {
   emptyHolder() {
     const h = this.bench.inHolder;
     if (h) this.bench.putBack(h);
-    sound.click();
+    sound.tap();
   }
 
   setAbsorber(id) {
     this.bench.setAbsorber(id);
-    sound.click();
+    sound.tap();
     this.refresh();
   }
 
@@ -223,7 +223,7 @@ class App extends LessonApp {
       v[id] = set.size ? ['a', 'b', 'g'].filter((x) => set.has(x)).join('') : undefined;
     }
     if (v[id] === undefined) delete v[id];
-    sound.click();
+    sound.tap();
   }
 
   reveal() {
@@ -241,7 +241,7 @@ class App extends LessonApp {
     s.points = [];
     s.hlChecked = false;
     b.startCount(10);
-    sound.bond();
+    sound.correct();
     this.explain({ title: 'Shaken', text: 'The protactinium is now in the top layer, next to the probe. The counter counts every 10 seconds by itself and plots each count. Watch the counts fall.' });
   }
 
@@ -251,7 +251,7 @@ class App extends LessonApp {
 
   setEstimate(v) {
     this.state.estimate = THREE.MathUtils.clamp(v, 10, 300);
-    sound.click();
+    sound.tap();
   }
 
   checkHalfLife() {

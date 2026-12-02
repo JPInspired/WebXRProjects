@@ -122,7 +122,7 @@ class App extends LessonApp {
 
   setSub(mode, id) {
     this.state.sub[mode] = id;
-    sound.click();
+    sound.tap();
     this.refresh();
   }
 
@@ -146,7 +146,7 @@ class App extends LessonApp {
     this.rig.target = id;
     this.rig.resetWatch();
     this.applyMode();
-    sound.click();
+    sound.tap();
     if (id === 'giant') this.explain({ kicker: 'GIANT PENDULUM', title: 'Hanging from the Ceiling', text: this.presenting ? 'Look behind your bench: a 2 m pendulum hangs from the ceiling. Grab its bob, pull it out and let go, or use “Let go”. Does the pattern still hold?' : 'Behind your bench, a 2 m pendulum hangs from the ceiling. Does the pattern still hold for long pendulums?' });
   }
 
@@ -155,7 +155,7 @@ class App extends LessonApp {
     p.stop();
     p.L = L;
     this.rig.resetWatch();
-    sound.click();
+    sound.tap();
   }
 
   stepLength(d) {
@@ -168,7 +168,7 @@ class App extends LessonApp {
 
   setAngle(d) {
     this.rig.deg = d;
-    sound.click();
+    sound.tap();
   }
 
   release() {
@@ -179,11 +179,11 @@ class App extends LessonApp {
 
   stopSwing() {
     this.rig.active.stop();
-    sound.click();
+    sound.tap();
   }
 
   onReleased(p) {
-    sound.click();
+    sound.tap();
     this.halved = false;
     void p;
   }
@@ -202,24 +202,24 @@ class App extends LessonApp {
     const T = w.t / w.n;
     const gate = r.gateMean();
     this.state.runs.push({ L: p.L, n: w.n, t: w.t, T, gate, g: p.g, where: r.target });
-    sound.bond();
+    sound.correct();
     const theory = periodSmall(p.L, p.g);
     this.explain({ kicker: 'RESULT', title: `${w.n} swings in ${w.t.toFixed(2)} s: T = ${T.toFixed(3)} s`, text: `${gate ? `The light gate measured ${gate.toFixed(3)} s: you were ${Math.abs(T - gate) / gate < 0.02 ? 'very close' : `${(Math.abs(T - gate) / gate * 100).toFixed(0)}% out (reaction time!)`}. ` : ''}${this.state.level === 'advanced' ? `Theory: 2π√(L/g) = ${theory.toFixed(3)} s. ` : ''}Now change the length and time it again.` });
     this.state.gateShown = true;
   }
 
   pressCount() {
-    if (this.rig.countSwing()) sound.click();
+    if (this.rig.countSwing()) sound.tap();
   }
 
   pressReset() {
     this.rig.resetWatch();
-    sound.click();
+    sound.tap();
   }
 
   toggleGate() {
     this.state.gateShown = !this.state.gateShown;
-    sound.click();
+    sound.tap();
   }
 
   // ───────────── energy ─────────────
@@ -227,14 +227,14 @@ class App extends LessonApp {
   setBob(id) {
     this.rig.setBob(id);
     this.halved = false;
-    sound.click();
+    sound.tap();
     this.explain({ kicker: 'NEW BOB', title: BOBS[id].name, text: `${(BOBS[id].m * 1000).toFixed(BOBS[id].m < 0.01 ? 1 : 0)} g. Let it go from the same angle as before: does it keep swinging as long? Does each swing take as long?` });
   }
 
   setAir(f) {
     this.rig.bench.air = f;
     this.halved = false;
-    sound.click();
+    sound.tap();
   }
 
   checkHalved() {
@@ -248,7 +248,7 @@ class App extends LessonApp {
       const n = idx > 0 ? Math.round(idx / 2) : 200;
       const airName = AIR.find(([, , f]) => f === p.air)[1];
       this.state.energyRows.push({ bob: BOBS[p.bob].name, air: AIR.find(([, , f]) => f === p.air)[0], airName, swings: n });
-      sound.bond();
+      sound.correct();
       this.explain({ kicker: 'HALF THE SWING', title: `${BOBS[p.bob].name}: halved after ${n} swing${n === 1 ? '' : 's'}`, text: `${p.bob === 'foam' || p.bob === 'sail' ? 'It lost its energy to the air very quickly: light or draggy bobs are slowed most.' : 'A heavy, smooth bob keeps its energy for many swings.'} Did each swing take a different time? Compare the period with the steel bob.` });
     }
   }
@@ -258,7 +258,7 @@ class App extends LessonApp {
   setWorld(id) {
     this.state.world = id;
     this.applyMode();
-    sound.click();
+    sound.tap();
     const text = {
       clock: ['Pendulum clock', 'This clock is running slow. Adjust its pendulum until it keeps time with the real clock beside it.'],
       swing: ['Swing and pirate ship', 'Push it: when does each push make it go higher? Try the pirate ship too: a much longer pendulum.'],
@@ -270,7 +270,7 @@ class App extends LessonApp {
 
   adjustClock(d) {
     this.world.adjustClock(d);
-    sound.click();
+    sound.tap();
     const err = this.world.clockError;
     const best = this.state.clockBest;
     if (!best || Math.abs(err) < Math.abs(best.err)) this.state.clockBest = { err, L: this.world.clockPend.L };
@@ -278,7 +278,7 @@ class App extends LessonApp {
 
   setRide(r) {
     this.world.setRide(r);
-    sound.click();
+    sound.tap();
   }
 
   pushSwing() {
@@ -288,18 +288,18 @@ class App extends LessonApp {
 
   setBpm(b) {
     this.world.setBpm(b);
-    sound.click();
+    sound.tap();
   }
 
   metronomeTick() {
-    if (this.state.mode === 'world' && this.state.world === 'metronome') sound.click();
+    if (this.state.mode === 'world' && this.state.world === 'metronome') sound.tap();
   }
 
   setPlanet(id) {
     this.state.planet = id;
     this.rig.bench.stop();
     this.applyMode();
-    sound.click();
+    sound.tap();
   }
 
   // ───────────── predictions ─────────────
@@ -322,7 +322,7 @@ class App extends LessonApp {
     const ch = this.challenge();
     if (ch.revealed) return;
     this.state.vote = { id: ch.id, a };
-    sound.click();
+    sound.tap();
   }
 
   tally(ch) {
@@ -339,7 +339,7 @@ class App extends LessonApp {
   setRound(i) {
     this.state.round = i;
     this.state.revealed = false;
-    sound.click();
+    sound.tap();
   }
 
   reveal() {

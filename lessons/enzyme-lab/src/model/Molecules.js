@@ -17,7 +17,6 @@ import { TOP } from './Bench.js';
 // the bubble was kept as cleaner and tidier.)
 
 const N = 26; // peroxide molecules when the flask is fresh
-const ENZYMES = 1;
 const R_ATOM = { O: 0.034, H: 0.022 };
 const COL = { O: 0xe5484d, H: 0xf4f6fb };
 const BUBBLE_AT = new THREE.Vector3(-0.07, TOP + 0.38, -0.04); // above the flask (lab space)

@@ -48,7 +48,7 @@ function canvasTex(w, h) {
 export function makeStrip(metal) {
   const g = new THREE.Group();
   const m = METALS[metal];
-  const body = new THREE.Mesh(new RoundedBoxGeometry(STRIP.w, STRIP.h, STRIP.d, 1, 0.0008), metalMaterial(metal, m.color).clone()); // its own copy: it darkens as the cell runs down
+  const body = new THREE.Mesh(new RoundedBoxGeometry(STRIP.w, STRIP.h, STRIP.d, 1, 0.0008), metalMaterial(metal).clone()); // its own copy: it darkens as the cell runs down
   body.material.userData.base = body.material.color.getHex();
   const coat = new THREE.Mesh(new THREE.BoxGeometry(STRIP.w * 1.12, STRIP_DEPTH, STRIP.d * 2.2), mat(0xb8633a, { metalness: 0.4, roughness: 0.8 }));
   coat.position.y = -STRIP.h / 2 + STRIP_DEPTH / 2;

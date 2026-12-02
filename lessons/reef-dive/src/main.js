@@ -262,7 +262,7 @@ class App extends LessonApp {
   runYear() {
     if (!this.canControl || this.running) return;
     const before = this.eco.pop.coral;
-    sound.click();
+    sound.tap();
     this.explain({ title: 'Running one year…', text: describeEnv(this.eco.env) });
     this.simulate(12, () => {
       const after = this.eco.pop.coral;
@@ -313,7 +313,7 @@ class App extends LessonApp {
     s.logbook.add(sp);
     s.selected = sp;
     s.sort = null;
-    sound.click();
+    sound.tap();
     this.interaction.pulse(0.4, 30);
     this.flash();
     const d = SPECIES[sp];
@@ -348,10 +348,10 @@ class App extends LessonApp {
     this.state.sort = null;
     if (next === d.group) {
       this.state.sorted.add(sort.sp);
-      sound.bond();
+      sound.correct();
       this.explain({ title: `Correct: ${d.name} → ${next}`, text: `${d.name} is a ${next}. ${groupNote(next)}` });
     } else {
-      sound.refuse();
+      sound.wrong();
       this.explain({ title: `The key led to “${next}”, but the ${d.name.toLowerCase()} is a ${d.group}`, text: `Check the question where your answer differed. ${groupNote(d.group)}` });
     }
   }
@@ -373,7 +373,7 @@ class App extends LessonApp {
     if (this.presence && !this.isAdmin) return; // in a session the admin sets the water for everyone
     const lv = this.water.cycleLevel();
     if (this.isAdmin) this.broadcastAdmin();
-    sound.click();
+    sound.tap();
     this.explain({ title: `Water: ${lv.label.toLowerCase()}`, text: { light: 'Clear, shallow water: you can see the room well.', medium: 'Open water: the room fades into the blue.', deep: 'Deeper water: the room is only just visible, so the reef stands out.' }[lv.id] });
   }
 

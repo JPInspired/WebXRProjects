@@ -91,7 +91,7 @@ class App extends LessonApp {
     if (id === this.state.factor) return;
     this.state.factor = id;
     this.bench.setFactor(id);
-    sound.click();
+    sound.tap();
     if (!quiet) this.explain({ title: FACTORS[id].name, text: FACTORS[id].what });
     else this.refresh();
   }
@@ -105,18 +105,18 @@ class App extends LessonApp {
 
   chooseAcid(opt) {
     if (this.bench.chooseAcid(opt)) {
-      sound.click();
+      sound.tap();
       this.explain({ title: `${FACTORS.concentration.options.find(([id]) => id === opt)[1]} acid`, text: 'The flask is filled. Now drag the marble chips into it.' });
     }
   }
 
   busyFlask() {
-    sound.refuse();
+    sound.wrong();
     this.explain({ title: 'Already Reacting', text: 'Wait for this reaction to finish first.' });
   }
 
   onStarted(opt) {
-    sound.click();
+    sound.tap();
     if (this.state.mode !== 'lab') this.setMode('lab', true);
     const f = FACTORS[this.state.factor];
     const label = f.options.find(([id]) => id === opt)[1];
@@ -130,7 +130,7 @@ class App extends LessonApp {
 
   onTimed(opt, seconds) {
     this.record(opt, seconds);
-    sound.bond();
+    sound.correct();
     const f = FACTORS[this.state.factor];
     const label = f.options.find(([id]) => id === opt)[1];
     this.explain({ title: `${label}: ${seconds.toFixed(1)} s`, text: 'The shorter the time, the faster the reaction. Compare it with the other flasks.' });
@@ -139,7 +139,7 @@ class App extends LessonApp {
   onGas(opt, volume, points) {
     this.record(opt, volume);
     (this.state.curves[this.state.factor] ??= {})[opt] = points;
-    sound.bond();
+    sound.correct();
     const f = FACTORS[this.state.factor];
     const label = f.options.find(([id]) => id === opt)[1];
     this.explain({ title: `${label}: ${volume.toFixed(1)} cm³ in ${RUN} s`, text: `The more ${f.gas} collected in the same time, the faster the reaction.${this.state.factor === 'catalyst' && opt !== 'none' ? ' The catalyst is still there at the end: filter it off, dry it and it weighs exactly what it did before.' : ''}` });
@@ -155,7 +155,7 @@ class App extends LessonApp {
   setSummary(factor, key, value) {
     const row = (this.state.summary[factor] ??= {});
     row[key] = row[key] === value ? undefined : value;
-    sound.click();
+    sound.tap();
   }
 
   // ───────────── predictions ─────────────
@@ -178,7 +178,7 @@ class App extends LessonApp {
     const ch = this.challenge();
     if (ch.revealed) return;
     this.state.vote = { id: ch.id, a };
-    sound.click();
+    sound.tap();
   }
 
   tally(ch) {
@@ -195,7 +195,7 @@ class App extends LessonApp {
   setRound(i) {
     this.state.round = i;
     this.state.revealed = false;
-    sound.click();
+    sound.tap();
   }
 
   reveal() {
@@ -335,7 +335,7 @@ class App extends LessonApp {
   /** Collisions: show or hide my bubble. */
   toggleCollisions() {
     this.collisions.setOn(!this.collisions.on);
-    sound.click();
+    sound.tap();
     if (this.collisions.on) this.explain({ title: 'Collisions', text: 'The reaction, magnified: particles hit the solid, and only hits with enough energy react (they flash, and gas bubbles up). Try each setting and watch the counts.' });
     this.refresh();
   }
@@ -344,7 +344,7 @@ class App extends LessonApp {
   toggleShowCollisions() {
     this.showCollisions = !this.showCollisions;
     if (this.showCollisions && !this.collisions.on) this.collisions.setOn(true);
-    sound.click();
+    sound.tap();
     this.broadcastAdmin();
     this.refresh();
   }

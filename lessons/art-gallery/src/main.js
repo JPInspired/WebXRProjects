@@ -5,7 +5,7 @@ import { sound } from '../../../shared/util/sound.js';
 import { studioReflections } from '../../../shared/util/reflections.js';
 import { PAINTINGS, QUIZ } from './data/paintings.js';
 import { Gallery } from './model/Gallery.js';
-import { drawControls, drawInfo, drawCard, MODES } from './ui/panels.js';
+import { drawControls, drawInfo, drawCard } from './ui/panels.js';
 
 // Art Gallery (seated): from the Inspired lesson plan "Seated Art Gallery". Twelve famous paintings come to the
 // student's desk one at a time, on an easel, at their real size whenever it fits (the Mona Lisa really is that
@@ -69,7 +69,7 @@ class App extends LessonApp {
       this.gallery.zoom = 1;
       this.explain({ title: 'The Gallery', text: 'Pick a painting on the left. Look for the glowing rings on it, and read its story and its place in history on the right.' });
     }
-    sound.click();
+    sound.tap();
     this.refresh();
   }
 
@@ -78,7 +78,7 @@ class App extends LessonApp {
     this.state.trueSize = false;
     this.gallery.setTrueSize(false);
     this.state.explain = null;
-    sound.click();
+    sound.tap();
     this.refresh();
   }
 
@@ -94,7 +94,7 @@ class App extends LessonApp {
       const p = this.painting;
       this.explain({ title: 'True Size', text: `${p.title} at its real size, ${p.w} × ${p.h} cm, stands behind your desk. Look up and around it.` });
     }
-    sound.click();
+    sound.tap();
     this.refresh();
   }
 
@@ -176,7 +176,7 @@ class App extends LessonApp {
   toggleShowAll() {
     this.showAll = !this.showAll;
     if (this.showAll && this.state.mode !== 'gallery') this.setMode('gallery');
-    sound.click();
+    sound.tap();
     this.broadcastAdmin();
     this.refresh();
   }

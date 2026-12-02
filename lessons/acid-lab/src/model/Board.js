@@ -10,19 +10,6 @@ const W = 1664;
 const H = 832;
 export const BOARD_W = 2.6;
 
-const wrap = (c, text, maxW) => {
-  const lines = [];
-  let line = '';
-  for (const word of String(text).split(' ')) {
-    const t = line ? `${line} ${word}` : word;
-    if (line && c.measureText(t).width > maxW) {
-      lines.push(line);
-      line = word;
-    } else line = t;
-  }
-  lines.push(line);
-  return lines;
-};
 const rr = (c, x, y, w, h, r) => {
   c.beginPath();
   c.moveTo(x + r, y);

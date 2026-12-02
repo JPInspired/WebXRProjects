@@ -201,7 +201,7 @@ class App extends LessonApp {
     const p = PARTS[id];
     if (!p) return;
     this.state.selected = id;
-    sound.click();
+    sound.tap();
     this.explain({ title: p.name, text: this.state.level === 'advanced' ? `${p.text} ${p.adv}` : p.text });
   }
 

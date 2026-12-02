@@ -113,7 +113,7 @@ export class Ions {
     this.ph = Math.max(0, Math.min(14, Math.round(ph * 10) / 10));
     this.drop = drop;
     this.t = 0;
-    if (drop) sound.bond();
+    if (drop) sound.correct();
     this.card.redraw();
   }
 
