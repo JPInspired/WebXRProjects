@@ -34,6 +34,6 @@ More maps from [Poly Haven](https://polyhaven.com), all **CC0** (public domain, 
 | `asphalt_d`, `asphalt_n`, `asphalt_r` | `asphalt_05` | the streets of 1958 and today |
 | `grass_d`, `grass_n`, `grass_r` | `grass_path_2` | grass in the park and the fields |
 | `debris_d`, `debris_n`, `debris_r` | `concrete_debris` | rubble, on the ground and in the heaps after the bomb |
-| `plaster_n`, `concrete_n` | `grey_plaster`, `concrete_wall_003` (relief maps) | the relief of plastered house walls and of concrete buildings |
+| `concrete_n` | `concrete_wall_003` (relief map) | the relief of concrete buildings and the stone footings of houses |
 
 Leaves are drawn in code (`leafTexture()`), as are the clumps of leaf cards that make the trees and the oleander bushes.

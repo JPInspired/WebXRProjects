@@ -60,7 +60,7 @@ function grain(g, w, h, amount = 0.08, rand = Math.random, size = 2) {
  * 0.5–0.75 a plain side wall (dark boards below, pale plaster above), 0.75–1 an upper floor (plaster, a small
  * lattice window). Burnt = the same, charred.
  */
-export function houseTexture(burnt = false) {
+export function houseTextures(burnt = false) {
   const W = 1024, H = 256;
   // drawn at twice the size (sharper up close), in the same 1024 × 256 layout
   const [c, g] = canvas(W * 2, H * 2);
@@ -170,6 +170,16 @@ export function houseTexture(burnt = false) {
   }
   grain(g, W, H, burnt ? 0.2 : 0.12, r);
   const t0 = tex(c);
+  // a relief map from the same picture: the lattices, boards and posts stand in and out of the wall (light = proud, dark = sunk)
+  const [bc, bg] = canvas(c.width, c.height);
+  const bump = tex(bc, { srgb: false });
+  const drawBump = () => {
+    bg.filter = 'grayscale(1) contrast(1.4) blur(0.7px)';
+    bg.drawImage(c, 0, 0);
+    bg.filter = 'none';
+    bump.needsUpdate = true;
+  };
+  drawBump();
   // real weathered wood (CC0, Poly Haven) laid over the boarded parts, once it has loaded
   const img = new Image();
   img.onload = () => {
@@ -179,6 +189,7 @@ export function houseTexture(burnt = false) {
     for (const [x, y, w, h] of [[0, 94, 256, 162], [256, 80, 256, 176], [512, 120, 256, 136], [768, 200, 256, 56]]) g.drawImage(img, 0, 0, img.width * (w / 256), img.height * (h / 256) * 0.5, x, y, w, h);
     g.restore();
     t0.needsUpdate = true;
+    drawBump();
   };
   img.src = new URL('../../textures/dark_wooden_planks.jpg', import.meta.url).toString();
   if (burnt) {
@@ -192,7 +203,7 @@ export function houseTexture(burnt = false) {
       g.fillRect(x, 0, 10 + r() * 30, H);
     }
   }
-  return t0;
+  return { map: t0, bump };
 }
 
 /** A concrete building's facade: rows of windows. `style`: 'old' (1930s), 'burnt' (gutted), 'new' (1950s), 'modern'. */

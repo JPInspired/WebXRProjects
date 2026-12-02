@@ -4,7 +4,7 @@ import {
   WATER_Y, FORK_Z, OTA, MOTOYASU, HONKAWA, ISLAND, BRIDGE, HALL, HYPO, PARK, AIOI_ST, EAST_STREETS, ISLAND_STREETS,
   BOUNDS, inWater, onStreet, rng, WalkMap,
 } from './layout.js';
-import { houseTexture, facadeTexture, barkTexture, leafTexture, photo, detail } from './textures.js';
+import { houseTextures, facadeTexture, barkTexture, leafTexture, photo, detail } from './textures.js';
 import { hallIntact, hallRuin, hallFootprint } from './Hall.js';
 
 // The city around the hall, built in code, once per moment:
@@ -27,8 +27,12 @@ function mats() {
   const roof = photo('grey_roof_tiles', 5, 3); // (real tiles: CC0, Poly Haven)
   const wall = detail('concrete_n', 2, 2); // the relief of real concrete, over every concrete wall
   const relief = (scale) => ({ normalScale: new THREE.Vector2(scale, scale) });
+  const fronts = houseTextures(false);
   M = {
-    house: new THREE.MeshLambertMaterial({ map: houseTexture(false), normalMap: detail('plaster_n', 4, 1), ...relief(0.35) }),
+    house: new THREE.MeshLambertMaterial({ map: fronts.map, bumpMap: fronts.bump, bumpScale: 1.4 }),
+    plinth: new THREE.MeshLambertMaterial({ color: 0x77716a, normalMap: wall, ...relief(1) }), // the stone footing of a house
+    ridge: new THREE.MeshLambertMaterial({ color: 0xffffff, normalMap: detail('roof_n', 4, 1), ...relief(0.8) }), // the tiles along a roof's ridge
+    fascia: new THREE.MeshLambertMaterial({ color: 0x3d3027, side: THREE.DoubleSide }), // the boards along the eaves
     roof: new THREE.MeshLambertMaterial({ map: roof, normalMap: detail('roof_n', 5, 3), ...relief(1) }),
     concrete: new THREE.MeshLambertMaterial({ map: facadeTexture('old'), normalMap: wall, ...relief(0.6) }),
     concreteBurnt: new THREE.MeshLambertMaterial({ map: facadeTexture('burnt'), normalMap: wall, ...relief(0.9) }),
@@ -102,6 +106,46 @@ function gableRoof() {
   };
   qs.push(tri([0.5, 0, 0.5], [0.5, 0, -0.5], [0.5, 1, 0]), tri([-0.5, 0, -0.5], [-0.5, 0, 0.5], [-0.5, 1, 0]));
   return mergeGeometries(qs, false);
+}
+
+// The trim of a house is on every small house in the city (about two thousand), so each part is made from the fewest faces.
+
+/** A house's stone footing: the four outside faces of a 1 m box (no top or bottom: 8 triangles). */
+function plinth() {
+  return mergeGeometries([
+    quad([-0.5, 0, 0.5], [0.5, 0, 0.5], [0.5, 1, 0.5], [-0.5, 1, 0.5], 0, 0, 1, 1),
+    quad([0.5, 0, -0.5], [-0.5, 0, -0.5], [-0.5, 1, -0.5], [0.5, 1, -0.5], 0, 0, 1, 1),
+    quad([0.5, 0, 0.5], [0.5, 0, -0.5], [0.5, 1, -0.5], [0.5, 1, 0.5], 0, 0, 1, 1),
+    quad([-0.5, 0, -0.5], [-0.5, 0, 0.5], [-0.5, 1, 0.5], [-0.5, 1, -0.5], 0, 0, 1, 1),
+  ], false);
+}
+
+/** The ridge tiles: a low peaked prism along x, 1 m wide, 1 m across, 1 m high (two sloping faces and two ends: 6 triangles). */
+function ridge() {
+  const end = (a, b, c) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c], 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0.5, 1], 2));
+    g.computeVertexNormals();
+    return g;
+  };
+  return mergeGeometries([
+    quad([-0.5, 0, 0.5], [0.5, 0, 0.5], [0.5, 1, 0], [-0.5, 1, 0], 0, 0, 4, 1),
+    quad([0.5, 0, -0.5], [-0.5, 0, -0.5], [-0.5, 1, 0], [0.5, 1, 0], 0, 0, 4, 1),
+    end([0.5, 0, 0.5], [0.5, 0, -0.5], [0.5, 1, 0]),
+    end([-0.5, 0, -0.5], [-0.5, 0, 0.5], [-0.5, 1, 0]),
+  ], false);
+}
+
+/** The boards along a roof's front and back edges: a front face and a thin top face on each (8 triangles), 1 m wide, deep and high. */
+function fascia() {
+  const t = 0.012;
+  return mergeGeometries([
+    quad([-0.5, 0, 0.5], [0.5, 0, 0.5], [0.5, 1, 0.5], [-0.5, 1, 0.5], 0, 0, 1, 1),
+    quad([-0.5, 1, 0.5], [0.5, 1, 0.5], [0.5, 1, 0.5 - t], [-0.5, 1, 0.5 - t], 0, 0, 1, 0.02),
+    quad([0.5, 0, -0.5], [-0.5, 0, -0.5], [-0.5, 1, -0.5], [0.5, 1, -0.5], 0, 0, 1, 1),
+    quad([0.5, 1, -0.5], [-0.5, 1, -0.5], [-0.5, 1, -0.5 + t], [0.5, 1, -0.5 + t], 0, 0, 1, 0.02),
+  ], false);
 }
 
 /** A little sloping eave over a two-storey house's ground floor (hisashi), on its street front. */
@@ -232,6 +276,9 @@ export class City {
       roof: gableRoof(),
       eave: eave(),
       box: new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0),
+      plinth: plinth(),
+      ridge: ridge(),
+      fascia: fascia(),
       heap: rubbleHeap(),
       trunk: new THREE.CylinderGeometry(0.6, 1, 1, 7, 1).translate(0, 0.5, 0),
       canopy: leafCluster(),
@@ -361,6 +408,7 @@ export class City {
     bodies.forEach((b, i) => { if (b.length) houses.push({ mesh: instanced(this.geo.body[i], M.house, b), list: b }); });
     houses.push({ mesh: instanced(this.geo.roof, M.roof, roofs), list: roofs, roof: true });
     houses.push({ mesh: instanced(this.geo.eave, M.roof, eaves), list: eaves, roof: true });
+    houses.push(...this.houseTrim(bodies, roofs));
     houses.push({ mesh: instanced(this.geo.box, M.concrete, concrete), list: concrete, concrete: true });
     houses.push({ mesh: instanced(this.geo.box, M.flatRoof, flat), list: flat, concrete: true });
     for (const h of houses) group.add(h.mesh);
@@ -368,6 +416,25 @@ export class City {
     e.trees = this.trees(e, 'before');
     this.trams(e, 'before');
     this.wires(e);
+  }
+
+  /**
+   * The finishing touches on every near (small) wooden house: its stone footing, the ridge tiles along the top of the roof and the boards
+   * along the eaves. They share each house's place and turn, so they fall with it when the blast wave reaches it (Blast.js).
+   */
+  houseTrim(bodies, roofs) {
+    const plinths = [], ridges = [], fascias = [];
+    for (const b of bodies.flat()) if (b.sx < 10) plinths.push({ x: b.x, z: b.z, y: 0, sx: b.sx + 0.26, sy: 0.42, sz: b.sz + 0.26, ry: b.ry, dist: b.dist });
+    for (const rf of roofs) {
+      if (rf.sx >= 10) continue;
+      ridges.push({ x: rf.x, z: rf.z, y: rf.y + rf.sy - 0.2, sx: rf.sx + 0.3, sy: 0.5, sz: 0.7, ry: rf.ry, c: rf.c.clone().multiplyScalar(0.5), dist: rf.dist });
+      fascias.push({ x: rf.x, z: rf.z, y: rf.y - 0.14, sx: rf.sx, sy: 0.3, sz: rf.sz, ry: rf.ry, dist: rf.dist });
+    }
+    return [
+      { mesh: instanced(this.geo.plinth, M.plinth, plinths), list: plinths, roof: true },
+      { mesh: instanced(this.geo.ridge, M.ridge, ridges), list: ridges, roof: true },
+      { mesh: instanced(this.geo.fascia, M.fascia, fascias), list: fascias, roof: true },
+    ].filter((s) => s.list.length);
   }
 
   // ───────────── 1945, the afternoon ─────────────
@@ -446,6 +513,7 @@ export class City {
     }
     bodies.forEach((b, i) => { if (b.length) group.add(instanced(this.geo.body[i], M.house, b)); });
     group.add(instanced(this.geo.roof, M.roof, roofs));
+    for (const s of this.houseTrim(bodies, roofs)) group.add(s.mesh);
     group.add(instanced(this.geo.box, today ? M.modern : M.concreteNew, blocks));
     group.add(instanced(this.geo.box, M.flatRoof, flat));
     group.add(this.park(walk, era));

@@ -24,7 +24,6 @@ const MAPS = {
   'debris_d': ['concrete_debris_Diffuse_1k.jpg', 82],
   'debris_n': ['concrete_debris_nor_gl_1k.jpg', 92],
   'debris_r': ['concrete_debris_Rough_1k.jpg', 85],
-  'plaster_n': ['grey_plaster_nor_gl_1k.jpg', 92],
   'concrete_n': ['concrete_wall_003_nor_gl_1k.jpg', 92],
 };
 (async () => {
