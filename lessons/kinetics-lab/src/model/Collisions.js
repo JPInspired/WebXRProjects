@@ -3,6 +3,9 @@ import { CanvasPanel, THEME } from '../../../../shared/ui/CanvasPanel.js';
 import { FACTORS } from '../data/kinetics.js';
 import { sound } from '../../../../shared/util/sound.js';
 
+// scratch objects reused every frame (no garbage for the headset to collect)
+const _cM = new THREE.Matrix4(), _cC = new THREE.Color(), _cBase = new THREE.Color(), _cFlash = new THREE.Color(0xffe066), _cJit = new THREE.Vector3(), _cPrev = new THREE.Vector3(), _cN = new THREE.Vector3(), _cB = new THREE.Vector3();
+
 // Collision theory (see what the textbook only describes): a magnified bubble of the reaction, following the
 // factor the class is investigating. Particles of acid (or of hydrogen peroxide, for the catalyst) move about
 // and hit the solid at the bottom. A hit only reacts if it has enough energy (the activation energy): those
@@ -165,25 +168,22 @@ export class Collisions {
     if (src.factor !== this.factor || src.opt !== this.shownOpt) this.build(src.factor, src.opt);
     const s = this.s;
     const now = performance.now() / 1000;
-    const m = new THREE.Matrix4();
-    const c = new THREE.Color();
-    const base = new THREE.Color(s.colour);
-    const flashCol = new THREE.Color(0xffe066);
+    const m = _cM, c = _cC, base = _cBase.set(s.colour), flashCol = _cFlash;
     dt = Math.min(dt, 0.05);
     for (let i = 0; i < MAXP; i++) {
       const q = this.p[i];
       if (i >= s.n) { m.makeScale(0, 0, 0); this.ball.setMatrixAt(i, m); continue; }
       // a slightly random path, at the speed of this temperature
-      q.v.add(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(s.speed * 2 * dt)).setLength(s.speed * (0.6 + 0.8 * ((i * 0.618) % 1)));
-      const prev = q.pos.clone();
+      q.v.add(_cJit.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(s.speed * 2 * dt)).setLength(s.speed * (0.6 + 0.8 * ((i * 0.618) % 1)));
+      const prev = _cPrev.copy(q.pos);
       q.pos.addScaledVector(q.v, dt);
-      if (q.pos.length() > 0.9) { q.pos.setLength(0.9); q.v.reflect(q.pos.clone().normalize()); }
+      if (q.pos.length() > 0.9) { q.pos.setLength(0.9); q.v.reflect(_cN.copy(q.pos).normalize()); }
       q.cool = Math.max(0, (q.cool ?? 0) - dt);
       // a hit on the solid: bounce; react if it had enough energy (faster particles, lower activation energy)
       const b = this.inSolid(q.pos);
       if (b) {
         q.pos.copy(prev);
-        q.v.copy(prev).sub(new THREE.Vector3(b.x, b.y, b.z)).setLength(s.speed); // bounce away
+        q.v.copy(prev).sub(_cB.set(b.x, b.y, b.z)).setLength(s.speed); // bounce away
       }
       if (b && !q.cool) {
         q.cool = 0.5; // (one hit, not a buzz of hits while it is touching)

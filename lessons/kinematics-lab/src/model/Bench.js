@@ -3,6 +3,7 @@ import { benchTop, steel, brass, standBase, bossHead, slottedMassGeometry } from
 import { makeLabel } from '../../../../shared/ui/labels.js';
 import { G, DROP_OBJECTS, SPRINGS } from '../data/kinematics.js';
 import { mirrorLine } from '../../../../shared/net/LabMirror.js'; // (the class copy draws these lines from their points)
+import { setLineEnds } from '../../../../shared/util/lines.js';
 
 // The bench, with one station on it at a time (chosen on the panel):
 //  - Drop tower: a 1:20 model of the original's measuring pole and glass balcony (5, 10 or 15 m). Press
@@ -362,7 +363,7 @@ export class Bench {
       const p = pivot.clone().add(new THREE.Vector3(Math.sin(s.th) * s.L, -Math.cos(s.th) * s.L, 0));
       this.bob.position.copy(p);
       this.bob.scale.setScalar(bobR / 0.02);
-      this.string.geometry.setFromPoints([pivot, p]);
+      setLineEnds(this.string.geometry, pivot, p);
     } else if (st === 'spring') {
       const s = this.s.spring;
       const len = SPRING_L0 + this.stretch() + s.x;

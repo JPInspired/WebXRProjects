@@ -11,6 +11,9 @@ import { LessonAudio } from './audio.js';
 import { ERA, MARKERS, QUIZ, UI, START } from './data/text.js';
 import { drawControls, drawInfo, drawCard } from './ui/panels.js';
 
+// scratch objects reused every frame (no garbage for the headset to collect)
+const _hFrom = new THREE.Vector3(), _hDir = new THREE.Vector3(), _hRot = new THREE.Matrix4(), _hRing = new THREE.Vector3(), _hPos = new THREE.Vector3(), _hCamDir = new THREE.Vector3(), _hQ = new THREE.Quaternion(), _hWant = new THREE.Vector3();
+
 // Hiroshima, 6 August 1945: a virtual-reality visit for The Flowers of Hiroshima (Edita Morris, 1959), asked for
 // by a Greek school's Year 2 Gymnasium literature teachers. One place, the streets round the Industrial Promotion
 // Hall and the Aioi Bridge, in five moments: the morning of 6 August 1945, 8:15 (the explosion, the blast wave
@@ -563,15 +566,17 @@ class App extends LessonApp {
         c.userData.menuDown = !!menu;
       }
       if (this.interaction.active.has(c) || this.interaction.castFromController(c)) return;
-      const from = new THREE.Vector3().setFromMatrixPosition(c.matrixWorld);
-      const dir = new THREE.Vector3(0, 0, -1).applyMatrix4(new THREE.Matrix4().extractRotation(c.matrixWorld));
+      const from = _hFrom.setFromMatrixPosition(c.matrixWorld);
+      const dir = _hDir.set(0, 0, -1).applyMatrix4(_hRot.extractRotation(c.matrixWorld));
       const hit = w.cast(from, dir, 80);
       if (!hit) return;
       c.userData.line.scale.z = hit.distanceTo(from);
       if (!w.standable(hit)) return;
-      ring.position.copy(hit).add(new THREE.Vector3(0, 0.03, 0));
+      ring.position.copy(hit);
+      ring.position.y += 0.03;
       ring.visible = true;
-      c.userData.teleport = hit.clone();
+      (c.userData.tpPoint ??= new THREE.Vector3()).copy(hit);
+      c.userData.teleport = c.userData.tpPoint;
     });
   }
 
@@ -687,17 +692,18 @@ class App extends LessonApp {
     for (const p of this.panels) p.mesh.visible = this.state.panels && (p !== this.explainPanel || !!this.state.explain);
     if (!this.state.panels) return;
     const cam = this.presenting ? this.renderer.xr.getCamera() : this.camera;
-    const pos = cam.getWorldPosition(new THREE.Vector3());
-    const dir = cam.getWorldDirection(new THREE.Vector3());
+    const pos = cam.getWorldPosition(_hPos);
+    const dir = cam.getWorldDirection(_hCamDir);
     if (!this.presenting) {
-      lab.position.copy(pos).addScaledVector(dir, 1.2).add(new THREE.Vector3(0, -0.06, 0));
-      lab.quaternion.copy(cam.getWorldQuaternion(new THREE.Quaternion()));
+      lab.position.copy(pos).addScaledVector(dir, 1.2);
+      lab.position.y -= 0.06;
+      lab.quaternion.copy(cam.getWorldQuaternion(_hQ));
       return;
     }
     dir.y = 0;
     if (dir.lengthSq() < 1e-6) dir.set(0, 0, -1);
     dir.normalize();
-    const want = pos.clone().addScaledVector(dir, this.state.seated ? 0.7 : 0.85);
+    const want = _hWant.copy(pos).addScaledVector(dir, this.state.seated ? 0.7 : 0.85);
     want.y = pos.y - (this.state.seated ? 0.22 : 0.15);
     const wantYaw = Math.atan2(-dir.x, -dir.z);
     const away = lab.position.distanceTo(want);

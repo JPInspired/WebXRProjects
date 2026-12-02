@@ -4,6 +4,7 @@ import { bySymbol, VDW_RADII } from '../data/elements.js';
 import { BUILD_ATOMS, bondLength, bondEnergy, idealAngle, formulaOf, formulaKey, KNOWN } from '../data/bonding.js';
 import { sound } from '../../../../shared/util/sound.js';
 import * as X from '../chemist/explain.js';
+import { setDashedEnds } from '../../../../shared/util/lines.js';
 
 // Hands-on, editable ball-and-stick molecules.
 //  • pull an atom away from its molecule → the bond stretches and breaks
@@ -527,8 +528,7 @@ export class MoleculeBuilder {
       const color = ok ? 0x7ee2a8 : 0xff6b6b;
       this.preview.material.color.setHex(color);
       this.target.material.color.setHex(color);
-      this.preview.geometry.setFromPoints([held.pos, cand.pos]);
-      this.preview.computeLineDistances();
+      setDashedEnds(this.preview.geometry, held.pos, cand.pos);
       this.target.position.copy(cand.pos);
       this.target.scale.setScalar(this.ballRadius(cand.sym) * 1.6);
     }

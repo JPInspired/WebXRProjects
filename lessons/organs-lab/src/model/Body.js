@@ -3,6 +3,7 @@ import { makeLabel } from '../../../../shared/ui/labels.js';
 import { ORGANS, CARDS, SYSTEMS, organsFor, cardsFor } from '../data/organs.js';
 import { tissueMaterial, kindOf } from './tissue.js';
 import { mirrorLine } from '../../../../shared/net/LabMirror.js'; // (the class copy draws these lines from their points)
+import { setLineEnds } from '../../../../shared/util/lines.js';
 
 // Each student's own life-size skeleton, standing on the floor beside their desk, and the organs on the desk
 // (shown at 60% size so they fit; they grow to life size when picked up). Put each organ in its place:
@@ -292,7 +293,7 @@ export class Body {
       const p = ps.length > 1 ? ps.reduce((a, q) => (q.home.x > a.home.x ? q : a)) : ps[0];
       k.anchor = this.surfacePoint(p, k.slot);
       const start = new THREE.Vector3(k.slot.x - Math.sign(k.slot.x) * 0.07, k.slot.y, k.slot.z);
-      k.line.geometry.setFromPoints([start, k.anchor]);
+      setLineEnds(k.line.geometry, start, k.anchor);
       k.node.position.copy(k.slot);
       k.dot.position.set(-Math.sign(k.slot.x) * 0.07, 0, 0);
       k.tip.position.copy(k.anchor);

@@ -3,6 +3,7 @@ import { benchTop, standBase, bossHead } from '../../../../shared/lab/kit.js';
 import { makeLabel } from '../../../../shared/ui/labels.js';
 import { BOBS, dragK } from '../data/pendulum.js';
 import { mirrorLine } from '../../../../shared/net/LabMirror.js'; // (the class copy draws these lines from their points)
+import { setLineEnds } from '../../../../shared/util/lines.js';
 
 // The bench rig, as in the original lesson: a big protractor board (0–90° each side) with the pendulum hanging
 // in front of it and up / down buttons for the length. Grab the bob, pull it out to an angle and let go (or
@@ -422,7 +423,7 @@ export class Rig {
     // bench pendulum
     const L = this.bench.L;
     const bp = PIVOT.clone().add(new THREE.Vector3(Math.sin(this.bench.th) * L, -Math.cos(this.bench.th) * L, 0));
-    this.string.geometry.setFromPoints([PIVOT, bp]);
+    setLineEnds(this.string.geometry, PIVOT, bp);
     this.bobMesh.position.copy(bp);
     this.bobMesh.rotation.z = this.bench.th;
     this.lenTag.position.set(PIVOT.x - 0.47, PIVOT.y - 0.11, PIVOT.z);
@@ -444,7 +445,7 @@ export class Rig {
       const G = this.giant;
       const piv = new THREE.Vector3(0, GIANT_PIVOT_H, 0);
       const gp = piv.clone().add(new THREE.Vector3(Math.sin(G.th) * G.L, -Math.cos(G.th) * G.L, 0));
-      this.giantString.geometry.setFromPoints([piv, gp]);
+      setLineEnds(this.giantString.geometry, piv, gp);
       this.giantBob.position.copy(gp);
       this.giantGate.position.set(0, GIANT_PIVOT_H - G.L, 0);
       this.giantTag.position.set(0.5, GIANT_PIVOT_H - 0.25, 0);

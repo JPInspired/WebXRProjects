@@ -4,6 +4,8 @@ import { makeLabel } from '../../../../shared/ui/labels.js';
 import { G, BALLS, idealRps } from '../data/circular.js';
 import { fx } from './sounds.js';
 import { mirrorLine } from '../../../../shared/net/LabMirror.js'; // (the class copy draws these lines from their points)
+import { setLineEnds } from '../../../../shared/util/lines.js';
+const _kA = new THREE.Vector3(), _kB = new THREE.Vector3(); // (scratch points for the strings, reused every frame)
 
 // The bench: the school circular-motion kit in a tall clamp stand, so the ball goes round above your head.
 //
@@ -641,14 +643,14 @@ export class Kit {
       this.ball.position.copy(c.p);
       // the cut ends dangle: the weight drops to its stop
       this.r = Math.max(this.rMin, this.r - dt * 1.5);
-      this.upper.geometry.setFromPoints([this.T, this.T.clone().add(new THREE.Vector3(0, -0.01, 0))]);
+      setLineEnds(this.upper.geometry, this.T, _kA.copy(this.T).setY(this.T.y - 0.01));
     } else {
       this.ball.position.copy(this.ballPos());
-      this.upper.geometry.setFromPoints([this.T, this.ball.position]);
+      setLineEnds(this.upper.geometry, this.T, this.ball.position);
     }
     const clipY = tubeBottom.y - (this.L + 0.02 - this.r) - 0.004;
     const hangY = tubeBottom.y - (this.L + SLACK - this.r);
-    this.lower.geometry.setFromPoints([tubeBottom, new THREE.Vector3(this.T.x, hangY, this.T.z)]);
+    setLineEnds(this.lower.geometry, tubeBottom, _kB.set(this.T.x, hangY, this.T.z));
     this.clip.position.set(this.T.x, clipY, this.T.z);
     this.hanger.position.set(this.T.x, hangY, this.T.z);
     this.ball.userData.tag.visible = Math.abs(this.omega) < 2;

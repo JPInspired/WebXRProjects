@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 
+// scratch objects reused every frame (no garbage for the headset to collect)
+const _wRay = new THREE.Ray(), _wHit = new THREE.Vector3();
+
 // Moving around the city, in the headset and on a screen. The ground is flat (y = 0, the bridge included), so
 // walking only asks the moment's walk map (src/world/layout.js WalkMap) whether a spot is free: streets, paths,
 // the park and the bridge are; buildings, rubble heaps and the rivers are not. Walking slides along anything in
@@ -27,10 +30,11 @@ export class Walker {
 
   /** Where a ray meets the ground (or null), within `far` metres. */
   cast(from, dir, far = 120) {
-    const ray = new THREE.Ray(from, dir.clone().normalize());
-    const p = ray.intersectPlane(this.ground, new THREE.Vector3());
+    _wRay.origin.copy(from);
+    _wRay.direction.copy(dir).normalize();
+    const p = _wRay.intersectPlane(this.ground, _wHit);
     if (!p || p.distanceTo(from) > far) return null;
-    return p;
+    return p; // (reused: copy it if you keep it)
   }
 
   standable(p) {
