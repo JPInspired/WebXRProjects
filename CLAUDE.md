@@ -68,3 +68,11 @@ HANDOVER.md (moving the project, licences, security), CREDITS.md files beside an
 - Keep this file near 200 lines; update it when a rule changes, and keep personal details out (it is public).
 - Never link or redirect to another website. Every page change goes through `goSameSite()` (`shared/util/nav.js`), which refuses any
   address outside this site; do not add external links to pages (credits stay in the CREDITS.md files).
+
+## No fallbacks, no backwards compatibility (owner's rule, 3 Dec 2026)
+- When adding or changing a feature, replace the old way completely. Do not keep the old code path, an "older name" alias, a legacy
+  option, a "just in case" fallback or a compatibility shim. Delete what the change makes unused (functions, parameters, switches, styles,
+  imports, comments about the old way), so nothing broken or unused is left behind.
+- If something can genuinely fail (a network call, a device feature), say so to the user and handle the failure openly (a clear message),
+  rather than silently falling back to a second implementation.
+- Before finishing a change, search for what it left unused (`git grep` the old names) and remove it.
