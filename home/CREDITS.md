@@ -7,6 +7,7 @@ The 3D objects that turn at the top of the lessons page (`home/hero.js`):
 | Heart | Heart Lab's model (`lessons/heart-lab/models/`), from BodyParts3D, © The Database Center for Life Science | CC BY-SA 2.1 Japan |
 | **Skull** (`home/skull.glb`) | "Skull and Eyes - Visible Human Male" by **kbrowne**, on NIH 3D (entry 3DPX-020591, https://3d.nih.gov/entries/3DPX-020591), made from the Visible Human CT by the NLM 3D: Anatomy project (2018) | **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/) |
 | **Painting** (`lessons/art-gallery/paintings/starry.webp`) | "The Starry Night" by Vincent van Gogh (1889), Museum of Modern Art, New York; photograph from the Google Art Project on Wikimedia Commons | public domain (the painter died in 1890) |
+| **Saturn** (`lessons/solar-system/textures/saturn-1k.webp` and its ring) | the Solar System Scope texture library, based on NASA data | **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/), resized and converted to WebP; credit kept on the lessons page (its footer) and in `lessons/solar-system/CREDITS.md` |
 | Graphics card | the PC Builder's model, made in code for this project | the project's own |
 | Atom, basketball, beaker | made in code for this project | the project's own |
 

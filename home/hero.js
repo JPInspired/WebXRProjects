@@ -4,11 +4,13 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { framed, sizeFrame } from '../lessons/art-gallery/src/model/Props.js';
 import { gpuMesh } from '../lessons/pc-builder/src/model/parts3d.js';
+import { Station, LIGHT } from '../lessons/solar-system/src/model/Bodies.js';
+import { BY_ID } from '../lessons/solar-system/src/data/bodies.js';
 
 // The opening of the lessons page: one 3D object turning slowly in the hero, changing to the next every few seconds.
 // The pool: the Heart Lab's real heart (beating), a real skull (the Visible Human), an atom (electrons orbiting), the Bounce
 // Lab's basketball, a beaker whose indicator changes colour (bubbles rising), the Art Gallery's Starry Night in its gilt frame
-// and the PC Builder's graphics card (its fans turning). The heart always comes first (the still
+// the PC Builder's graphics card (its fans turning) and the Solar System's Saturn (turning, with its rings). The heart always comes first (the still
 // picture shown while this loads is the heart); the others are shuffled on every visit. Small dots under the object jump
 // to one. Visitors who prefer reduced motion get still objects that do not change by themselves (the dots still work).
 // Only the object on show is built when it is about to be needed, and nothing is drawn while the hero is off screen.
@@ -126,6 +128,17 @@ function buildGpu() {
       if (!reduced) blades.forEach((b, i) => { b.rotation.z = -t * (9 + i * 0.4); });
     },
   };
+}
+
+/** The Solar System's Saturn: the lesson's own planet and rings, seen a little from above and lit from the front like the rest. */
+async function buildSaturn() {
+  LIGHT.value.copy(key.position).normalize(); // (the glow round the planet's edge faces the same light)
+  const saturn = new Station(BY_ID.saturn);
+  await saturn.init();
+  const group = new THREE.Group();
+  group.add(saturn.group);
+  saturn.group.scale.setScalar(0.27); // (the rings reach 2.3 times the planet’s radius: about the size of the other objects)
+  return { group, tick: (t, dt) => { if (!reduced) saturn.tick(t, dt); } };
 }
 
 function buildAtom() {
@@ -298,6 +311,7 @@ const POOL = [
   { thing: 'beaker', name: 'Acid Lab', note: 'acids, bases and indicators', build: () => buildBeaker(envMap) },
   { thing: 'painting', name: 'Art Gallery', note: 'The Starry Night, Vincent van Gogh (1889)', build: buildPainting },
   { thing: 'graphics card', name: 'PC Builder', note: 'a graphics card, its fans turning', build: buildGpu },
+  { thing: 'Saturn', name: 'Solar System', note: 'Saturn and its rings, one of thirteen worlds to explore', build: buildSaturn },
 ];
 // the heart first (its still picture is already on show), the rest in a new order each visit
 const order = [POOL[0], ...POOL.slice(1).sort(() => Math.random() - 0.5)];
