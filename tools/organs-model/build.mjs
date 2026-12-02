@@ -11,6 +11,7 @@ import { EXTMeshoptCompression, KHRMeshQuantization } from '@gltf-transform/exte
 import { meshopt, prune } from '@gltf-transform/functions';
 import { MeshoptSimplifier, MeshoptEncoder } from 'meshoptimizer';
 import { readSTL, components, bbox } from './stl.mjs';
+import { compact, merge, splitAt, normals } from './mesh.mjs';
 import { SKELETON, BRAIN } from './parts.mjs';
 
 const [, , dir, out] = process.argv;
@@ -62,20 +63,6 @@ const toBody = (p) => {
 };
 console.log('skeleton height', ((all.max[2] - all.min[2]) * S).toFixed(3), 'm');
 
-function compact(m) {
-  const remap = new Int32Array(m.pos.length / 3).fill(-1);
-  const pos = [];
-  const idx = new Uint32Array(m.idx.length);
-  m.idx.forEach((v, i) => {
-    if (remap[v] < 0) {
-      remap[v] = pos.length / 3;
-      pos.push(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2]);
-    }
-    idx[i] = remap[v];
-  });
-  return { pos: new Float32Array(pos), idx };
-}
-
 function dropSpecks(m, minPiece) {
   if (!minPiece) return m;
   const c = components(m);
@@ -89,17 +76,6 @@ function simplify(m, tris) {
   if (target >= m.idx.length) return m;
   const r = MeshoptSimplifier.simplify(m.idx, m.pos, 3, target, 0.05, ['LockBorder']);
   return compact({ pos: m.pos, idx: r[0] ?? r });
-}
-
-function merge(list) {
-  const pos = [];
-  const idx = [];
-  for (const m of list) {
-    const base = pos.length / 3;
-    for (const v of m.pos) pos.push(v);
-    for (const i of m.idx) idx.push(i + base);
-  }
-  return { pos: new Float32Array(pos), idx: new Uint32Array(idx) };
 }
 
 /** Keep only triangles with every corner inside the box. */
@@ -125,49 +101,6 @@ for (const [id, def] of Object.entries(ORGANS)) {
   parts[id] = merge(meshes.map((x) => simplify(x.m, (def.tris * x.m.idx.length) / 3 / total)));
 }
 
-/** Cut a mesh with the horizontal plane y = Y: triangles crossing it are split, so both edges are clean. */
-function splitAt(m, Y) {
-  const pos = Array.from(m.pos);
-  const up = [];
-  const down = [];
-  const edge = new Map();
-  const cross = (a, b) => {
-    const k = a < b ? `${a},${b}` : `${b},${a}`;
-    if (edge.has(k)) return edge.get(k);
-    const ya = pos[a * 3 + 1];
-    const yb = pos[b * 3 + 1];
-    const t = (Y - ya) / (yb - ya);
-    const i = pos.length / 3;
-    for (let c = 0; c < 3; c++) pos.push(pos[a * 3 + c] + t * (pos[b * 3 + c] - pos[a * 3 + c]));
-    edge.set(k, i);
-    return i;
-  };
-  for (let t = 0; t < m.idx.length; t += 3) {
-    const tri = [m.idx[t], m.idx[t + 1], m.idx[t + 2]];
-    const side = tri.map((v) => pos[v * 3 + 1] > Y);
-    if (side.every((x) => x)) { up.push(...tri); continue; }
-    if (side.every((x) => !x)) { down.push(...tri); continue; }
-    // walk round the triangle, building the polygon on each side (keeps the winding)
-    const polys = { true: [], false: [] };
-    for (let e = 0; e < 3; e++) {
-      const a = tri[e];
-      const b = tri[(e + 1) % 3];
-      polys[side[e]].push(a);
-      if (side[e] !== side[(e + 1) % 3]) {
-        const x = cross(a, b);
-        polys.true.push(x);
-        polys.false.push(x);
-      }
-    }
-    for (const [k, out] of [[true, up], [false, down]]) {
-      const p = polys[k];
-      for (let i = 1; i + 1 < p.length; i++) out.push(p[0], p[i], p[i + 1]);
-    }
-  }
-  const P = new Float32Array(pos);
-  return { above: compact({ pos: P, idx: new Uint32Array(up) }), below: compact({ pos: P, idx: new Uint32Array(down) }) };
-}
-
 // ── skeleton ──
 const brainBox = bbox(parts.brain.pos);
 const CUT_Y = brainBox.min[1] + 0.62 * (brainBox.max[1] - brainBox.min[1]); // skullcap: everything above this
@@ -183,23 +116,6 @@ for (const { name, m } of rawSkel) {
   } else groups.bones.push(body);
 }
 for (const [k, list] of Object.entries(groups)) parts[k] = merge(list);
-
-function normals(m) {
-  const n = new Float32Array(m.pos.length);
-  const p = m.pos;
-  for (let t = 0; t < m.idx.length; t += 3) {
-    const [a, b, c] = [m.idx[t], m.idx[t + 1], m.idx[t + 2]];
-    const ux = p[b * 3] - p[a * 3], uy = p[b * 3 + 1] - p[a * 3 + 1], uz = p[b * 3 + 2] - p[a * 3 + 2];
-    const vx = p[c * 3] - p[a * 3], vy = p[c * 3 + 1] - p[a * 3 + 1], vz = p[c * 3 + 2] - p[a * 3 + 2];
-    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-    for (const v of [a, b, c]) { n[v * 3] += nx; n[v * 3 + 1] += ny; n[v * 3 + 2] += nz; }
-  }
-  for (let i = 0; i < n.length; i += 3) {
-    const l = Math.hypot(n[i], n[i + 1], n[i + 2]) || 1;
-    n[i] /= l; n[i + 1] /= l; n[i + 2] /= l;
-  }
-  return n;
-}
 
 const doc = new Document();
 const buffer = doc.createBuffer();

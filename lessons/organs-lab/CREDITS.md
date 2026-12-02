@@ -19,6 +19,18 @@ applies only to that file, not to the rest of the project.
 
 Commercial use is allowed, with this credit kept.
 
+## The skull
+
+The skull in `body.glb` (the cranium, the face and the jaw, with its teeth, and the skull cap cut from its top) is not from
+BodyParts3D. It is **"Skull and Eyes - Visible Human Male" by kbrowne**, on NIH 3D
+(entry 3DPX-020591, https://3d.nih.gov/entries/3DPX-020591), made from the Visible Human CT by the NLM 3D: Anatomy project,
+licensed under [CC Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Changes made for this project (`tools/skull/convert-skull.mjs`, then `tools/organs-model/skull.mjs`): the eyes and the
+textures were left out, the parts were merged, and the skull was turned to face forward, sized so the brain fits inside,
+placed on the skeleton in place of the BodyParts3D skull, and cut near the top to make the skull cap.
+This credit must stay with `body.glb`.
+
 ## Everything else
 
 The desk, the function cards, the class board and the sounds (Web Audio API) are made in code for

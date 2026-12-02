@@ -781,10 +781,10 @@ lessons/heart-lab/
   src/model/                       RealHeart (the anatomical model), Heart (backup built in code), blood flow, ECG, arteries, labelling quiz, heart sounds
 tools/heart-model/                 rebuilds the Heart Lab model from the BodyParts3D files (not needed to run anything)
 lessons/organs-lab/
-  models/body.glb                  the skeleton (with a removable skull cap) and 17 organs (BodyParts3D, CC BY-SA)
+  models/body.glb                  the skeleton (with a removable skull cap) and 17 organs (BodyParts3D, CC BY-SA; the skull is the Visible Human, CC BY)
   src/data/organs.js               organs and where they go, function cards, body systems, sticky notes, quiz, answers
   src/model/                       Body (skeleton, desk, organs, function cards), Board (class board)
-tools/organs-model/                rebuilds body.glb from the BodyParts3D files (not needed to run anything)
+tools/organs-model/                rebuilds body.glb from the BodyParts3D files and the Visible Human skull (not needed to run anything)
 tools/lesson-images/               captures the lessons page pictures from the lessons (not needed to run anything)
 lessons/pc-builder/
   src/data/parts.js, rules.js      the parts catalogue and compatibility rules
