@@ -817,16 +817,25 @@ function eave() {
   return quad([-0.5, 0, 0.5], [0.5, 0, 0.5], [0.5, 0.25, 0], [-0.5, 0.25, 0], 0, 0, 1, 0.25);
 }
 
-/** A rubble heap: a lumpy low mound, 1 m across, 1 m high at most. */
-function rubbleHeap(across = 8, rings = 3) {
-  const g = new THREE.SphereGeometry(0.5, across, rings, 0, Math.PI * 2, 0, Math.PI / 2);
+/**
+ * A rubble heap, 1 m across and about 1 m high at most: a craggy mound of broken stuff. Each point is pushed in or out by a value worked out from
+ * where it is (so the seam of the sphere stays closed), with the ridges sharpened, and each facet is flat-shaded so the heap looks like lumps of
+ * brick and timber, not a smooth hill. `rings` of 1 gives the far city's cheap cone.
+ */
+function rubbleHeap(across = 10, rings = 4) {
+  let g = new THREE.SphereGeometry(0.5, across, rings, 0, Math.PI * 2, 0, Math.PI / 2);
   const p = g.attributes.position;
-  const r = rng(77);
+  const bump = (x, y, z) => {
+    const n = Math.sin(x * 23.1 + z * 11.7) * Math.sin(z * 19.3 - y * 13.1) + 0.6 * Math.sin(y * 29.7 + x * 7.3 + z * 17.9);
+    return 1 + n * 0.22;
+  };
   for (let i = 0; i < p.count; i++) {
-    const y = p.getY(i);
-    const k = 0.75 + r() * 0.5;
-    p.setXYZ(i, p.getX(i) * (1 + (r() - 0.5) * 0.3), y * 2 * k, p.getZ(i) * (1 + (r() - 0.5) * 0.3));
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const k = bump(x, y, z);
+    const lump = 0.8 + 0.4 * Math.abs(Math.sin(Math.atan2(z, x) * 3 + 1.3));
+    p.setXYZ(i, x * k, y * 2 * lump * (rings > 1 ? k : 1), z * k);
   }
+  if (rings > 1) { g = g.toNonIndexed(); }
   g.computeVertexNormals();
   return g;
 }
