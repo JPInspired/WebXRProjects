@@ -8,6 +8,7 @@ import { Blast } from './world/Blast.js';
 import { PARK } from './world/layout.js';
 import { Walker } from './Walker.js';
 import { LessonAudio } from './audio.js';
+import { Avatars } from './avatars.js';
 import { ERA, MARKERS, QUIZ, UI, START } from './data/text.js';
 import { drawControls, drawInfo, drawCard, drawMore, drawSettings } from './ui/panels.js';
 
@@ -63,6 +64,7 @@ class App extends LessonApp {
     this.city = new City(this);
     this.atmos = new Atmosphere(this);
     this.fires = new Fires(this.scene);
+    this.avatars = new Avatars(this.scene);
     this.walker = new Walker(this);
     this.blast = new Blast(this);
     this.buildMarkers();
@@ -167,6 +169,13 @@ class App extends LessonApp {
     }
     const d = this.walker.desk;
     return [d.x, d.y, d.z];
+  }
+
+  /** Sent to the class: where this person stands in the city (feet) and which way they face, so the others can draw them. */
+  worldPose() {
+    const [x, y, z] = this.viewerFeet();
+    const d = this.viewCamera().getWorldDirection(new THREE.Vector3());
+    return [x, y, z, Math.atan2(d.x, d.z)];
   }
 
   viewerHead() {
@@ -744,6 +753,7 @@ class App extends LessonApp {
     }
     this.atmos.update(head);
     this.fires.update(dt, this.scene.fog);
+    this.avatars.update(dt, this.presence?.peers, !this.blast.running); // (the others in a class session; nobody is drawn during the blast)
     this.updatePanels(dt);
     if (this.state.explain && this.cardAt && !this.blast.running) {
       const [fx, , fz] = this.viewerFeet();

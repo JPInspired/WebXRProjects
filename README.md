@@ -132,7 +132,7 @@ Every lesson can be opened **solo** or in a **shared session**:
 
 **In the Class list:** under the info panel (mirroring the session panel under the controls) an **In the Class** button opens a list of everyone in the session and who is the admin.
 
-Each person has **their own models**, and sees the teacher's bench (or the student the teacher is showing) behind their own. There are **no avatars**: the lessons are mixed reality, so you see the real people.
+Each person has **their own models**, and sees the teacher's bench (or the student the teacher is showing) behind their own. There are **no avatars** in the mixed-reality lessons (you see the real people). Hiroshima, a place of its own, draws its classmates as coloured figures (`lessons/hiroshima/src/avatars.js`); a lesson sends its position with `worldPose()`.
 
 **Same room (switched off, kept in the code):** with `sameRoom: true`, a lesson address with `&room=same` (Acid Lab, Lithium Reactions, Kinetics Lab, Voltaic Lab, Waves Lab, Bounce Lab, Radiation Lab, Circular Motion, Kinematics Lab, Pendulum Lab, Heart Lab, Enzyme Lab, Microscope Lab, Osmosis Lab, Identifying Organs and Reef Dive tick it for you). Everyone then sees the same things in the same real places, with **nothing to press**:
 

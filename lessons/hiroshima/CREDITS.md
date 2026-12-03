@@ -2,8 +2,8 @@
 
 The city, the Industrial Promotion Hall (the Atomic Bomb Dome), the Aioi Bridge, the Peace Memorial Park, the trams, trees,
 smoke and the cloud are made in code for this project, and so are the drawn textures (on canvases, in `src/world/textures.js`)
-and every sound (`src/audio.js`). The only pictures from elsewhere are the CC0 photographs below. There are no models or
-sound files from anywhere else.
+and every sound (`src/audio.js`). The only pictures from elsewhere are the CC0 photographs below, and the only model from elsewhere is the figure for
+classmates below. There are no sound files from anywhere else.
 
 The layout is simplified from the real city: the rivers, the T-shaped bridge, the hall, Shima Hospital (the
 hypocentre) and the park's axis are where they are, at about their real distances; the houses and streets are
@@ -50,3 +50,7 @@ Made small by `tools/hiroshima/make-water.cjs` into `textures/`:
 | `water_n` | `waternormals.jpg` from the [three.js](https://github.com/mrdoob/three.js) examples (**MIT** licence, 1024) | the small moving ripples on the rivers |
 
 The mountains round the city have no picture files: their shapes, colours and rock are made in code (`hills()` in `src/world/City.js`).
+
+## Classmate figures (3 Dec 2026)
+
+The coloured figures that show the others in a class session are [Kenney](https://kenney.nl)'s **Blocky Characters** 2.0 (`character-a`), **CC0** (public domain, no attribution needed): 72 triangles, jointed, with idle and walk movements. `tools/hiroshima/make-figure.cjs` takes the picture file out, leaving `models/figure.glb` (109 KB), and the lesson colours it (one colour per person; the teacher is white with a gold ring). The dark band across the face is added in code.

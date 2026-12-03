@@ -60,7 +60,7 @@ const nums = (a, n) => (Array.isArray(a) && a.length === n && a.every((v) => Num
 /** Another headset's position message, checked (anything else in it is dropped). */
 function cleanPose(d) {
   if (!d || typeof d !== 'object') return null;
-  return { h: nums(d.h, 3), lab: nums(d.lab, 4), room: typeof d.room === 'string' ? d.room.slice(0, 16) : null };
+  return { h: nums(d.h, 3), lab: nums(d.lab, 4), w: nums(d.w, 4), room: typeof d.room === 'string' ? d.room.slice(0, 16) : null };
 }
 
 export class Presence {
@@ -431,7 +431,7 @@ export class Presence {
       m.decompose(p, r, new THREE.Vector3());
       lab = [...p.toArray(), new THREE.Euler().setFromQuaternion(r, 'YXZ').y].map(q3);
     }
-    return { h: pos.toArray().map(q3), lab, room: this.sameRoom ? this.roomStatus ?? 'waiting' : null };
+    return { h: pos.toArray().map(q3), lab, w: this.app.worldPose?.()?.map(q3) ?? null, room: this.sameRoom ? this.roomStatus ?? 'waiting' : null };
   }
 
   /** Stop listening to these headsets (removed by the teacher) and take their desks away. */
