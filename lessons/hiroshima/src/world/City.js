@@ -2151,26 +2151,73 @@ function water() {
 
 // ───────────── the hills ─────────────
 
+/** Smooth value noise in three dimensions, and four octaves of it. */
+const hash3 = (x, y, z) => { const h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return h - Math.floor(h); };
+function vnoise(x, y, z) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+  const u = (t) => t * t * (3 - 2 * t);
+  const fx = u(x - xi), fy = u(y - yi), fz = u(z - zi);
+  const l = (a, b, t) => a + (b - a) * t;
+  const at = (i, j, k) => hash3(xi + i, yi + j, zi + k);
+  return l(l(l(at(0, 0, 0), at(1, 0, 0), fx), l(at(0, 1, 0), at(1, 1, 0), fx), fy), l(l(at(0, 0, 1), at(1, 0, 1), fx), l(at(0, 1, 1), at(1, 1, 1), fx), fy), fz);
+}
+const fbm3 = (x, y, z) => { let v = 0, a = 0.5; for (let o = 0; o < 4; o++) { v += a * vnoise(x, y, z); x *= 2.03; y *= 2.03; z *= 2.03; a *= 0.5; } return v; };
+
+/** A rounded, forested hill: a fan of rings out to `radius`, heights and colours from noise. */
+function mound(cx, cz, radius, height, seed) {
+  const SEG = 48, ROWS = 8, pos = [], col = [], idx = [], c = new THREE.Color();
+  for (let j = 0; j <= ROWS; j++) {
+    const t = j / ROWS;
+    for (let i = 0; i < SEG; i++) {
+      const a = (i / SEG) * Math.PI * 2;
+      const wob = 1 + 0.25 * vnoise(Math.cos(a) * 2 + seed, Math.sin(a) * 2, 1);
+      const x = cx + Math.cos(a) * radius * t * wob, z = cz + Math.sin(a) * radius * t * wob;
+      const h = height * Math.exp(-3.2 * t * t) * (0.8 + 0.4 * fbm3(x * 0.004, z * 0.004, seed)) - (j === ROWS ? 6 : 0);
+      pos.push(x, h, z);
+      c.setHSL(0.27 + 0.03 * fbm3(x * 0.01, z * 0.01, seed), 0.34, 0.16 + 0.08 * fbm3(x * 0.02, z * 0.02, seed + 4), THREE.SRGBColorSpace);
+      col.push(c.r, c.g, c.b);
+    }
+  }
+  for (let j = 0; j < ROWS; j++) for (let i = 0; i < SEG; i++) {
+    const a = j * SEG + i, b = j * SEG + (i + 1) % SEG, d = (j + 1) * SEG + i, e = (j + 1) * SEG + (i + 1) % SEG;
+    idx.push(a, d, b, b, d, e);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 function hills() {
-  // a ring of hills 4–8 km out round the delta: highest to the north, low and broken to the south, where the bay is
-  const r = rng(21);
-  const SEG = 160, ROWS = 7, R0 = 4200, R1 = 8200;
+  // a ring of hills 4–8 km out round the delta: highest to the north, low and broken to the south, where the bay is. Their shapes come from
+  // noise, their colours from height and noise (farmland low down, dark forest on the slopes, bare rock on the tops), and they are seen through
+  // a thin haze of their own (the scene's fog would hide them completely at that distance).
+  const SEG = 480, ROWS = 14, R0 = 4200, R1 = 8200;
   const peaks = [];
   for (let i = 0; i <= SEG; i++) {
     const a = (i / SEG) * Math.PI * 2;
     const north = Math.max(0, -Math.sin(a));
     const south = Math.max(0, Math.sin(a));
-    peaks.push((180 + 420 * north + 140 * Math.sin(a * 6 + 1.3) ** 2 + 110 * r()) * (1 - 0.8 * south ** 3));
+    peaks.push((230 + 520 * north * (0.7 + 0.5 * fbm3(Math.cos(a) * 3, Math.sin(a) * 3, 9)) + 150 * Math.sin(a * 6 + 1.3) ** 2) * (1 - 0.8 * south ** 3));
   }
   peaks[SEG] = peaks[0];
-  const pos = [], idx = [];
+  const pos = [], col = [], idx = [], c = new THREE.Color();
   for (let j = 0; j <= ROWS; j++) {
     const t = j / ROWS;
     for (let i = 0; i <= SEG; i++) {
-      const a = (i / SEG) * Math.PI * 2;
+      const a = (i / SEG) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
       const rad = R0 + (R1 - R0) * t + 300 * Math.sin(a * 5 + j);
-      const h = peaks[i] * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.25)), 0.7) * (0.8 + 0.4 * r());
-      pos.push(60 + Math.cos(a) * rad, j === 0 ? -6 : Math.max(-6, h), 150 + Math.sin(a) * rad);
+      const n = fbm3(ca * 2.6 + t * 1.7, sa * 2.6, t * 3.1);
+      const h = peaks[i] * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.25)), 0.7) * Math.min(1.5, 0.35 + 2.5 * n * n);
+      const y = j === 0 ? -6 : Math.max(-6, h);
+      pos.push(60 + ca * rad, y, 150 + sa * rad);
+      const f = Math.min(1, y / 700), speck = fbm3(ca * 16 + t * 21, sa * 16 + t * 17, t * 25);
+      if (f < 0.12) c.setHSL(0.2 + 0.03 * speck, 0.3, 0.3 + 0.08 * speck, THREE.SRGBColorSpace); // farmland and villages
+      else if (f < 0.65) c.setHSL(0.27 + 0.04 * speck, 0.38, 0.16 + 0.08 * speck, THREE.SRGBColorSpace); // forest
+      else c.setHSL(0.14, 0.12, 0.32 + 0.1 * speck, THREE.SRGBColorSpace); // bare rock
+      col.push(c.r, c.g, c.b);
     }
   }
   for (let j = 0; j < ROWS; j++) for (let i = 0; i < SEG; i++) {
@@ -2179,11 +2226,21 @@ function hills() {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   geo.setIndex(idx);
   geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x5e7350, side: THREE.DoubleSide }));
-  m.userData.hills = true;
-  return m;
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  m.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', `#ifdef USE_FOG
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, 1.0 - exp(-fogDensity * 0.12 * vFogDepth));
+      #endif`);
+  };
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(geo, m));
+  // two hills near the city: Hijiyama to the south-east and Mount Futaba to the east-north-east (positions and heights approximate)
+  for (const [x, z, r, h, seed] of [[2300, 1500, 900, 70, 5], [1900, -900, 800, 140, 8]]) g.add(new THREE.Mesh(mound(x, z, r, h, seed), m));
+  g.userData.hills = true;
+  return g;
 }
 
 export { M as cityMaterials };
