@@ -8,6 +8,7 @@ import { houseTextures, townHouseTextures, facadeTexture, barkTexture, leafTextu
 import { hallIntact, hallRuin, hallFootprint } from './Hall.js';
 import { detailGeometry, detailMaterials } from './houseDetail.js';
 import { NOM } from './openings.js';
+import { tramCar } from './tram.js';
 
 const DETAIL_CELL = 64; // the solid parts of the houses (frames, sills, lattices) are grouped in squares this wide...
 const DETAIL_RADIUS = 130; // ...and only the squares this near the viewer are drawn (the painted front does the rest at a distance)
@@ -86,7 +87,8 @@ function mats() {
     signalRed: new THREE.MeshBasicMaterial({ color: 0xc8322a }),
     signalGreen: new THREE.MeshBasicMaterial({ color: 0x2fae6a }),
     wire: new THREE.LineBasicMaterial({ color: 0x222222, transparent: true, opacity: 0.6 }),
-    track: new THREE.MeshLambertMaterial({ color: 0x3d3a36 }),
+    setts: new THREE.MeshLambertMaterial({ map: settsTexture() }), // the granite setts the tram tracks are laid in
+    railSteel: new THREE.MeshLambertMaterial({ color: 0x6a6a6e }), // the tram rails
     white: new THREE.MeshLambertMaterial({ color: 0xe6e2d8 }),
     concreteLight: new THREE.MeshLambertMaterial({ color: 0xd2cdc2 }),
     darkStone: new THREE.MeshLambertMaterial({ color: 0x5f5d58 }),
@@ -198,6 +200,29 @@ function ridge() {
 /** The underside of a roof where it overhangs the walls (the roof's own faces are one-sided, so without this you see straight through under the eaves): a 1 m square facing down, at the base. */
 function soffit() {
   return quad([-0.5, 0, -0.5], [0.5, 0, -0.5], [0.5, 0, 0.5], [-0.5, 0, 0.5], 0, 0, 1, 1);
+}
+
+/** Granite setts: small square-cut stones laid in staggered rows, a 1.2 m square to the repeat, each stone its own shade, in dark joints. */
+function settsTexture() {
+  const S = 512, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  const r = rng(61);
+  g.fillStyle = '#2a2826';
+  g.fillRect(0, 0, S, S);
+  const stone = S / 12; // 10 cm stones
+  for (let row = 0; row < 12; row++) {
+    for (let i = -1; i < 12; i++) {
+      const x = i * stone + (row % 2) * (stone / 2), v = 82 + r() * 46;
+      g.fillStyle = `rgb(${v},${v - 2},${v - 6})`;
+      g.fillRect(x + 1.5, row * stone + 1.5, stone - 3, stone - 3);
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
 }
 
 /** A tuft of grass: two crossed 0.5 m cards (4 triangles), 0.4 m tall, base at 0. */
@@ -1477,9 +1502,17 @@ export class City {
     const deck = [new THREE.BoxGeometry(BRIDGE.x1 - BRIDGE.x0, 1.4, w).translate((BRIDGE.x0 + BRIDGE.x1) / 2, -0.72, z), new THREE.BoxGeometry(s.w, 1.4, s.z1 - s.z0 - w / 2).translate(s.x, -0.72, (s.z0 + w / 2 + s.z1) / 2)];
     g.add(new THREE.Mesh(mergeGeometries(deck, false), M.deck));
     // the tram tracks down the middle
-    const tracks = [];
-    for (const dz of [-2.4, 2.4]) tracks.push(new THREE.BoxGeometry(BRIDGE.x1 - BRIDGE.x0 + 520, 0.02, 1.6).translate((BRIDGE.x0 + BRIDGE.x1 + 520) / 2, 0.01, z + dz));
-    g.add(new THREE.Mesh(mergeGeometries(tracks, false), M.track));
+    // (a band of granite setts for each track, with the two steel rails standing a little proud of it)
+    const tracks = [], rails = [];
+    const bandLen = BRIDGE.x1 - BRIDGE.x0 + 520, bandX = (BRIDGE.x0 + BRIDGE.x1 + 520) / 2;
+    for (const dz of [-2.4, 2.4]) {
+      const band = new THREE.PlaneGeometry(bandLen, 1.9).rotateX(-Math.PI / 2).translate(bandX, 0.02, z + dz);
+      const uv = band.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (bandLen / 1.2), uv.getY(i) * (1.9 / 1.2));
+      tracks.push(band);
+      for (const rz of [-0.7175, 0.7175]) rails.push(new THREE.BoxGeometry(bandLen, 0.12, 0.07).translate(bandX, 0.08, z + dz + rz));
+    }
+    g.add(new THREE.Mesh(mergeGeometries(tracks, false), M.setts), new THREE.Mesh(mergeGeometries(rails, false), M.railSteel));
     // the balustrades (the blast tore long stretches of them away): a low plinth, a row of balusters, a top rail, and a taller post every four panels
     const solid = [], panels = [], pave = [], kerbs = [], posts = [], globes = [];
     const r = rng(era.length);
@@ -1539,21 +1572,8 @@ export class City {
 
   /** Trams along Aioi-dori and over the bridge: running in the morning, a burnt-out one after, running again later. */
   trams(e, era) {
-    const body = era === 'today' ? 0xd9dde3 : era === 'rebuilt' ? 0x3f7a57 : era === 'after' ? 0x231d1a : 0x4c6b4f;
-    const top = era === 'today' ? 0x2f6fb0 : era === 'after' ? 0x2b2522 : 0xd9cfb0;
-    const make = () => {
-      const t = new THREE.Group();
-      const L = era === 'today' ? 26 : 12;
-      t.add(new THREE.Mesh(new THREE.BoxGeometry(L, 1.6, 2.3).translate(0, 0.9, 0), new THREE.MeshLambertMaterial({ color: body })));
-      t.add(new THREE.Mesh(new THREE.BoxGeometry(L, 1.2, 2.3).translate(0, 2.3, 0), new THREE.MeshLambertMaterial({ color: top })));
-      const win = new THREE.MeshLambertMaterial({ color: era === 'after' ? 0x050505 : 0x2a3846 });
-      for (const dz of [-1.16, 1.16]) t.add(new THREE.Mesh(new THREE.BoxGeometry(L - 1.2, 0.8, 0.02).translate(0, 2.3, dz), win));
-      t.add(new THREE.Mesh(new THREE.BoxGeometry(L + 0.2, 0.2, 2.5).translate(0, 3.0, 0), new THREE.MeshLambertMaterial({ color: 0x555049 })));
-      if (era !== 'after') t.add(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 3.6).rotateX(0.5).translate(-L / 4, 4.0, 0).rotateY(Math.PI / 2), M.pole));
-      return t;
-    };
     if (era === 'after') {
-      const t = make();
+      const t = tramCar(era);
       t.position.set(-70, 0, BRIDGE.z + 2.4);
       t.rotation.z = 0.02;
       e.group.add(t);
@@ -1561,8 +1581,9 @@ export class City {
       return;
     }
     for (const [x, dir, lane] of [[-200, 1, 2.4], [140, -1, -2.4]]) {
-      const t = make();
+      const t = tramCar(era);
       t.position.set(x, 0, BRIDGE.z + lane);
+      if (dir < 0) t.rotation.y = Math.PI; // (the trolley pole trails behind)
       e.group.add(t);
       e.trams.push({ mesh: t, dir, lane, speed: 5 + Math.random() * 2, wait: 0 });
     }
