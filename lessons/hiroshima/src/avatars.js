@@ -67,6 +67,37 @@ export class Avatars {
     return f;
   }
 
+  /** The name above a head: white on a dark pill, always facing the viewer. */
+  label(f, name) {
+    f.name = name;
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 96;
+    const g = c.getContext('2d');
+    g.font = '600 52px system-ui, sans-serif';
+    const text = name.length > 18 ? name.slice(0, 17) + '…' : name;
+    const w = Math.min(496, g.measureText(text).width + 48);
+    g.fillStyle = 'rgba(16, 20, 32, 0.78)';
+    g.beginPath();
+    g.roundRect((512 - w) / 2, 8, w, 80, 40);
+    g.fill();
+    g.fillStyle = '#ffffff';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(text, 256, 50);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    if (!f.sprite) {
+      f.sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, fog: false, transparent: true }));
+      f.sprite.scale.set(1.3, 1.3 * 96 / 512, 1);
+      f.sprite.position.y = f.height + (f.host ? 0.62 : 0.3);
+      f.root.add(f.sprite);
+    } else {
+      f.sprite.material.map.dispose();
+      f.sprite.material.map = t;
+    }
+  }
+
   drop(id) {
     const f = this.figures.get(id);
     if (!f) return;
@@ -74,6 +105,8 @@ export class Avatars {
     f.body.dispose();
     f.head.dispose();
     f.ring?.material.dispose();
+    f.sprite?.material.map.dispose();
+    f.sprite?.material.dispose();
     this.figures.delete(id);
   }
 
@@ -101,6 +134,7 @@ export class Avatars {
         f.fresh = false;
       }
       f.root.visible = true;
+      if (f.name !== p.name) this.label(f, p.name);
       const k = 1 - Math.exp(-12 * dt);
       const before = f.root.position.clone();
       f.root.position.x += (x - f.root.position.x) * k;
