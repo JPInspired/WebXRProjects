@@ -4,16 +4,7 @@ import { rng } from './layout.js';
 // Pictures drawn once in code (no image files): house fronts, roof tiles, concrete facades, the hall's walls,
 // stone, and soft puffs for smoke and cloud.
 
-/** A photo texture from lessons/hiroshima/textures/ (CC0, Poly Haven: see CREDITS.md), repeating. */
 const loader = new THREE.TextureLoader();
-export function photo(name, rx = 1, ry = rx) {
-  const t = loader.load(new URL(`../../textures/${name}.jpg`, import.meta.url).toString());
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(rx, ry);
-  t.anisotropy = 16;
-  return t;
-}
 
 /**
  * A detail picture from textures/ (WebP, CC0 from Poly Haven: see CREDITS.md), repeating: relief maps (names ending _n) and roughness maps
@@ -191,7 +182,7 @@ export function houseTextures(burnt = false) {
     t0.needsUpdate = true;
     drawBump();
   };
-  img.src = new URL('../../textures/dark_wooden_planks.jpg', import.meta.url).toString();
+  img.src = new URL('../../textures/planks_d.webp', import.meta.url).toString();
   if (burnt) {
     // soot streaks rising from the openings
     for (let i = 0; i < 60; i++) {

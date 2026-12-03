@@ -4,7 +4,7 @@ import {
   WATER_Y, FORK_Z, OTA, MOTOYASU, HONKAWA, ISLAND, BRIDGE, HALL, HYPO, PARK, AIOI_ST, EAST_STREETS, ISLAND_STREETS,
   BOUNDS, inWater, onStreet, rng, WalkMap,
 } from './layout.js';
-import { houseTextures, facadeTexture, barkTexture, leafTexture, photo, detail } from './textures.js';
+import { houseTextures, facadeTexture, barkTexture, leafTexture, detail } from './textures.js';
 import { hallIntact, hallRuin, hallFootprint } from './Hall.js';
 
 // The city around the hall, built in code, once per moment:
@@ -24,7 +24,7 @@ const HYPO_SITE = { x0: 98, x1: 126, z0: 94, z1: 117 }; // Shima Hospital's plot
 let M = null;
 function mats() {
   if (M) return M;
-  const roof = photo('grey_roof_tiles', 5, 3); // (real tiles: CC0, Poly Haven)
+  const roof = detail('roof_d', 5, 3); // (real tiles: CC0, Poly Haven)
   const wall = detail('concrete_n', 2, 2); // the relief of real concrete, over every concrete wall
   const relief = (scale) => ({ normalScale: new THREE.Vector2(scale, scale) });
   const fronts = houseTextures(false);
@@ -32,6 +32,7 @@ function mats() {
     house: new THREE.MeshLambertMaterial({ map: fronts.map, bumpMap: fronts.bump, bumpScale: 1.4 }),
     plinth: new THREE.MeshLambertMaterial({ color: 0x77716a, normalMap: wall, ...relief(1) }), // the stone footing of a house
     ridge: new THREE.MeshLambertMaterial({ color: 0xffffff, normalMap: detail('roof_n', 4, 1), ...relief(0.8) }), // the tiles along a roof's ridge
+    kerb: new THREE.MeshLambertMaterial({ color: 0xa9a69e }), // the raised pavements
     stopSign: new THREE.MeshLambertMaterial({ color: 0x1f4e8c }), // the tram stop signs
     tuft: new THREE.MeshLambertMaterial({ map: tuftTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // grass against the walls
     pebble: new THREE.MeshLambertMaterial({ color: 0x8d877d, flatShading: true }), // loose stones
@@ -53,7 +54,7 @@ function mats() {
     bark: new THREE.MeshLambertMaterial({ map: barkTexture(false) }),
     barkBurnt: new THREE.MeshLambertMaterial({ map: barkTexture(true) }),
     leaves: new THREE.MeshLambertMaterial({ color: 0xffffff, map: leafTexture(), alphaTest: 0.45, side: THREE.DoubleSide }),
-    stone: new THREE.MeshLambertMaterial({ map: photo('japanese_stone_wall'), normalMap: detail('stone_n'), ...relief(0.9) }),
+    stone: new THREE.MeshLambertMaterial({ map: detail('stone_d'), normalMap: detail('stone_n'), ...relief(0.9) }),
     deck: new THREE.MeshLambertMaterial({ color: 0x8f8a80 }),
     rail: new THREE.MeshLambertMaterial({ color: 0xbdb7aa }),
     pole: new THREE.MeshLambertMaterial({ color: 0x4a443e }),
@@ -437,7 +438,21 @@ export class City {
     const e = (this.eras[era] ??= this.build(era));
     e.group.visible = true;
     this.current = e;
+    this.letGo(e);
     return e;
+  }
+
+  /**
+   * Lets go of the ground pictures of the moments that are not showing (the headset's memory is small: each moment has a 3072-pixel street
+   * picture and up to six 2048-pixel maps). A picture that is needed again is simply sent to the graphics card once more when its moment
+   * comes back. Maps the shown moment also uses are kept.
+   */
+  letGo(shown) {
+    const keep = new Set(Object.values(shown.ground.material.uniforms).map((u) => u.value));
+    for (const other of Object.values(this.eras)) {
+      if (other === shown) continue;
+      for (const u of Object.values(other.ground.material.uniforms)) if (u.value?.isTexture && !keep.has(u.value)) u.value.dispose();
+    }
   }
 
   build(era) {
@@ -508,6 +523,43 @@ export class City {
       wg.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3));
       group.add(new THREE.LineSegments(wg, M.wire));
     }
+    // the pavements stand a step above the road: Aioi-dori in every moment, the side streets too in 1958 and today
+    const KB = 0.14, FA = 3, FW = 2;
+    const slabs = [];
+    const slab = (x0, x1, z0, z1) => { if (x1 - x0 > 0.5 && z1 - z0 > 0.5) slabs.push(new THREE.BoxGeometry(x1 - x0, KB, z1 - z0).translate((x0 + x1) / 2, KB / 2, (z0 + z1) / 2)); };
+    // runs along an axis, minus the places where a street crosses: [from, to] pieces
+    const pieces = (from, to, gaps) => {
+      const out = [];
+      let at = from;
+      for (const [g0, g1] of [...gaps].sort((a, b) => a[0] - b[0])) { if (g0 > at) out.push([at, Math.min(g0, to)]); at = Math.max(at, g1); }
+      if (at < to) out.push([at, to]);
+      return out.filter(([a, b]) => b > a);
+    };
+    const nsGaps = EAST_STREETS.ns.map((sx) => [sx - W / 2, sx + W / 2]);
+    const ewGaps = EAST_STREETS.ew.map((sz) => [sz - W / 2, sz + W / 2]).concat([[A.z - A.w / 2, A.z + A.w / 2]]);
+    for (const [x0, x1] of pieces(-4, 420, nsGaps)) {
+      slab(x0, x1, A.z - A.w / 2, A.z - A.w / 2 + FA);
+      slab(x0, x1, A.z + A.w / 2 - FA, A.z + A.w / 2);
+    }
+    if (era === 'rebuilt' || era === 'today') {
+      for (const sx of EAST_STREETS.ns) {
+        if (sx < 0) continue;
+        for (const [z0, z1] of pieces(-120, 330, ewGaps)) {
+          if (!walk.ok(sx, (z0 + z1) / 2)) continue;
+          slab(sx - W / 2, sx - W / 2 + FW, z0, z1);
+          slab(sx + W / 2 - FW, sx + W / 2, z0, z1);
+        }
+      }
+      for (const sz of EAST_STREETS.ew) {
+        if (Math.abs(sz - A.z) < 1) continue;
+        for (const [x0, x1] of pieces(-4, 420, nsGaps)) {
+          if (!walk.ok((x0 + x1) / 2, sz)) continue;
+          slab(x0, x1, sz - W / 2, sz - W / 2 + FW);
+          slab(x0, x1, sz + W / 2 - FW, sz + W / 2);
+        }
+      }
+    }
+    if (slabs.length) group.add(new THREE.Mesh(mergeGeometries(slabs, false), M.kerb));
     // the tram stops (where the trams wait: see update): a platform and a blue sign on each pavement
     const platforms = [], masts = [], signs = [];
     for (const x of [40, 200, 360]) {
@@ -1064,6 +1116,10 @@ function streetDetail(g, X, Z, k, era, road) {
  * The ground for a moment: one big flat area with the streets, gardens and park drawn onto it (a picture of the
  * near city, 1 px ≈ 0.35 m), fading into a coarser picture of the far city and the fields. Rivers are cut out.
  */
+const GROUND_MAPS = {};
+/** One of the 2048-pixel ground maps, loaded once and shared by every moment that uses it (the morning and the flash share the earth, 1958 and today the asphalt). */
+const groundMap = (name) => (GROUND_MAPS[name] ??= detail(name));
+
 function ground(era) {
   const R = { x0: -320, x1: 420, z0: -220, z1: 520 };
   const S = 3072;
@@ -1156,12 +1212,12 @@ function ground(era) {
   const mat = new THREE.ShaderMaterial({
     uniforms: {
       near: { value: near },
-      dA: { value: detail(dA) },
-      nA: { value: detail(nA) },
-      rA: { value: detail(rA) },
-      dB: { value: detail(dB) },
-      nB: { value: detail(nB) },
-      rB: { value: detail(rB) },
+      dA: { value: groundMap(dA) },
+      nA: { value: groundMap(nA) },
+      rA: { value: groundMap(rA) },
+      dB: { value: groundMap(dB) },
+      nB: { value: groundMap(nB) },
+      rB: { value: groundMap(rB) },
       patches: { value: era === 'after' ? 1 : 0 },
       detailK: { value: { before: 0.6, blast: 0.6, after: 0.75, rebuilt: 0.5, today: 0.45 }[era] },
       region: { value: new THREE.Vector4(R.x0, R.z0, R.x1 - R.x0, R.z1 - R.z0) },
