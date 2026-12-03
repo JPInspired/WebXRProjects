@@ -1687,11 +1687,41 @@ export class City {
     group.add(instanced(this.geo.box, today ? M.modern : M.concreteNew, blocks));
     group.add(instanced(this.geo.box, M.flatRoof, flat));
     group.add(this.park(walk, era));
+    this.parkLawn(e, era);
     e.trees = this.trees(e, era);
     this.trams(e, era);
     this.cars(e, era);
     this.traffic(e, era);
     this.wires(e);
+  }
+
+  /**
+   * The park's lawns, seen close: long grass and clover with daisies across the open ground (not on the paths), and pigeons round the
+   * Cenotaph's plaza. All in squares near the viewer only (nearSets), so they cost nothing from afar.
+   */
+  parkLawn(e, era) {
+    const today = era === 'today', r = rng(today ? 66 : 67), { walk } = e;
+    const tufts = [], flowers = [], pigeons = [], heads = [];
+    const farFromPaths = (x, z) => PARK_PATHS.every(({ from: a, to: b, w }) => {
+      const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)));
+      return Math.hypot(x - (a[0] + dx * t), z - (a[1] + dz * t)) > w / 2 + 0.5;
+    });
+    const ok = (x, z) => walk.ok(x, z) && !inWater(x, z) && !onStreet(x, z) && farFromPaths(x, z) && Math.hypot(x - PARK.cenotaph[0], z - PARK.cenotaph[1]) > 9;
+    for (let i = 0; i < 6000 && tufts.length < 2600; i++) {
+      const x = ISLAND.x0 + 3 + r() * (ISLAND.x1 - ISLAND.x0 - 6), z = FORK_Z + 6 + r() * 300;
+      if (!ok(x, z)) continue;
+      tufts.push({ x, z, y: 0, sx: 1.3 + r() * 1.2, sy: 0.9 + r() * 1.1, sz: 1, ry: r() * Math.PI, c: new THREE.Color().setHSL(0.2 + r() * 0.06, 0.3, 0.4 + r() * 0.25) });
+      if (r() < 0.38) flowers.push({ x: x + (r() - 0.5) * 2, z: z + (r() - 0.5) * 2, y: 0, sx: 0.8 + r() * 0.8, sy: 0.7 + r() * 0.8, sz: 1, ry: r() * Math.PI });
+    }
+    for (let i = 0; i < 34; i++) { // pigeons, in loose groups on the plaza's paving
+      const gx = PARK.cenotaph[0] + (i % 4 - 1.5) * 9 + (r() - 0.5) * 6, gz = PARK.cenotaph[1] + (Math.floor(i / 12) - 1) * 10 + (r() - 0.5) * 6;
+      const x = gx + (r() - 0.5) * 3, z = gz + (r() - 0.5) * 3, ry = r() * 6, g = 0.45 + r() * 0.3;
+      if (!walk.ok(x, z) || inWater(x, z)) continue;
+      const col = new THREE.Color(g, g, g * 1.05);
+      pigeons.push({ x, z, y: 0.1, sx: 0.32, sy: 0.17, sz: 0.17, ry, c: col });
+      heads.push({ x: x + Math.cos(ry) * 0.18, z: z - Math.sin(ry) * 0.18, y: 0.22, sx: 0.1, sy: 0.1, sz: 0.1, ry, c: new THREE.Color(g * 0.7, g * 0.7, g * 0.8) });
+    }
+    this.nearSets(e, [[this.geo.tuft, M.tuft, tufts], [this.geo.tuft, M.flowers, flowers.map(({ c, ...f }) => f)], [this.geo.box, M.tinted, pigeons], [this.geo.box, M.tinted, heads]], 70);
   }
 
   /** The Peace Memorial Park on the island: museum, Cenotaph, the Children's Peace Monument, and (from 1964) the Flame and the Bell. */
@@ -1860,6 +1890,25 @@ export class City {
         for (let k = 0; k < 10; k++) {
           const d = new THREE.Vector3(fr() * 2 - 1, fr() * 1.2 - 0.2, fr() * 2 - 1).normalize();
           blossoms.push({ x: bx + d.x * w * 0.95, y: 0.85 + d.y * 0.8 * 0.9, z: z + d.z * w * 0.95, sx: 0.11, sy: 0.11, sz: 0.11, c: pink });
+        }
+      }
+    }
+    // azaleas and clipped shrubs in low clumps along the gravel paths (red, pink, white), on the other side from the benches
+    for (const { from: a, to: b, w } of PARK_PATHS) {
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const dx = (b[0] - a[0]) / len, dz = (b[1] - a[1]) / len;
+      for (let t = 6 + fr() * 6; t < len - 4; t += 9 + fr() * 9) {
+        const side = fr() < 0.5 ? -1 : 1, off = w / 2 + 1.1 + fr() * 1.4;
+        const bx = a[0] + dx * t - dz * side * off, bz = a[1] + dz * t + dx * side * off;
+        if (!walk.ok(bx, bz) || inWater(bx, bz) || onStreet(bx, bz)) continue;
+        const n = 2 + Math.floor(fr() * 3), hue = [0xd8485f, 0xe98aa0, 0xf4efe8, 0xb83a6e][Math.floor(fr() * 4)];
+        for (let k = 0; k < n; k++) {
+          const px = bx + (fr() - 0.5) * 2.4, pz = bz + (fr() - 0.5) * 2.4, s = 0.55 + fr() * 0.45;
+          bushes.push({ x: px, y: s * 0.6, z: pz, sx: s, sy: s * 0.6, sz: s, ry: fr() * 6, c: new THREE.Color().setHSL(0.3, 0.4, 0.1 + fr() * 0.06) });
+          for (let q = 0; q < 12; q++) {
+            const d = new THREE.Vector3(fr() * 2 - 1, fr() * 0.9, fr() * 2 - 1).normalize();
+            blossoms.push({ x: px + d.x * s * 0.95, y: s * 0.6 + d.y * s * 0.55, z: pz + d.z * s * 0.95, sx: 0.09, sy: 0.09, sz: 0.09, c: hue });
+          }
         }
       }
     }
@@ -2362,9 +2411,25 @@ function ground(era) {
         vec2 uv = (vW.xz - region.xy) / region.zw;
         // the far city: blocks of roofs, a little lighter or darker each
         vec2 cell = floor(vW.xz / 14.0);
-        vec3 city = farColor * (0.82 + 0.3 * hash(cell));
+        float hc = hash(cell), ht = hash(cell + 3.0);
+        vec3 city = farColor * 0.62 * (0.7 + 0.55 * hc) * (ht < 0.3 ? vec3(1.0, 0.9, 0.8) : ht < 0.6 ? vec3(0.9, 0.95, 1.04) : vec3(1.0));
+        // streets every 56 m between the blocks, and now and then a block of open green (a park, a school ground, a field)
+        vec2 sb = abs(fract(vW.xz / 56.0 + 0.5) - 0.5) * 56.0;
+        float road = (1.0 - smoothstep(1.0, 2.6, min(sb.x, sb.y))) * (1.0 - smoothstep(500.0, 1500.0, vD));
+        city = mix(city, farColor * 0.8, road * 0.45);
+        float parkCell = step(hash2(floor(vW.xz / 112.0) + 5.0), 0.07);
+        city = mix(city, fieldColor * (0.8 + 0.4 * hc), parkCell * (1.0 - road));
         float r = length(vW.xz - vec2(60.0, 150.0));
-        vec3 col = mix(city, fieldColor, smoothstep(2200.0, 3600.0, r));
+        // beyond the city: a patchwork of paddies and fields (green, some paler or ploughed) with little villages among them
+        vec2 fq = mat2(0.92, -0.39, 0.39, 0.92) * vW.xz / 70.0;
+        float fh = hash2(floor(fq));
+        vec3 fcol = fieldColor * (0.72 + 0.55 * fh);
+        fcol = mix(fcol, vec3(0.5, 0.45, 0.27) * (0.8 + 0.4 * fh), step(0.86, fh));
+        vec2 fe = abs(fract(fq) - 0.5) * 2.0;
+        fcol *= 0.82 + 0.18 * smoothstep(0.0, 0.08, 1.0 - max(fe.x, fe.y));
+        float village = smoothstep(0.6, 0.68, vnoise(vW.xz * 0.0024 + 9.0));
+        float toField = smoothstep(1800.0, 3200.0, r) * (1.0 - 0.9 * village);
+        vec3 col = mix(city, fcol, toField);
         float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
         float edge = inside * smoothstep(0.0, 0.04, min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)));
         col = mix(col, texture2D(near, uv).rgb, edge);
@@ -2570,7 +2635,21 @@ function hillMaterial() {
           float strata = 0.88 + 0.12 * sin(vHillPos.y * 0.45 + b1 * 8.0);
           vec3 rock = vec3(0.12, 0.105, 0.09) * (0.7 + 0.6 * b2) * strata;
           float bare = smoothstep(0.30, 0.52, steep + 0.14 * (b1 - 0.5) + 0.05 * (b3 - 0.5));
-          diffuseColor.rgb = mix(diffuseColor.rgb * canopy, rock, bare);
+          vec3 hillCol = mix(diffuseColor.rgb * canopy, rock, bare);
+          // the foot of the hills: paddies and fields in a patchwork like the plain's, with small villages (grey roofs) among them
+          float lowland = (1.0 - smoothstep(40.0, 170.0, vHillPos.y)) * (1.0 - smoothstep(0.1, 0.3, steep));
+          vec2 fq = mat2(0.92, -0.39, 0.39, 0.92) * vHillPos.xz / 70.0;
+          float fh = hh(floor(fq));
+          vec3 fcol = vec3(0.34, 0.45, 0.17) * (0.72 + 0.55 * fh);
+          fcol = mix(fcol, vec3(0.5, 0.45, 0.27) * (0.8 + 0.4 * fh), step(0.86, fh));
+          vec2 fe = abs(fract(fq) - 0.5) * 2.0;
+          fcol *= 0.82 + 0.18 * smoothstep(0.0, 0.08, 1.0 - max(fe.x, fe.y));
+          float village = smoothstep(0.6, 0.68, hn(vHillPos.xz * 0.0024 + 9.0));
+          vec2 hp = vHillPos.xz / 18.0;
+          float roof = step(0.5, hh(floor(hp) + 3.0)) * step(0.2, fract(hp.x)) * step(fract(hp.x), 0.8) * step(0.2, fract(hp.y)) * step(fract(hp.y), 0.8);
+          fcol = mix(fcol, vec3(0.3, 0.29, 0.28) * (0.8 + 0.5 * hh(floor(hp))), village * roof);
+          fcol = mix(fcol, vec3(0.4, 0.38, 0.3), village * (1.0 - roof) * 0.6);
+          diffuseColor.rgb = mix(hillCol, fcol, lowland * 0.85);
         }`)
       .replace('#include <fog_fragment>', `#ifdef USE_FOG
         float valley = 1.0 - smoothstep(0.0, 450.0, vHillPos.y);
