@@ -4,7 +4,7 @@ import {
   WATER_Y, FORK_Z, OTA, MOTOYASU, HONKAWA, ISLAND, BRIDGE, HALL, HYPO, PARK, AIOI_ST, EAST_STREETS, ISLAND_STREETS,
   BOUNDS, inWater, onStreet, rng, WalkMap,
 } from './layout.js';
-import { houseTextures, facadeTexture, barkTexture, leafTexture, detail } from './textures.js';
+import { houseTextures, townHouseTextures, facadeTexture, barkTexture, leafTexture, detail } from './textures.js';
 import { hallIntact, hallRuin, hallFootprint } from './Hall.js';
 
 // The city around the hall, built in code, once per moment:
@@ -28,6 +28,7 @@ function mats() {
   const wall = detail('concrete_n', 2, 2); // the relief of real concrete, over every concrete wall
   const relief = (scale) => ({ normalScale: new THREE.Vector2(scale, scale) });
   const fronts = houseTextures(false);
+  const newFronts = townHouseTextures('new'), modernFronts = townHouseTextures('modern');
   M = {
     house: new THREE.MeshLambertMaterial({ map: fronts.map, bumpMap: fronts.bump, bumpScale: 1.4 }),
     plinth: new THREE.MeshLambertMaterial({ color: 0x77716a, normalMap: wall, ...relief(1) }), // the stone footing of a house
@@ -39,6 +40,9 @@ function mats() {
     pebble: new THREE.MeshLambertMaterial({ color: 0x8d877d, flatShading: true }), // loose stones
     puddle: new THREE.MeshLambertMaterial({ color: 0x222d34, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), // wet patches in the road
     fence: new THREE.MeshLambertMaterial({ map: fenceTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // the plank fences in front of the houses
+    blockWall: new THREE.MeshLambertMaterial({ map: blockWallTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // the block walls and hedges in front of houses today
+    houseNew: new THREE.MeshLambertMaterial({ map: newFronts.map, bumpMap: newFronts.bump, bumpScale: 1 }), // the small houses and shops of 1958
+    houseModern: new THREE.MeshLambertMaterial({ map: modernFronts.map, bumpMap: modernFronts.bump, bumpScale: 0.8 }), // and of today
     paving: new THREE.MeshLambertMaterial({ color: 0x544f49, normalMap: wall, ...relief(1) }), // the flat stone at a gate
     lantern: new THREE.MeshBasicMaterial({ color: 0xe2552b, side: THREE.DoubleSide }), // glowing paper (not lit: it makes its own light)
     contact: new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: null, map: contactTexture(), transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: THREE.DoubleSide }), // the dark ground round a house's foot
@@ -57,11 +61,12 @@ function mats() {
     leaves: new THREE.MeshLambertMaterial({ color: 0xffffff, map: leafTexture(), alphaTest: 0.45, side: THREE.DoubleSide }),
     stone: new THREE.MeshLambertMaterial({ map: detail('stone_d'), normalMap: detail('stone_n'), ...relief(0.9) }),
     deck: new THREE.MeshLambertMaterial({ color: 0x8f8a80 }),
-    rail: new THREE.MeshLambertMaterial({ color: 0xbdb7aa }),
     pole: new THREE.MeshLambertMaterial({ color: 0x4a443e }),
+    baluster: new THREE.MeshLambertMaterial({ map: balusterTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // the bridge's balustrade
+    globe: new THREE.MeshLambertMaterial({ color: 0xf1ecda, emissive: 0x6b6450 }), // the glass globes of the bridge's lamps
     iron: new THREE.MeshLambertMaterial({ color: 0x2b2b2d }), // drain grates and manhole covers
     postBox: new THREE.MeshLambertMaterial({ color: 0xa8231c }), // the red pillar post boxes
-    vending: new THREE.MeshLambertMaterial({ color: 0xffffff }), // vending machines (coloured per machine)
+    tinted: new THREE.MeshLambertMaterial({ color: 0xffffff }), // plain boxes coloured one by one: vending machines, shop signs
     signalRed: new THREE.MeshBasicMaterial({ color: 0xc8322a }),
     signalGreen: new THREE.MeshBasicMaterial({ color: 0x2fae6a }),
     wire: new THREE.LineBasicMaterial({ color: 0x222222, transparent: true, opacity: 0.6 }),
@@ -251,6 +256,55 @@ function fenceTexture() {
   wood(0, 86, 256, 12, 22); // bottom rail
   wood(0, 0, 15, 128, 26); // the posts at each end
   wood(241, 0, 15, 128, 26);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+/** A low wall of concrete blocks with a hedge growing over it: the front of a house today. */
+function blockWallTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 128;
+  const g = c.getContext('2d');
+  const r = rng(31);
+  g.fillStyle = '#a9a59b';
+  g.fillRect(0, 0, 256, 128);
+  g.fillStyle = 'rgba(60,56,50,0.55)'; // the mortar: rows of blocks, each row shifted half a block
+  for (let row = 0; row < 4; row++) {
+    g.fillRect(0, row * 32, 256, 2);
+    for (let x = (row % 2) * 32; x < 256; x += 64) g.fillRect(x, row * 32, 2, 32);
+  }
+  for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(${r() > 0.5 ? '255,255,255' : '0,0,0'},${0.05 * r()})`; g.fillRect(r() * 256, r() * 128, 3, 3); }
+  for (let i = 0; i < 260; i++) { g.fillStyle = `hsl(${95 + r() * 30}, ${35 + r() * 20}%, ${20 + r() * 22}%)`; g.beginPath(); g.arc(r() * 256, r() * 34, 5 + r() * 6, 0, Math.PI * 2); g.fill(); } // the hedge along the top
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+/** On the bridge's deck, pavements included (onBridge is only the roadway). */
+function onDeck(x, z) {
+  const s = BRIDGE.stem;
+  return (Math.abs(z - BRIDGE.z) < BRIDGE.w / 2 + 0.5 && x > BRIDGE.x0 && x < BRIDGE.x1) || (Math.abs(x - s.x) < s.w / 2 + 0.5 && z > s.z0 && z < s.z1);
+}
+
+/** A row of concrete balusters with see-through gaps (a bridge's balustrade): the gaps are alpha-tested. */
+function balusterTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 64;
+  const g = c.getContext('2d');
+  for (let x = 6; x < 256; x += 16) {
+    g.fillStyle = '#cdc8bb';
+    g.fillRect(x, 0, 9, 64); // the shaft
+    g.fillStyle = '#e2ddd0';
+    g.fillRect(x - 1, 0, 11, 6); // the head
+    g.fillRect(x - 1, 58, 11, 6); // the foot
+    g.fillStyle = '#b3aea1';
+    g.fillRect(x + 7, 6, 2, 52); // the shaded side
+  }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
@@ -480,6 +534,19 @@ export class City {
     wm.side = THREE.DoubleSide;
     g.add(new THREE.Mesh(mergeGeometries(walls.map((x) => x.toNonIndexed()), false), wm));
     g.add(new THREE.Mesh(mergeGeometries(coping.map((x) => x.toNonIndexed()), false), M.concreteLight));
+    // stone landing steps down to the water at intervals (Hiroshima's river banks had them for the boats), each 3 m wide, ten steps
+    const steps = [];
+    const landing = (x, z, away) => { // away: +1 if the water lies to the east of the wall at x, -1 if to the west
+      for (let i = 0; i < 10; i++) {
+        const top = -i * 0.25, hgt = top - (WATER_Y - 1.2);
+        steps.push(new THREE.BoxGeometry(0.32, hgt, 3).translate(x + away * (0.16 + i * 0.32), top - hgt / 2, z));
+      }
+    };
+    for (const z of [-170, -120, 10, 100, 190, 280, 370]) landing(OTA.x1, z, -1); // east bank
+    for (const z of [30, 130, 230, 330]) landing(MOTOYASU.x0, z, 1); // the island, east side
+    for (const z of [40, 160, 280]) landing(HONKAWA.x1, z, -1); // the island, west side
+    for (const z of [90, 220]) landing(HONKAWA.x0, z, 1); // west bank
+    g.add(new THREE.Mesh(mergeGeometries(steps, false), M.stone));
     // the mountains round the city (Hiroshima sits in a bowl of hills, open to the sea in the south)
     g.add(hills());
     // the bridge's piers stand in every moment
@@ -716,7 +783,7 @@ export class City {
         machines.push({ x: x + 0.45 * (x % 3), z, y: 0, sx: 0.72, sy: 1.8, sz: 0.62, ry: 0, c: new THREE.Color(hues[Math.floor(Math.abs(x * 7)) % hues.length]) });
         walk.block(x - 0.2, z - 0.4, x + 0.9, z + 0.4, 0);
       }
-      if (machines.length) group.add(instanced(this.geo.box, M.vending, machines));
+      if (machines.length) group.add(instanced(this.geo.box, M.tinted, machines));
     }
   }
 
@@ -732,6 +799,7 @@ export class City {
       for (let i = 1; i < walk.w - 1; i++) {
         if (!open(i, j)) continue;
         const x = BOUNDS.x0 + i + r(), z = BOUNDS.z0 + j + r();
+        if (onDeck(x, z)) continue; // nothing grows or pools on the bridge's concrete
         const byWall = !open(i + 1, j) || !open(i - 1, j) || !open(i, j + 1) || !open(i, j - 1);
         if (byWall && r() < 0.08) tufts.push({ x, z, y: 0, sx: 1.3 + r() * 1.1, sy: 1 + r() * 1.1, sz: 1, ry: r() * Math.PI, c: new THREE.Color().setHSL(0.2 + r() * 0.06, 0.3, 0.42 + r() * 0.25) });
         else if (r() < 0.005) stones.push({ x, z, y: 0.02, sx: 0.12 + r() * 0.26, sy: 0.07 + r() * 0.12, sz: 0.12 + r() * 0.26, ry: r() * Math.PI, c: new THREE.Color().setHSL(0.09, 0.07, 0.4 + r() * 0.25) });
@@ -807,7 +875,7 @@ export class City {
    * The finishing touches on every near (small) wooden house: its stone footing, the ridge tiles along the top of the roof and the boards
    * along the eaves. They share each house's place and turn, so they fall with it when the blast wave reaches it (Blast.js).
    */
-  houseTrim(bodies, roofs, walk, lanterns = false) {
+  houseTrim(bodies, roofs, walk, lanterns = false, fenceMaterial = M.fence) {
     const plinths = [], ridges = [], fascias = [], soffits = [], contacts = [], fences = [], paving = [], lamps = [];
     for (const b of bodies.flat()) if (b.sx < 10) contacts.push({ x: b.x, z: b.z, y: 0.04, sx: (b.sx + 2.4) * 2, sy: 1, sz: (b.sz + 2.4) * 2, ry: b.ry, dist: b.dist });
     // a low plank fence across the front of each house, with a gap in the middle for the gate: walkers go through the gate, not the fence
@@ -839,7 +907,7 @@ export class City {
     }
     return [
       { mesh: instanced(this.geo.contact, M.contact, contacts), list: contacts, roof: true },
-      { mesh: instanced(this.geo.fence, M.fence, fences), list: fences, roof: true },
+      { mesh: instanced(this.geo.fence, fenceMaterial, fences), list: fences, roof: true },
       { mesh: instanced(this.geo.contact, M.paving, paving), list: paving, roof: true },
       { mesh: instanced(this.geo.lantern, M.lantern, lamps), list: lamps, roof: true },
       { mesh: instanced(this.geo.plinth, M.plinth, plinths), list: plinths, roof: true },
@@ -923,9 +991,20 @@ export class City {
       roofs.push({ x: p.x, y: h, z: p.z, sx: w + 0.6, sy: 1.5 + d * 0.1, sz: d + 0.8, ry: p.facing, c: new THREE.Color().setHSL(0.6, 0.1, today ? 0.4 : 0.4 + r() * 0.18) });
       if (!p.far) walk.block(p.x - (turned ? d : w) / 2, p.z - (turned ? w : d) / 2, p.x + (turned ? d : w) / 2, p.z + (turned ? w : d) / 2);
     }
-    bodies.forEach((b, i) => { if (b.length) group.add(instanced(this.geo.body[i], M.house, b)); });
+    const front = today ? M.houseModern : M.houseNew;
+    bodies.forEach((b, i) => { if (b.length) group.add(instanced(this.geo.body[i], front, b)); });
     group.add(instanced(this.geo.roof, M.roof, roofs));
-    for (const s of this.houseTrim(bodies, roofs, walk)) group.add(s.mesh);
+    for (const s of this.houseTrim(bodies, roofs, walk, false, today ? M.blockWall : M.fence)) group.add(s.mesh);
+    // the shops (the first two kinds of house) hang a projecting sign over the street at the front corner
+    const signs = [], sr = rng(today ? 41 : 42);
+    const hues = today ? [0xd9362c, 0x1f6fc4, 0xf2c230, 0x2a9d5a, 0xf0f0ec] : [0xa83a2e, 0x2f5a8a, 0xe6dcc0, 0x3d6a46];
+    for (const b of [...bodies[0], ...bodies[1]]) {
+      if (b.sx >= 10) continue;
+      const ax = Math.cos(b.ry), az = -Math.sin(b.ry), fx = Math.sin(b.ry), fz = Math.cos(b.ry);
+      const along = (sr() < 0.5 ? -1 : 1) * (b.sx / 2 - 0.6);
+      signs.push({ x: b.x + ax * along + fx * (b.sz / 2 + 0.36), z: b.z + az * along + fz * (b.sz / 2 + 0.36), y: 2.5 + sr() * 0.6, sx: 0.1, sy: 1.1 + sr() * 0.5, sz: 0.7, ry: b.ry, c: new THREE.Color(hues[Math.floor(sr() * hues.length)]) });
+    }
+    if (signs.length) group.add(instanced(this.geo.box, M.tinted, signs));
     group.add(instanced(this.geo.box, today ? M.modern : M.concreteNew, blocks));
     group.add(instanced(this.geo.box, M.flatRoof, flat));
     group.add(this.park(walk, era));
@@ -1120,25 +1199,60 @@ export class City {
     const tracks = [];
     for (const dz of [-2.4, 2.4]) tracks.push(new THREE.BoxGeometry(BRIDGE.x1 - BRIDGE.x0 + 520, 0.02, 1.6).translate((BRIDGE.x0 + BRIDGE.x1 + 520) / 2, 0.01, z + dz));
     g.add(new THREE.Mesh(mergeGeometries(tracks, false), M.track));
-    // the balustrades (the blast tore long stretches of them away)
-    const rails = [];
+    // the balustrades (the blast tore long stretches of them away): a low plinth, a row of balusters, a top rail, and a taller post every four panels
+    const solid = [], panels = [], pave = [], kerbs = [], posts = [], globes = [];
     const r = rng(era.length);
-    const run = (x0, z0, x1, z1) => {
+    const PANEL = 2.2, PAVE = 2.4;
+    const lampAt = (x, zz) => {
+      if (broken && r() < 0.5) return; // some lamps were broken in the blast
+      posts.push(new THREE.CylinderGeometry(0.09, 0.14, 4.2, 8).translate(x, 2.1, zz), new THREE.BoxGeometry(0.5, 0.4, 0.5).translate(x, 0.2, zz));
+      globes.push(new THREE.SphereGeometry(0.3, 8, 6).translate(x, 4.4, zz));
+    };
+    // a run of balustrade from (x0, z0) to (x1, z1); the pavement lies on the side the arrow (inX, inZ) points to
+    const run = (x0, z0, x1, z1, inX, inZ) => {
       const len = Math.hypot(x1 - x0, z1 - z0);
-      const n = Math.floor(len / 2.2);
+      const n = Math.floor(len / PANEL);
       const ry = -Math.atan2(z1 - z0, x1 - x0);
+      const at = (t) => [x0 + (x1 - x0) * t, z0 + (z1 - z0) * t];
       for (let i = 0; i < n; i++) {
         if (broken && r() < 0.45) continue;
-        const t = (i + 0.5) / n;
-        rails.push(new THREE.BoxGeometry(2.1, 0.95, 0.3).translate(0, 0.475, 0).rotateY(ry).translate(x0 + (x1 - x0) * t, 0, z0 + (z1 - z0) * t));
+        const [px, pz] = at((i + 0.5) / n);
+        const seg = len / n;
+        panels.push({ x: px, y: 0.22, z: pz, sx: seg - 0.5, sy: 0.75, sz: 1, ry });
+        solid.push(
+          new THREE.BoxGeometry(seg, 0.22, 0.36).rotateY(ry).translate(px, 0.11, pz), // the plinth
+          new THREE.BoxGeometry(seg, 0.18, 0.42).rotateY(ry).translate(px, 1.06, pz), // the top rail
+        );
       }
+      for (let i = 0; i <= n; i += 4) {
+        if (broken && r() < 0.4) continue;
+        const [px, pz] = at(i / n);
+        solid.push(new THREE.BoxGeometry(0.5, 1.2, 0.5).translate(px, 0.6, pz), new THREE.BoxGeometry(0.66, 0.12, 0.66).translate(px, 1.26, pz));
+      }
+      // the pavement along the inside of the balustrade, with a kerb on its road side
+      const cx = (x0 + x1) / 2 + inX * (PAVE / 2 + 0.2), cz = (z0 + z1) / 2 + inZ * (PAVE / 2 + 0.2);
+      pave.push(pavingUV(new THREE.BoxGeometry(len, 0.14, PAVE).rotateY(ry).translate(cx, 0.06, cz)));
+      kerbs.push(pavingUV(new THREE.BoxGeometry(len, 0.16, 0.2).rotateY(ry).translate((x0 + x1) / 2 + inX * (PAVE + 0.3), 0.07, (z0 + z1) / 2 + inZ * (PAVE + 0.3))));
     };
-    run(BRIDGE.x0, z - w / 2 + 0.2, BRIDGE.x1, z - w / 2 + 0.2);
-    run(BRIDGE.x0, z + w / 2 - 0.2, s.x - s.w / 2, z + w / 2 - 0.2);
-    run(s.x + s.w / 2, z + w / 2 - 0.2, BRIDGE.x1, z + w / 2 - 0.2);
-    run(s.x - s.w / 2 + 0.2, z + w / 2, s.x - s.w / 2 + 0.2, s.z1);
-    run(s.x + s.w / 2 - 0.2, z + w / 2, s.x + s.w / 2 - 0.2, s.z1);
-    g.add(new THREE.Mesh(mergeGeometries(rails, false), M.rail));
+    run(BRIDGE.x0, z - w / 2 + 0.2, BRIDGE.x1, z - w / 2 + 0.2, 0, 1);
+    run(BRIDGE.x0, z + w / 2 - 0.2, s.x - s.w / 2, z + w / 2 - 0.2, 0, -1);
+    run(s.x + s.w / 2, z + w / 2 - 0.2, BRIDGE.x1, z + w / 2 - 0.2, 0, -1);
+    run(s.x - s.w / 2 + 0.2, z + w / 2, s.x - s.w / 2 + 0.2, s.z1, 1, 0);
+    run(s.x + s.w / 2 - 0.2, z + w / 2, s.x + s.w / 2 - 0.2, s.z1, -1, 0);
+    // lamps between the tram poles, on both sides of the bridge and down the stem
+    for (let x = BRIDGE.x0 + 12.5; x < BRIDGE.x1 - 4; x += 25) {
+      for (const side of [-1, 1]) {
+        if (side > 0 && Math.abs(x - s.x) < s.w / 2 + 1) continue;
+        lampAt(x, z + side * (w / 2 - 0.45));
+      }
+    }
+    for (let zz = z + w / 2 + 12; zz < s.z1 - 4; zz += 22) for (const side of [-1, 1]) lampAt(s.x + side * (s.w / 2 - 0.45), zz);
+    g.add(instanced(this.geo.fence, M.baluster, panels));
+    g.add(new THREE.Mesh(mergeGeometries(solid, false), M.concreteLight));
+    const pavement = new THREE.Mesh(mergeGeometries(pave.map((p) => p.toNonIndexed()), false), M.pavement[era === 'after' ? 'before' : era]);
+    pavement.receiveShadow = true;
+    g.add(pavement, new THREE.Mesh(mergeGeometries(kerbs.map((p) => p.toNonIndexed()), false), M.kerb));
+    if (posts.length) g.add(new THREE.Mesh(mergeGeometries(posts, false), M.concreteLight), new THREE.Mesh(mergeGeometries(globes, false), M.globe));
     return g;
   }
 
@@ -1266,8 +1380,8 @@ function streetDetail(g, X, Z, k, era, road) {
   }
   g.fillStyle = modern ? asphalt : road;
   for (const sx of EAST_STREETS.ns) g.fillRect(X(sx - W / 2), Z(A.z - A.w / 2), W * k, A.w * k);
-  if (era === 'today') { // a dashed white line down each side of the tram lanes
-    g.fillStyle = 'rgba(255,255,255,0.7)';
+  if (modern) { // a dashed white line down each side of the tram lanes (worn in 1958)
+    g.fillStyle = era === 'today' ? 'rgba(255,255,255,0.7)' : 'rgba(235,232,220,0.42)';
     for (const dz of [-6.4, 6.4]) for (let x = -320; x < 420; x += 6) g.fillRect(X(x), Z(A.z + dz), 3 * k, 0.25 * k);
   }
 }

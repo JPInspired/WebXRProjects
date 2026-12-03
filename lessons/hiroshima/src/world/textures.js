@@ -197,6 +197,92 @@ export function houseTextures(burnt = false) {
   return { map: t0, bump };
 }
 
+/**
+ * The small houses and shops of the rebuilt city, in the same four panels as houseTextures (shop front, home, side wall, upper floor).
+ * 'new' = 1958: plastered and board-clad houses with glazed sash windows and shops with a glass front, a painted sign and a striped awning.
+ * 'modern' = today: rendered walls, aluminium windows, a shop with a glass front and a sign band, a balcony rail upstairs.
+ */
+export function townHouseTextures(style) {
+  const modern = style === 'modern';
+  const W = 1024, H = 256;
+  const [c, g] = canvas(W * 2, H * 2);
+  g.scale(2, 2);
+  const r = rng(modern ? 21 : 17);
+  const wall = modern ? '#e6e3dc' : '#d8cfba';
+  const lower = modern ? '#b9b6ae' : '#7a6a58';
+  const frame = modern ? '#8c9096' : '#4b3b2e';
+  const glass = modern ? '#7d97a8' : '#8aa0a8';
+  const glassLight = modern ? '#a9c0cf' : '#b7c9cc';
+  const panel = (x) => { g.fillStyle = wall; g.fillRect(x, 0, 256, H); g.fillStyle = lower; g.fillRect(x, H - 62, 256, 62); };
+  const board = (x, y, w, h) => { // horizontal cladding boards
+    g.fillStyle = 'rgba(0,0,0,0.22)';
+    for (let yy = y; yy < y + h; yy += 7) g.fillRect(x, yy, w, 1.2);
+  };
+  const window2 = (x, y, w, h, panes = 2) => { // a sash window: frame, glass with a pale reflection, a mullion between panes
+    g.fillStyle = frame; g.fillRect(x - 4, y - 4, w + 8, h + 8);
+    const grad = g.createLinearGradient(x, y, x + w, y + h);
+    grad.addColorStop(0, glassLight); grad.addColorStop(1, glass);
+    g.fillStyle = grad; g.fillRect(x, y, w, h);
+    g.fillStyle = frame;
+    for (let i = 1; i < panes; i++) g.fillRect(x + (w / panes) * i - 1.5, y, 3, h);
+    g.fillRect(x, y + h * 0.5 - 1.5, w, 3);
+  };
+  // 1. shop front
+  panel(0);
+  if (!modern) board(0, H - 62, 256, 62);
+  g.fillStyle = modern ? '#35383d' : '#3d4a3c'; g.fillRect(8, 46, 240, 28); // the sign band
+  g.fillStyle = modern ? '#f0eee8' : '#e8dfc4'; g.font = 'bold 17px serif';
+  for (let i = 0; i < 5; i++) g.fillText(['薬', '店', '書', '茶', '屋', '食', '堂'][Math.floor(r() * 7)], 30 + i * 40, 68);
+  window2(14, 96, 150, 120, 3); // the glass shop front
+  g.fillStyle = frame; g.fillRect(180, 92, 62, 164); // the door
+  g.fillStyle = glassLight; g.fillRect(188, 100, 46, 74);
+  if (!modern) { // a striped awning over the shop front
+    for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#f1ede2' : '#b5352c'; g.fillRect(8 + i * 30, 78, 30, 14); }
+  } else { // the roll shutter box and a small light
+    g.fillStyle = '#c9c7c0'; g.fillRect(8, 78, 240, 10);
+  }
+  // 2. home
+  panel(256);
+  if (!modern) board(256, H - 62, 256, 62);
+  window2(280, 70, 90, 70, 2);
+  window2(400, 70, 70, 70, 2);
+  g.fillStyle = frame; g.fillRect(412, 156, 56, 100); // the front door
+  g.fillStyle = modern ? '#d0cdc5' : '#b8a98e'; g.fillRect(418, 164, 44, 36);
+  g.fillStyle = '#d8d6cf'; g.fillRect(296, 228, 22, 20); // a number plate / light by the door
+  // 3. side wall: plain, a small window and (today) a vent
+  panel(512);
+  if (!modern) board(512, H - 62, 256, 62);
+  window2(600, 60, 60, 50, 2);
+  if (modern) { g.fillStyle = '#9b9890'; g.fillRect(540, 176, 24, 16); }
+  // 4. upper floor: plaster with sash windows; today a balcony rail
+  panel(768);
+  window2(792, 56, 80, 86, 2);
+  window2(900, 56, 80, 86, 2);
+  if (modern) { g.fillStyle = '#5c6066'; for (let x = 784; x < 990; x += 10) g.fillRect(x, 160, 2, 34); g.fillRect(784, 158, 206, 3); g.fillRect(784, 194, 206, 3); }
+  else { g.fillStyle = frame; g.fillRect(768, 150, 256, 6); }
+  // shade under the eaves, dust at the foot, faint rain streaks
+  for (const x of [0, 256, 512, 768]) {
+    const top = g.createLinearGradient(0, 0, 0, 30);
+    top.addColorStop(0, 'rgba(20,14,10,0.35)'); top.addColorStop(1, 'rgba(20,14,10,0)');
+    g.fillStyle = top; g.fillRect(x, 0, 256, 30);
+    const foot = g.createLinearGradient(0, H - 22, 0, H);
+    foot.addColorStop(0, 'rgba(70,55,40,0)'); foot.addColorStop(1, modern ? 'rgba(70,65,58,0.35)' : 'rgba(70,55,40,0.5)');
+    g.fillStyle = foot; g.fillRect(x, H - 22, 256, 22);
+  }
+  for (let i = 0; i < (modern ? 14 : 30); i++) {
+    g.fillStyle = `rgba(60,50,40,${0.04 + r() * 0.05})`;
+    g.fillRect(r() * W, r() * 40, 1 + r() * 2, 30 + r() * 80);
+  }
+  grain(g, W, H, modern ? 0.07 : 0.11, r);
+  const t0 = tex(c);
+  const [bc, bg] = canvas(c.width, c.height);
+  const bump = tex(bc, { srgb: false });
+  bg.filter = 'grayscale(1) contrast(1.3) blur(0.7px)';
+  bg.drawImage(c, 0, 0);
+  bump.needsUpdate = true;
+  return { map: t0, bump };
+}
+
 /** A concrete building's facade: rows of windows. `style`: 'old' (1930s), 'burnt' (gutted), 'new' (1950s), 'modern'. */
 export function facadeTexture(style = 'old') {
   const [c, g] = canvas(256, 256);
