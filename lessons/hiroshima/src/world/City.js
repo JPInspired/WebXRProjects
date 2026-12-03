@@ -1470,7 +1470,7 @@ export class City {
     e.houses = houses; // (the blast moves these: see Blast.js)
     e.trees = this.trees(e, 'before');
     this.trams(e, 'before');
-    e.group.add((e.crowd = new Crowd('before', 110)).group); // (the townspeople on their way to work)
+    e.group.add((e.crowd = new Crowd('before', 100)).group); // (the townspeople on their way to work)
     this.wires(e);
   }
 
@@ -1920,7 +1920,7 @@ export class City {
     this.trams(e, era);
     this.cars(e, era);
     this.traffic(e, era);
-    e.group.add((e.crowd = new Crowd(era, era === 'today' ? 160 : 130)).group);
+    e.group.add((e.crowd = new Crowd(era, era === 'today' ? 120 : 110)).group);
     this.wires(e);
   }
 
