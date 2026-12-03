@@ -2120,26 +2120,60 @@ function water() {
       sunCol: { value: new THREE.Color() },
       fogColor: { value: new THREE.Color() },
       fogDensity: { value: 0 },
+      ripples: { value: detail('water_n') }, // a tileable relief map for the small ripples (three.js examples, MIT)
+      bed: { value: detail('riverbed_d') }, // the riverbed seen through the water (Poly Haven river_small_rocks, CC0)
+      bedRelief: { value: detail('riverbed_n') },
+      // the three stretches of river (x0, x1, z0, z1), for the foam along their banks
+      reaches: { value: [[OTA.x0, OTA.x1, -2500, FORK_Z], [MOTOYASU.x0, MOTOYASU.x1, FORK_Z, 2500], [HONKAWA.x0, HONKAWA.x1, FORK_Z, 2500]].map((r) => new THREE.Vector4(...r)) },
     },
     vertexShader: `varying vec3 vW; varying float vD;
       void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; vec4 mv = viewMatrix * w; vD = -mv.z; gl_Position = projectionMatrix * mv; }`,
-    // the surface is five crossing waves (their slopes added up), so the river ripples in every direction; the sky is reflected in it more
-    // and more the lower you look, and the sun glitters on it. Far away the small ripples fade out, or they would shimmer.
+    // The surface: five broad waves (their slopes added up) and, close up, two layers of the ripple map drifting different ways. Looking down you
+    // see through to the pebbly bed (bent by the ripples, dimmed and tinted by the depth of water between); looking along it you see the sky,
+    // more and more of it (Fresnel), and the sun glitters. A fringe of foam breathes along the banks. Far away the small ripples fade out, or
+    // they would shimmer.
     fragmentShader: `uniform float time; uniform vec3 deep; uniform vec3 top; uniform vec3 horizon; uniform vec3 sunDir; uniform vec3 sunCol; uniform vec3 fogColor; uniform float fogDensity;
+      uniform sampler2D ripples; uniform sampler2D bed; uniform sampler2D bedRelief; uniform vec4 reaches[3];
       varying vec3 vW; varying float vD;
+      const float DEPTH = 1.2; // the water over the bed, in metres (the river walls stand on the bed)
       vec2 wave(vec2 p, vec2 dir, float freq, float speed, float amp){ return normalize(dir) * freq * amp * cos(dot(p, normalize(dir)) * freq + time * speed); }
+      vec2 slope(vec2 uv){ vec3 s = texture2D(ripples, uv).xyz * 2.0 - 1.0; return s.xy / max(s.z, 0.3); }
+      float bankDistance(vec2 p){
+        float d = 1000.0;
+        for (int i = 0; i < 3; i++) {
+          vec4 r = reaches[i];
+          if (p.x > r.x && p.x < r.y && p.y > r.z && p.y < r.w) d = min(d, min(p.x - r.x, r.y - p.x));
+        }
+        return d;
+      }
       void main(){
         float lod = 1.0 / (1.0 + vD * 0.012);
+        float fine = 1.0 - smoothstep(30.0, 260.0, vD);
         vec2 g = wave(vW.xz, vec2(1.0, 0.35), 0.55, 0.9, 0.040) + wave(vW.xz, vec2(-0.4, 1.0), 0.83, 1.1, 0.030);
-        g += lod * (wave(vW.xz, vec2(0.8, -0.9), 1.7, 1.5, 0.018) + wave(vW.xz, vec2(-1.0, -0.3), 3.1, 1.9, 0.010) + wave(vW.xz, vec2(0.2, 1.0), 6.3, 2.6, 0.005));
+        g += lod * (wave(vW.xz, vec2(0.8, -0.9), 1.7, 1.5, 0.018) + wave(vW.xz, vec2(-1.0, -0.3), 3.1, 1.9, 0.010));
+        g += fine * (slope(vW.xz * 0.11 + vec2(time * 0.011, time * 0.006)) * 0.17 + slope(vW.xz * 0.37 + vec2(-time * 0.019, time * 0.013)) * 0.11);
         vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
         vec3 v = normalize(cameraPosition - vW);
         vec3 r = reflect(-v, n);
-        float fres = 0.04 + 0.96 * pow(1.0 - max(dot(n, v), 0.0), 5.0);
+        float fres = 0.02 + 0.98 * pow(1.0 - max(dot(n, v), 0.0), 5.0);
+        // what lies under the surface: the ray bent into the water, down to the bed
+        vec3 rf = refract(-v, n, 0.75);
+        float run = DEPTH / max(-rf.y, 0.12);
+        vec2 bedUv = (vW.xz + rf.xz * run) * 0.34;
+        vec3 bedCol = texture2D(bed, bedUv).rgb;
+        vec3 bn = texture2D(bedRelief, bedUv).xyz * 2.0 - 1.0;
+        float lit = 0.62 + 0.38 * clamp(dot(normalize(vec3(bn.x, bn.z, bn.y)), normalize(sunDir)), 0.0, 1.0);
+        vec3 seen = bedCol * lit * exp(-run * vec3(0.95, 0.5, 0.42));
+        vec3 body = mix(deep, seen + deep * 0.35, exp(-run * 0.55));
         vec3 skyCol = mix(horizon, top, smoothstep(0.0, 0.7, r.y));
-        vec3 col = mix(deep, skyCol, clamp(fres + 0.1, 0.0, 1.0));
+        vec3 col = mix(body, skyCol, clamp(fres, 0.0, 1.0));
         float s = max(dot(r, normalize(sunDir)), 0.0);
         col += sunCol * (pow(s, 400.0) * 1.6 + pow(s, 50.0) * 0.1);
+        // foam along the banks, breaking up and coming and going
+        float e = bankDistance(vW.xz);
+        float broken = texture2D(ripples, vW.xz * 0.19 + vec2(time * 0.017, -time * 0.01)).y;
+        float foam = smoothstep(0.5, 0.85, broken + 0.25 * sin(time * 0.6 + vW.z * 0.2)) * (1.0 - smoothstep(0.0, 1.0, e)) * fine;
+        col = mix(col, mix(horizon, vec3(1.0), 0.6) * 0.9, foam * 0.55);
         float f = 1.0 - exp(-fogDensity * fogDensity * vD * vD);
         gl_FragColor = vec4(mix(col, fogColor, f), 1.0);
         #include <tonemapping_fragment>
@@ -2151,94 +2185,177 @@ function water() {
 
 // ───────────── the hills ─────────────
 
-/** Smooth value noise in three dimensions, and four octaves of it. */
-const hash3 = (x, y, z) => { const h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return h - Math.floor(h); };
-function vnoise(x, y, z) {
-  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
-  const u = (t) => t * t * (3 - 2 * t);
-  const fx = u(x - xi), fy = u(y - yi), fz = u(z - zi);
-  const l = (a, b, t) => a + (b - a) * t;
-  const at = (i, j, k) => hash3(xi + i, yi + j, zi + k);
-  return l(l(l(at(0, 0, 0), at(1, 0, 0), fx), l(at(0, 1, 0), at(1, 1, 0), fx), fy), l(l(at(0, 0, 1), at(1, 0, 1), fx), l(at(0, 1, 1), at(1, 1, 1), fx), fy), fz);
+/** Integer-hashed value noise in two dimensions (fast: no sine), smooth between the lattice points. */
+const ihash = (x, y, s) => {
+  let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(s + 1, 1274126177);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+function noise2(x, y, s = 0) {
+  const xi = Math.floor(x), yi = Math.floor(y);
+  let fx = x - xi, fy = y - yi;
+  fx = fx * fx * (3 - 2 * fx);
+  fy = fy * fy * (3 - 2 * fy);
+  const a = ihash(xi, yi, s), b = ihash(xi + 1, yi, s), c = ihash(xi, yi + 1, s), d = ihash(xi + 1, yi + 1, s);
+  return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
 }
-const fbm3 = (x, y, z) => { let v = 0, a = 0.5; for (let o = 0; o < 4; o++) { v += a * vnoise(x, y, z); x *= 2.03; y *= 2.03; z *= 2.03; a *= 0.5; } return v; };
+/** Ridged noise: sharp crests with the valleys between them, each octave's crests weighted by the one before (so spurs and side ridges branch off the main ones). */
+function ridged(x, y, octaves, s) {
+  let v = 0, amp = 0.5, f = 1, w = 1;
+  for (let o = 0; o < octaves; o++) {
+    let n = 1 - Math.abs(2 * noise2(x * f, y * f, s + o) - 1);
+    n *= n * w;
+    w = Math.min(1, n * 2.2);
+    v += n * amp;
+    f *= 2.07;
+    amp *= 0.5;
+  }
+  return v;
+}
+const smooth01 = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 
-/** A rounded, forested hill: a fan of rings out to `radius`, heights and colours from noise. */
-function mound(cx, cz, radius, height, seed) {
-  const SEG = 48, ROWS = 8, pos = [], col = [], idx = [], c = new THREE.Color();
+/** What the hills' colour is at a height (metres) and a noise value: farmland and villages low down, forest on the slopes, paler scrub high up. */
+function hillColour(c, y, n, m) {
+  const f = Math.min(1, y / 800);
+  if (f < 0.1) c.setHSL(0.19 + 0.04 * n, 0.32, 0.38 + 0.09 * m, THREE.SRGBColorSpace);
+  else c.setHSL(0.27 + 0.04 * n - 0.03 * f, 0.38, (0.24 + 0.1 * m) * (1 - 0.25 * f) + 0.04 * f, THREE.SRGBColorSpace);
+  return c;
+}
+
+/**
+ * The hills are one dense heightfield on a polar grid, cut into sectors that are drawn only when in view. Heights come from ridged noise
+ * under an envelope that is highest to the north and low to the south (where the bay is); normals come from the whole grid so the sectors
+ * join without seams. The material adds the fine detail by position: a canopy of tree-sized blotches, bare rock on steep slopes with strata,
+ * and a thin haze of its own (the scene's fog would hide them completely at that distance).
+ */
+const HILL = { SEG: 1152, ROWS: 72, SECTORS: 24, R0: 4200, R1: 9200 }; // (about 165k triangles in all, of which the ones in view are drawn: raise SEG and ROWS for finer, lower them to trim)
+
+function hillMaterial() {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\n varying vec3 vHillPos; varying vec3 vHillN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vHillPos = (modelMatrix * vec4(position, 1.0)).xyz; vHillN = normalize(mat3(modelMatrix) * normal);');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying vec3 vHillPos; varying vec3 vHillN;
+        float hh(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+        float hn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hh(i), hh(i + vec2(1.0, 0.0)), f.x), mix(hh(i + vec2(0.0, 1.0)), hh(i + vec2(1.0, 1.0)), f.x), f.y); }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        {
+          float steep = 1.0 - clamp(vHillN.y, 0.0, 1.0);
+          float near = 1.0 - smoothstep(1500.0, 7000.0, vFogDepth);
+          float b1 = hn(vHillPos.xz * 0.004), b2 = hn(vHillPos.xz * 0.017 + 7.0), b3 = hn(vHillPos.xz * 0.07 + 3.0), b4 = hn(vHillPos.xz * 0.28 + 11.0);
+          float canopy = 0.72 + 0.4 * b2 + near * (0.3 * (b3 - 0.5) + 0.2 * (b4 - 0.5));
+          float strata = 0.88 + 0.12 * sin(vHillPos.y * 0.45 + b1 * 8.0);
+          vec3 rock = vec3(0.12, 0.105, 0.09) * (0.7 + 0.6 * b2) * strata;
+          float bare = smoothstep(0.30, 0.52, steep + 0.14 * (b1 - 0.5) + 0.05 * (b3 - 0.5));
+          diffuseColor.rgb = mix(diffuseColor.rgb * canopy, rock, bare);
+        }`)
+      .replace('#include <fog_fragment>', `#ifdef USE_FOG
+        float valley = 1.0 - smoothstep(0.0, 450.0, vHillPos.y);
+        float haze = 1.0 - exp(-fogDensity * (0.24 + 0.1 * valley) * vFogDepth);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, haze);
+      #endif`);
+  };
+  return m;
+}
+
+/** A hill near the city: a fan of rings, with ridged noise for its shape and the same colours. */
+function mound(cx, cz, radius, height, seed, material) {
+  const SEG = 128, ROWS = 48, pos = [], col = [], idx = [], c = new THREE.Color();
   for (let j = 0; j <= ROWS; j++) {
     const t = j / ROWS;
     for (let i = 0; i < SEG; i++) {
       const a = (i / SEG) * Math.PI * 2;
-      const wob = 1 + 0.25 * vnoise(Math.cos(a) * 2 + seed, Math.sin(a) * 2, 1);
+      const wob = 1 + 0.3 * (noise2(Math.cos(a) * 1.5 + seed, Math.sin(a) * 1.5, seed) - 0.5);
       const x = cx + Math.cos(a) * radius * t * wob, z = cz + Math.sin(a) * radius * t * wob;
-      const h = height * Math.exp(-3.2 * t * t) * (0.8 + 0.4 * fbm3(x * 0.004, z * 0.004, seed)) - (j === ROWS ? 6 : 0);
+      const body = Math.exp(-3.2 * t * t);
+      const h = height * body * (0.55 + 0.9 * ridged(x / 500, z / 500, 5, seed)) - (j === ROWS ? 8 : 0);
       pos.push(x, h, z);
-      c.setHSL(0.27 + 0.03 * fbm3(x * 0.01, z * 0.01, seed), 0.34, 0.16 + 0.08 * fbm3(x * 0.02, z * 0.02, seed + 4), THREE.SRGBColorSpace);
+      hillColour(c, h, noise2(x / 120, z / 120, seed), noise2(x / 300, z / 300, seed + 4));
       col.push(c.r, c.g, c.b);
     }
   }
   for (let j = 0; j < ROWS; j++) for (let i = 0; i < SEG; i++) {
     const a = j * SEG + i, b = j * SEG + (i + 1) % SEG, d = (j + 1) * SEG + i, e = (j + 1) * SEG + (i + 1) % SEG;
-    idx.push(a, d, b, b, d, e);
+    idx.push(a, b, d, b, e, d);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   geo.setIndex(idx);
   geo.computeVertexNormals();
-  return geo;
+  return new THREE.Mesh(geo, material);
 }
 
 function hills() {
-  // a ring of hills 4–8 km out round the delta: highest to the north, low and broken to the south, where the bay is. Their shapes come from
-  // noise, their colours from height and noise (farmland low down, dark forest on the slopes, bare rock on the tops), and they are seen through
-  // a thin haze of their own (the scene's fog would hide them completely at that distance).
-  const SEG = 480, ROWS = 14, R0 = 4200, R1 = 8200;
-  const peaks = [];
-  for (let i = 0; i <= SEG; i++) {
-    const a = (i / SEG) * Math.PI * 2;
-    const north = Math.max(0, -Math.sin(a));
-    const south = Math.max(0, Math.sin(a));
-    peaks.push((230 + 520 * north * (0.7 + 0.5 * fbm3(Math.cos(a) * 3, Math.sin(a) * 3, 9)) + 150 * Math.sin(a * 6 + 1.3) ** 2) * (1 - 0.8 * south ** 3));
-  }
-  peaks[SEG] = peaks[0];
-  const pos = [], col = [], idx = [], c = new THREE.Color();
+  const { SEG, ROWS, SECTORS, R0, R1 } = HILL;
+  const COLS = SEG + 1, N = COLS * (ROWS + 1);
+  const P = new Float32Array(N * 3), C = new Float32Array(N * 3), V = new Float32Array(N * 3);
+  const c = new THREE.Color();
+  const at = (i, j) => (j * COLS + (i % SEG)) * 3;
   for (let j = 0; j <= ROWS; j++) {
     const t = j / ROWS;
+    const rr = R0 + (R1 - R0) * Math.pow(t, 1.2);
     for (let i = 0; i <= SEG; i++) {
       const a = (i / SEG) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
-      const rad = R0 + (R1 - R0) * t + 300 * Math.sin(a * 5 + j);
-      const n = fbm3(ca * 2.6 + t * 1.7, sa * 2.6, t * 3.1);
-      const h = peaks[i] * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.25)), 0.7) * Math.min(1.5, 0.35 + 2.5 * n * n);
-      const y = j === 0 ? -6 : Math.max(-6, h);
-      pos.push(60 + ca * rad, y, 150 + sa * rad);
-      const f = Math.min(1, y / 700), speck = fbm3(ca * 16 + t * 21, sa * 16 + t * 17, t * 25);
-      if (f < 0.12) c.setHSL(0.2 + 0.03 * speck, 0.3, 0.3 + 0.08 * speck, THREE.SRGBColorSpace); // farmland and villages
-      else if (f < 0.65) c.setHSL(0.27 + 0.04 * speck, 0.38, 0.16 + 0.08 * speck, THREE.SRGBColorSpace); // forest
-      else c.setHSL(0.14, 0.12, 0.32 + 0.1 * speck, THREE.SRGBColorSpace); // bare rock
-      col.push(c.r, c.g, c.b);
+      const north = Math.max(0, -sa), south = Math.max(0, sa);
+      const rad = rr + 260 * Math.sin(a * 5 + j * 0.15);
+      const wx = 60 + ca * rad, wz = 150 + sa * rad;
+      // the envelope: ranges to the north and the east and west, low ground and the bay to the south, rising out of the plain
+      const env = (220 + 900 * Math.pow(north, 1.2) * (0.75 + 0.5 * noise2(ca * 2.5, sa * 2.5, 91)) + 160 * Math.sin(a * 6 + 1.3) ** 2) * (1 - 0.82 * Math.pow(south, 3)) * smooth01(t * 1.7) * (1 - 0.35 * smooth01((t - 0.75) * 4));
+      // the shape: domain-warped ridged noise, so the crests wander and branch
+      const warpX = wx / 3200 + 0.35 * (noise2(wx / 1600, wz / 1600, 5) - 0.5), warpZ = wz / 3200 + 0.35 * (noise2(wz / 1600 + 9, wx / 1600, 6) - 0.5);
+      const r = ridged(warpX, warpZ, 8, 17);
+      const h = j === 0 ? -8 : Math.max(-8, env * (0.12 + 1.35 * r));
+      const k = at(i, j);
+      P[k] = wx; P[k + 1] = h; P[k + 2] = wz;
+      hillColour(c, h, noise2(wx / 160, wz / 160, 3), noise2(wx / 420, wz / 420, 8));
+      C[k] = c.r; C[k + 1] = c.g; C[k + 2] = c.b;
     }
   }
-  for (let j = 0; j < ROWS; j++) for (let i = 0; i < SEG; i++) {
-    const a = j * (SEG + 1) + i, b = a + SEG + 1;
-    idx.push(a, b, a + 1, a + 1, b, b + 1);
+  // normals from the neighbours on the whole grid (round the circle, clamped at the two edges)
+  for (let j = 0; j <= ROWS; j++) {
+    for (let i = 0; i <= SEG; i++) {
+      const il = at((i + SEG - 1) % SEG, j), ir = at((i + 1) % SEG, j), jd = at(i, Math.max(0, j - 1)), ju = at(i, Math.min(ROWS, j + 1));
+      const ax = P[ir] - P[il], ay = P[ir + 1] - P[il + 1], az = P[ir + 2] - P[il + 2];
+      const bx = P[ju] - P[jd], by = P[ju + 1] - P[jd + 1], bz = P[ju + 2] - P[jd + 2];
+      let nx = by * az - bz * ay, ny = bz * ax - bx * az, nz = bx * ay - by * ax;
+      if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+      const l = Math.hypot(nx, ny, nz) || 1;
+      const k = at(i, j);
+      V[k] = nx / l; V[k + 1] = ny / l; V[k + 2] = nz / l;
+    }
   }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  geo.setIndex(idx);
-  geo.computeVertexNormals();
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  m.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', `#ifdef USE_FOG
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, 1.0 - exp(-fogDensity * 0.12 * vFogDepth));
-      #endif`);
-  };
+  const material = hillMaterial();
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(geo, m));
+  const W = SEG / SECTORS;
+  for (let s = 0; s < SECTORS; s++) {
+    const pos = [], col = [], nor = [], idx = [];
+    for (let j = 0; j <= ROWS; j++) {
+      for (let i = s * W; i <= (s + 1) * W; i++) {
+        const k = (j * COLS + i) * 3;
+        pos.push(P[k], P[k + 1], P[k + 2]);
+        col.push(C[k], C[k + 1], C[k + 2]);
+        nor.push(V[k], V[k + 1], V[k + 2]);
+      }
+    }
+    const row = W + 1;
+    for (let j = 0; j < ROWS; j++) for (let i = 0; i < W; i++) {
+      const a = j * row + i, b = a + row;
+      idx.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    geo.setIndex(idx);
+    g.add(new THREE.Mesh(geo, material));
+  }
   // two hills near the city: Hijiyama to the south-east and Mount Futaba to the east-north-east (positions and heights approximate)
-  for (const [x, z, r, h, seed] of [[2300, 1500, 900, 70, 5], [1900, -900, 800, 140, 8]]) g.add(new THREE.Mesh(mound(x, z, r, h, seed), m));
+  for (const [x, z, r, h, seed] of [[2300, 1500, 900, 70, 5], [1900, -900, 800, 140, 8]]) g.add(mound(x, z, r, h, seed, material));
   g.userData.hills = true;
   return g;
 }

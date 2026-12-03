@@ -39,3 +39,14 @@ WebP, 3 Dec 2026), `tools/hiroshima/make-ground-2k.cjs` into `textures/`:
 | `debris_d`, `debris_n`, `debris_r` | `concrete_debris` | rubble, on the ground and in the heaps after the bomb |
 
 Leaves are drawn in code (`leafTexture()`), as are the clumps of leaf cards that make the trees and the oleander bushes.
+
+## River maps (3 Dec 2026)
+
+Made small by `tools/hiroshima/make-water.cjs` into `textures/`:
+
+| File | From | Used for |
+| --- | --- | --- |
+| `riverbed_d`, `riverbed_n` | [Poly Haven](https://polyhaven.com) `river_small_rocks` (**CC0**, public domain, 2k, shrunk to 1024) | the pebbly riverbed seen through the shallow water |
+| `water_n` | `waternormals.jpg` from the [three.js](https://github.com/mrdoob/three.js) examples (**MIT** licence, 1024) | the small moving ripples on the rivers |
+
+The mountains round the city have no picture files: their shapes, colours and rock are made in code (`hills()` in `src/world/City.js`).
