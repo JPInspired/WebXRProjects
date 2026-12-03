@@ -817,6 +817,38 @@ function eave() {
   return quad([-0.5, 0, 0.5], [0.5, 0, 0.5], [0.5, 0.25, 0], [-0.5, 0.25, 0], 0, 0, 1, 0.25);
 }
 
+/** A park bench, 1.8 m long, its back towards -z: four seat slats, three back slats, two cast ends each with a leg, a back leg and an armrest. */
+function benchGeometry() {
+  const parts = [];
+  for (let i = 0; i < 4; i++) parts.push(new THREE.BoxGeometry(1.8, 0.035, 0.1).translate(0, 0.46, -0.16 + i * 0.11)); // the seat slats
+  for (let i = 0; i < 3; i++) parts.push(new THREE.BoxGeometry(1.8, 0.1, 0.03).rotateX(-0.15).translate(0, 0.62 + i * 0.14, -0.24 - i * 0.02)); // the back slats, leaning back
+  for (const s of [-1, 1]) {
+    const x = s * 0.82;
+    parts.push(new THREE.BoxGeometry(0.06, 0.45, 0.06).translate(x, 0.225, 0.2)); // the front leg
+    parts.push(new THREE.BoxGeometry(0.06, 0.45, 0.06).translate(x, 0.225, -0.2)); // the back leg
+    parts.push(new THREE.BoxGeometry(0.06, 0.55, 0.05).rotateX(-0.15).translate(x, 0.74, -0.25)); // the upright of the back
+    parts.push(new THREE.BoxGeometry(0.06, 0.04, 0.5).translate(x, 0.7, 0)); // the armrest
+    parts.push(new THREE.BoxGeometry(0.06, 0.25, 0.04).translate(x, 0.58, 0.22)); // the arm's front post
+    parts.push(new THREE.BoxGeometry(0.06, 0.06, 0.46).translate(x, 0.18, 0)); // the cross-bar under the seat
+  }
+  return mergeGeometries(parts.map((g) => g.toNonIndexed()), false);
+}
+
+/** A garden shrub, 1 m across: a twice-divided icosahedron with each point pushed in or out by a value worked out from where it is, flat-shaded for a leafy lumpiness (80 triangles). */
+function shrubGeometry() {
+  const g = new THREE.IcosahedronGeometry(0.5, 1);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const k = 1 + 0.16 * Math.sin(x * 17 + z * 9) * Math.sin(z * 13 - y * 11) + 0.08 * Math.sin(y * 23 + x * 5);
+    p.setXYZ(i, x * k, y * k, z * k);
+  }
+  const n = g.toNonIndexed();
+  n.deleteAttribute('uv');
+  n.computeVertexNormals();
+  return n;
+}
+
 /**
  * A rubble heap, 1 m across and about 1 m high at most: a craggy mound of broken stuff. Each point is pushed in or out by a value worked out from
  * where it is (so the seam of the sphere stays closed), with the ridges sharpened, and each facet is flat-shaded so the heap looks like lumps of
@@ -971,13 +1003,15 @@ export class City {
       puddle: new THREE.CircleGeometry(0.5, 9).rotateX(-Math.PI / 2), // (flat water: 9 triangles)
       lantern: new THREE.CylinderGeometry(0.5, 0.42, 1, 6, 1, true), // (a paper lantern: six sides, open ends, 1 m tall at scale 1)
       heap: rubbleHeap(),
-      bench: mergeGeometries([
-        new THREE.BoxGeometry(1.8, 0.07, 0.5).translate(0, 0.46, 0), // the seat
-        new THREE.BoxGeometry(1.8, 0.45, 0.06).translate(0, 0.78, -0.22), // the back
-        new THREE.BoxGeometry(0.08, 0.46, 0.46).translate(-0.78, 0.23, 0),
-        new THREE.BoxGeometry(0.08, 0.46, 0.46).translate(0.78, 0.23, 0),
-      ], false), // (a park bench, its back to -z: 48 triangles)
-      parkLampPole: new THREE.CylinderGeometry(0.06, 0.09, 3.6, 6).translate(0, 1.8, 0),
+      bench: benchGeometry(), // (a park bench, its back to -z: slatted seat and back, cast-iron ends with arms)
+      shrub: shrubGeometry(), // (a garden shrub: a lumpy flat-shaded mound of leaves)
+      parkLampPole: mergeGeometries([ // (a cast-iron post: a fluted base, a slim shaft, collars and a cup for the globe)
+        new THREE.CylinderGeometry(0.06, 0.09, 3.6, 8).translate(0, 1.8, 0),
+        new THREE.CylinderGeometry(0.15, 0.19, 0.5, 8).translate(0, 0.25, 0),
+        new THREE.CylinderGeometry(0.11, 0.15, 0.1, 8).translate(0, 0.55, 0),
+        new THREE.CylinderGeometry(0.09, 0.09, 0.06, 8).translate(0, 3.2, 0),
+        new THREE.CylinderGeometry(0.2, 0.07, 0.18, 8).translate(0, 3.57, 0),
+      ].map((g) => g.index ? g.toNonIndexed() : g), false),
       parkLampGlobe: new THREE.SphereGeometry(0.28, 8, 6).translate(0, 3.75, 0),
       stump: new THREE.CylinderGeometry(0.4, 0.55, 1, 6).translate(0, 0.5, 0), // (a chimney stump, such as a bathhouse's: 24 triangles)
       heapFar: rubbleHeap(6, 1), // the far city's mounds: seen from hundreds of metres, so a six-sided cone (6 triangles)
@@ -1510,7 +1544,7 @@ export class City {
       { mesh: instanced(this.geo.contact, M.contact, contacts), list: contacts, roof: true },
       { mesh: instanced(this.geo.fence, fenceMaterial, fences), list: fences, roof: true },
       { mesh: instanced(this.geo.fence, M.hedge, hedges), list: hedges, roof: true },
-      { mesh: instanced(this.geo.stone, M.shrub, shrubs), list: shrubs, roof: true },
+      { mesh: instanced(this.geo.shrub, M.shrub, shrubs), list: shrubs, roof: true },
       { mesh: instanced(this.geo.fence, M.interior, interiors), list: interiors, roof: true },
       { mesh: instanced(this.geo.fence, M.bicycle, bikes), list: bikes, roof: true },
       { mesh: instanced(this.geo.fence, M.cloth, cloths), list: cloths, roof: true },

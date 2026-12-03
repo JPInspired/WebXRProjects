@@ -26,6 +26,10 @@ export function utilityPoleGeometry() {
     for (const x of [0.65, 0.3]) parts.push(new THREE.CylinderGeometry(0.035, 0.05, 0.16, 6).translate(s * x, 6.63, 0)); // insulators on the top arm
     parts.push(new THREE.CylinderGeometry(0.035, 0.05, 0.14, 6).translate(s * 0.45, 5.97, 0));
   }
+  parts.push(new THREE.CylinderGeometry(0.22, 0.22, 0.7, 10).translate(0.34, 5.35, 0), new THREE.CylinderGeometry(0.24, 0.24, 0.05, 10).translate(0.34, 5.73, 0), new THREE.CylinderGeometry(0.24, 0.24, 0.05, 10).translate(0.34, 4.99, 0)); // the pole transformer, a can with lid and base
+  parts.push(new THREE.BoxGeometry(0.03, 0.4, 0.2).translate(0.1, 5.35, 0), new THREE.BoxGeometry(0.2, 0.28, 0.02).translate(0, 3.0, 0.15)); // its bracket, and the pole's number plate
+  parts.push(new THREE.CylinderGeometry(0.012, 0.012, 5.6, 4).rotateZ(0.42).translate(1.05, 3.1, 0)); // a stay wire down to the ground
+  for (const s of [-1, 1]) parts.push(new THREE.TorusGeometry(0.06, 0.012, 4, 8).translate(s * 0.45, 5.9, 0)); // telephone line rings
   for (let y = 2.2; y < 5.5; y += 0.4) parts.push(new THREE.BoxGeometry(0.12, 0.03, 0.03).translate(0, y, 0.14 * (Math.floor(y * 2.5) % 2 ? 1 : -1))); // the step bolts
   return merge(parts);
 }

@@ -6,8 +6,20 @@ import { rng } from './layout.js';
 
 /** A trunk of height 1 and radius 1 at the foot (the instance scales it): flared where it meets the ground, tapering up, capped at the top. */
 export function trunkGeometry() {
-  const prof = [[0, 0], [1.75, 0], [1.2, 0.05], [0.96, 0.3], [0.62, 1.0], [0, 1.0]].map(([r, y]) => new THREE.Vector2(r, y));
-  return new THREE.LatheGeometry(prof, 8);
+  const prof = [[0, 0], [1.75, 0], [1.3, 0.05], [1.0, 0.25], [0.84, 0.7], [0.62, 1.0], [0, 1.0]].map(([r, y]) => new THREE.Vector2(r, y));
+  const g = new THREE.LatheGeometry(prof, 10);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { // furrowed bark, and roots spreading over the ground (all worked out from where each point is, so the seam stays closed)
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const a = Math.atan2(z, x), r = Math.hypot(x, z);
+    if (r < 0.01) continue;
+    const furrow = 1 + 0.07 * Math.sin(a * 5 + y * 4) + 0.04 * Math.sin(a * 9 - y * 7);
+    const root = 1 + Math.max(0, Math.cos(a * 4 + 0.6)) ** 2 * 0.55 * Math.max(0, 1 - y / 0.14);
+    const k = y > 0.01 && y < 0.99 ? furrow * root : root;
+    p.setXYZ(i, x * k, y, z * k);
+  }
+  g.computeVertexNormals();
+  return g;
 }
 
 /** A limb: 1 long from its base, 1 thick at the base and a third of that at the tip, along +y. */

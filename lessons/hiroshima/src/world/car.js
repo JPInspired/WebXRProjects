@@ -79,7 +79,13 @@ export function carParts(style = 'modern') {
       dark.push(new THREE.CylinderGeometry(r + 0.09, r + 0.09, 0.03, 14).rotateX(Math.PI / 2).translate(x, r + 0.03, s * 0.795)); // the arch
       chrome.push(new THREE.CylinderGeometry(r * 0.56, r * 0.56, 0.02, 12).rotateX(Math.PI / 2).translate(x, r, s * 0.845)); // the rim
       chrome.push(new THREE.SphereGeometry(r * 0.2, 8, 5).scale(1, 1, 0.45).translate(x, r, s * 0.855)); // the hub cap
+      (classic ? chrome : dark).push(new THREE.TorusGeometry(r + 0.1, 0.02, 5, 16, Math.PI).translate(x, r, s * 0.812)); // the moulding round the top of the arch
     }
+  }
+  // the window sills and mirror stalks
+  for (const s of [-1, 1]) {
+    (classic ? chrome : dark).push(box(classic ? 1.9 : 2.2, 0.025, 0.02, classic ? -0.05 : -0.1, 0.99, s * 0.93));
+    dark.push(box(0.03, 0.03, 0.12, 0.7, 0.98, s * 0.76)); // the mirror's stalk
   }
   // bumpers, grille, trim
   const front = [], rear = [];
@@ -90,11 +96,19 @@ export function carParts(style = 'modern') {
     for (const s of [-1, 1]) chrome.push(box(3.2, 0.025, 0.012, 0, 0.62, s * 0.812)); // a trim line along each side
     for (const s of [-1, 1]) front.push(new THREE.SphereGeometry(0.13, 10, 8).scale(0.6, 1, 1).translate(1.97, 0.8, s * 0.56)); // round headlamps
     for (const s of [-1, 1]) rear.push(box(0.05, 0.1, 0.22, -2.03, 0.84, s * 0.62));
+    chrome.push(new THREE.ConeGeometry(0.03, 0.14, 6).rotateZ(-Math.PI / 2).translate(1.98, 0.9, 0)); // the bonnet ornament
+    for (const s of [-1, 1]) chrome.push(new THREE.TorusGeometry(0.15, 0.015, 5, 12).rotateY(Math.PI / 2).translate(1.97, 0.8, s * 0.56)); // the chrome rim of each headlamp
+    dark.push(new THREE.CylinderGeometry(0.035, 0.035, 0.4, 6).rotateZ(Math.PI / 2).translate(-1.9, 0.2, 0.45)); // the exhaust
   } else {
     dark.push(box(0.1, 0.18, 1.5, 2.06, 0.42, 0), box(0.1, 0.18, 1.5, -2.06, 0.44, 0)); // integral bumpers' dark lower parts
     dark.push(box(0.04, 0.12, 0.8, 2.04, 0.62, 0)); // the grille
     for (const s of [-1, 1]) front.push(box(0.06, 0.09, 0.36, 2.0, 0.8, s * 0.6));
     for (const s of [-1, 1]) rear.push(box(0.05, 0.1, 0.34, -2.04, 0.88, s * 0.6));
+    for (const s of [-1, 1]) front.push(box(0.04, 0.05, 0.12, 2.04, 0.5, s * 0.62)); // fog lamps low in the bumper
+    body.push(box(0.3, 0.035, 1.3, -1.9, 1.02, 0)); // the little spoiler on the tail
+    dark.push(box(0.05, 0.1, 0.05, -1.88, 0.96, 0.55), box(0.05, 0.1, 0.05, -1.88, 0.96, -0.55), box(2.7, 0.07, 0.04, 0, 0.28, 0.79), box(2.7, 0.07, 0.04, 0, 0.28, -0.79)); // its stands, and the skirts along the sills
+    for (const s of [-1, 1]) chrome.push(box(1.7, 0.02, 0.025, -0.2, 1.545, s * 0.6)); // roof rails
+    dark.push(new THREE.CylinderGeometry(0.008, 0.008, 0.5, 4).translate(-0.75, 1.77, 0.45)); // the aerial
   }
   chrome.push(box(0.03, 0.11, 0.36, 2.09, 0.46, 0), box(0.03, 0.11, 0.36, -2.09, 0.5, 0)); // number plates (pale)
   return { body: merge(body), glass: merge(glass), dark: merge(dark), chrome: merge(chrome), front: merge(front), rear: merge(rear) };
