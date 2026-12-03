@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { rng } from './layout.js';
+import { OPEN } from './openings.js';
 
 // Pictures drawn once in code (no image files): house fronts, roof tiles, concrete facades, the hall's walls,
 // stone, and soft puffs for smoke and cloud.
@@ -52,11 +53,22 @@ function grain(g, w, h, amount = 0.08, rand = Math.random, size = 2) {
  * lattice window). Burnt = the same, charred.
  */
 export function houseTextures(burnt = false) {
-  const W = 1024, H = 256;
-  // drawn at twice the size (sharper up close), in the same 1024 × 256 layout
-  const [c, g] = canvas(W * 2, H * 2);
-  g.scale(2, 2);
+  const W = 1024, H = 256, S = 4;
+  // drawn at four times the size (sharper up close), in the same 1024 × 256 layout
+  const [c, g] = canvas(W * S, H * S);
+  g.scale(S, S);
   const r = rng(burnt ? 7 : 3);
+  const O = OPEN.old;
+  // where a 3D part (houseDetail.js) stands over an opening, the picture shows only the dark recess behind it
+  const recess = ([x, y, w, h], panel) => {
+    g.fillStyle = burnt ? '#0e0b09' : '#241a13';
+    g.fillRect(panel + x, y, w, h);
+    const sh = g.createLinearGradient(0, y, 0, y + 26);
+    sh.addColorStop(0, 'rgba(0,0,0,0.55)');
+    sh.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = sh;
+    g.fillRect(panel + x, y, w, 26);
+  };
   const board = (x, w, y, h, base) => {
     g.fillStyle = base;
     g.fillRect(x, y, w, h);
@@ -65,22 +77,13 @@ export function houseTextures(burnt = false) {
       g.fillRect(i, y, 1.5, h);
     }
   };
-  const lattice = (x, w, y, h, bar, gap, color) => {
-    g.fillStyle = 'rgba(15,10,8,0.85)';
-    g.fillRect(x, y, w, h);
-    g.fillStyle = color;
-    for (let i = x; i < x + w; i += gap) g.fillRect(i, y, bar, h);
-    g.fillRect(x, y, w, 4);
-    g.fillRect(x, y + h - 4, w, 4);
-  };
   const wood = burnt ? '#1c1714' : '#5a4232';
-  const woodLight = burnt ? '#2a221d' : '#7a5c44';
   const plaster = burnt ? '#3a3431' : '#d9d0bd';
   // 1. shop front
   board(0, 256, 0, H, wood);
   g.fillStyle = plaster;
   g.fillRect(0, 0, 256, 70);
-  lattice(20, 100, 110, 130, 5, 11, woodLight);
+  recess(O.shop.koshi, 0);
   g.fillStyle = burnt ? '#2b2522' : '#2f3f5a'; // noren curtain over the doorway
   g.fillRect(140, 100, 96, 50);
   g.fillStyle = burnt ? '#120f0d' : '#1b1510';
@@ -98,8 +101,8 @@ export function houseTextures(burnt = false) {
   board(256, 256, 0, H, wood);
   g.fillStyle = plaster;
   g.fillRect(256, 0, 256, 80);
-  lattice(276, 110, 110, 90, 4, 9, woodLight);
-  lattice(400, 92, 96, 160, 4, 14, woodLight);
+  recess(O.home.koshiA, 256);
+  recess(O.home.koshiB, 256);
   // 3. side wall
   board(512, 256, 120, 136, wood);
   g.fillStyle = plaster;
@@ -108,7 +111,7 @@ export function houseTextures(burnt = false) {
   g.fillStyle = plaster;
   g.fillRect(768, 0, 256, H);
   board(768, 256, 200, 56, wood);
-  lattice(820, 150, 70, 80, 4, 10, woodLight);
+  recess(O.upper.koshi, 768);
   // the timber frame showing through the plaster: posts at the corners and a beam under each plaster band
   const post = burnt ? '#141110' : '#3b2b20';
   g.fillStyle = post;
@@ -118,9 +121,6 @@ export function houseTextures(burnt = false) {
   g.fillRect(588, 28, 104, 62);
   g.fillStyle = burnt ? '#2b2420' : '#ebe4d2';
   g.fillRect(594, 34, 92, 50);
-  g.fillStyle = burnt ? '#1a1513' : '#6b5040';
-  for (let i = 1; i < 4; i++) g.fillRect(594 + i * 23, 34, 2, 50);
-  g.fillRect(594, 58, 92, 2);
   if (!burnt) {
     // a paper lantern (chochin) by the shop's doorway, and a potted plant by the home's door
     const lg = g.createRadialGradient(128, 112, 2, 128, 112, 16);
@@ -160,13 +160,14 @@ export function houseTextures(burnt = false) {
     g.fillRect(x, r() * 40, 1 + r() * 2, 30 + r() * 80);
   }
   grain(g, W, H, burnt ? 0.2 : 0.12, r);
+  grain(g, W, H, burnt ? 0.14 : 0.1, r, 0.5); // (and a finer one, which only shows up close)
   const t0 = tex(c);
   // a relief map from the same picture: the lattices, boards and posts stand in and out of the wall (light = proud, dark = sunk)
-  const [bc, bg] = canvas(c.width, c.height);
+  const [bc, bg] = canvas(c.width / 2, c.height / 2); // (the relief needs less detail than the colour)
   const bump = tex(bc, { srgb: false });
   const drawBump = () => {
     bg.filter = 'grayscale(1) contrast(1.4) blur(0.7px)';
-    bg.drawImage(c, 0, 0);
+    bg.drawImage(c, 0, 0, bc.width, bc.height);
     bg.filter = 'none';
     bump.needsUpdate = true;
   };
@@ -204,9 +205,10 @@ export function houseTextures(burnt = false) {
  */
 export function townHouseTextures(style) {
   const modern = style === 'modern';
-  const W = 1024, H = 256;
-  const [c, g] = canvas(W * 2, H * 2);
-  g.scale(2, 2);
+  const W = 1024, H = 256, S = 3;
+  const [c, g] = canvas(W * S, H * S);
+  g.scale(S, S);
+  const O = OPEN[modern ? 'modern' : 'new'];
   const r = rng(modern ? 21 : 17);
   const wall = modern ? '#e6e3dc' : '#d8cfba';
   const lower = modern ? '#b9b6ae' : '#7a6a58';
@@ -233,33 +235,31 @@ export function townHouseTextures(style) {
   g.fillStyle = modern ? '#35383d' : '#3d4a3c'; g.fillRect(8, 46, 240, 28); // the sign band
   g.fillStyle = modern ? '#f0eee8' : '#e8dfc4'; g.font = 'bold 17px serif';
   for (let i = 0; i < 5; i++) g.fillText(['薬', '店', '書', '茶', '屋', '食', '堂'][Math.floor(r() * 7)], 30 + i * 40, 68);
-  window2(14, 96, 150, 120, 3); // the glass shop front
-  g.fillStyle = frame; g.fillRect(180, 92, 62, 164); // the door
-  g.fillStyle = glassLight; g.fillRect(188, 100, 46, 74);
-  if (!modern) { // a striped awning over the shop front
-    for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#f1ede2' : '#b5352c'; g.fillRect(8 + i * 30, 78, 30, 14); }
-  } else { // the roll shutter box and a small light
-    g.fillStyle = '#c9c7c0'; g.fillRect(8, 78, 240, 10);
-  }
+  window2(...O.shop.front); // the glass shop front
+  g.fillStyle = frame; g.fillRect(...O.shop.door.slice(0, 4)); // the door
+  g.fillStyle = glassLight; g.fillRect(O.shop.door[0] + 8, O.shop.door[1] + 8, 46, 74);
+  // the awning (1958) and the roll-shutter box (today) are solid parts now (houseDetail.js): the picture keeps only the shade under them
+  const shade = g.createLinearGradient(0, 78, 0, 112);
+  shade.addColorStop(0, modern ? 'rgba(40,36,30,0.25)' : 'rgba(40,36,30,0.5)'); shade.addColorStop(1, 'rgba(40,36,30,0)');
+  g.fillStyle = shade; g.fillRect(8, 78, 240, 34);
   // 2. home
   panel(256);
   if (!modern) board(256, H - 62, 256, 62);
-  window2(280, 70, 90, 70, 2);
-  window2(400, 70, 70, 70, 2);
-  g.fillStyle = frame; g.fillRect(412, 156, 56, 100); // the front door
-  g.fillStyle = modern ? '#d0cdc5' : '#b8a98e'; g.fillRect(418, 164, 44, 36);
+  window2(256 + O.home.winA[0], ...O.home.winA.slice(1));
+  window2(256 + O.home.winB[0], ...O.home.winB.slice(1));
+  g.fillStyle = frame; g.fillRect(256 + O.home.door[0], O.home.door[1], O.home.door[2], O.home.door[3]); // the front door
+  g.fillStyle = modern ? '#d0cdc5' : '#b8a98e'; g.fillRect(256 + O.home.door[0] + 6, O.home.door[1] + 8, 44, 36);
   g.fillStyle = '#d8d6cf'; g.fillRect(296, 228, 22, 20); // a number plate / light by the door
   // 3. side wall: plain, a small window and (today) a vent
   panel(512);
   if (!modern) board(512, H - 62, 256, 62);
-  window2(600, 60, 60, 50, 2);
+  window2(512 + O.side.win[0], ...O.side.win.slice(1));
   if (modern) { g.fillStyle = '#9b9890'; g.fillRect(540, 176, 24, 16); }
-  // 4. upper floor: plaster with sash windows; today a balcony rail
+  // 4. upper floor: plaster with sash windows (today a balcony: a solid part, its rail not painted)
   panel(768);
-  window2(792, 56, 80, 86, 2);
-  window2(900, 56, 80, 86, 2);
-  if (modern) { g.fillStyle = '#5c6066'; for (let x = 784; x < 990; x += 10) g.fillRect(x, 160, 2, 34); g.fillRect(784, 158, 206, 3); g.fillRect(784, 194, 206, 3); }
-  else { g.fillStyle = frame; g.fillRect(768, 150, 256, 6); }
+  window2(768 + O.upper.winA[0], ...O.upper.winA.slice(1));
+  window2(768 + O.upper.winB[0], ...O.upper.winB.slice(1));
+  if (modern) { g.fillStyle = 'rgba(20,20,24,0.28)'; g.fillRect(768 + O.upper.balcony[0], O.upper.balcony[1], O.upper.balcony[2], O.upper.balcony[3]); } // (the dark of the room behind the rail)
   // shade under the eaves, dust at the foot, faint rain streaks
   for (const x of [0, 256, 512, 768]) {
     const top = g.createLinearGradient(0, 0, 0, 30);
@@ -274,11 +274,12 @@ export function townHouseTextures(style) {
     g.fillRect(r() * W, r() * 40, 1 + r() * 2, 30 + r() * 80);
   }
   grain(g, W, H, modern ? 0.07 : 0.11, r);
+  grain(g, W, H, modern ? 0.05 : 0.08, r, 0.5); // (and a finer one, which only shows up close)
   const t0 = tex(c);
-  const [bc, bg] = canvas(c.width, c.height);
+  const [bc, bg] = canvas(c.width / 2, c.height / 2);
   const bump = tex(bc, { srgb: false });
   bg.filter = 'grayscale(1) contrast(1.3) blur(0.7px)';
-  bg.drawImage(c, 0, 0);
+  bg.drawImage(c, 0, 0, bc.width, bc.height);
   bump.needsUpdate = true;
   return { map: t0, bump };
 }

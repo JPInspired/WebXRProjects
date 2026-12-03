@@ -6,6 +6,11 @@ import {
 } from './layout.js';
 import { houseTextures, townHouseTextures, facadeTexture, barkTexture, leafTexture, detail } from './textures.js';
 import { hallIntact, hallRuin, hallFootprint } from './Hall.js';
+import { detailGeometry, detailMaterials } from './houseDetail.js';
+import { NOM } from './openings.js';
+
+const DETAIL_CELL = 64; // the solid parts of the houses (frames, sills, lattices) are grouped in squares this wide...
+const DETAIL_RADIUS = 130; // ...and only the squares this near the viewer are drawn (the painted front does the rest at a distance)
 
 // The city around the hall, built in code, once per moment:
 //   before   the wooden city of 1945: about 2,700 houses and shops near you, thousands more further out
@@ -975,6 +980,8 @@ export class City {
     houses.push({ mesh: instanced(this.geo.roof, M.roof, roofs), list: roofs, roof: true });
     houses.push({ mesh: instanced(this.geo.eave, M.eave, eaves), list: eaves, roof: true });
     houses.push(...this.houseTrim(bodies, roofs, walk, true));
+    e.details = this.houseDetail('old', bodies);
+    houses.push(...e.details);
     houses.push({ mesh: instanced(this.geo.box, M.concrete, concrete), list: concrete, concrete: true });
     houses.push({ mesh: instanced(this.geo.box, M.flatRoof, flat), list: flat, concrete: true });
     for (const h of houses) group.add(h.mesh);
@@ -1068,6 +1075,33 @@ export class City {
       { mesh: instanced(this.geo.fascia, M.fascia, fascias), list: fascias, roof: true },
       { mesh: instanced(this.geo.soffit, M.fascia, soffits), list: soffits, roof: true },
     ].filter((s) => s.list.length);
+  }
+
+  /**
+   * The solid parts of every near house's front and sides (houseDetail.js): frames, sills, lintels, the lattice, awnings, balconies. They
+   * are the costly part of a house (a few hundred triangles each), so they are grouped in squares of the city and only the squares near the
+   * viewer are drawn (see update). Each stands on its house's place and size, so in 1945 it falls with the house when the blast reaches it.
+   */
+  houseDetail(style, bodies) {
+    const sets = [], materials = detailMaterials(style), white = new THREE.Color(0xffffff);
+    bodies.forEach((list, kind) => {
+      const cells = new Map();
+      for (const b of list) {
+        if (b.sx >= 10) continue; // (the far clusters are too far to show any)
+        const key = `${Math.floor(b.x / DETAIL_CELL)},${Math.floor(b.z / DETAIL_CELL)}`;
+        if (!cells.has(key)) cells.set(key, []);
+        cells.get(key).push({ x: b.x, y: 0, z: b.z, sx: b.sx / NOM.W, sy: (kind % 2 ? b.sy / 2 : b.sy) / NOM.G, sz: b.sz / NOM.D, ry: b.ry, c: white, dist: b.dist });
+      }
+      if (!cells.size) return;
+      const geo = detailGeometry(style, kind);
+      for (const items of cells.values()) {
+        const mesh = instanced(geo, materials, items);
+        mesh.receiveShadow = true;
+        const cx = items.reduce((s, it) => s + it.x, 0) / items.length, cz = items.reduce((s, it) => s + it.z, 0) / items.length;
+        sets.push({ mesh, list: items, roof: true, cx, cz });
+      }
+    });
+    return sets;
   }
 
   // ───────────── 1945, the afternoon ─────────────
@@ -1168,6 +1202,8 @@ export class City {
     bodies.forEach((b, i) => { if (b.length) group.add(instanced(this.geo.body[i], front, b)); });
     group.add(instanced(this.geo.roof, M.roof, roofs));
     for (const s of this.houseTrim(bodies, roofs, walk, false, today ? M.blockWall : M.fence)) group.add(s.mesh);
+    e.details = this.houseDetail(today ? 'modern' : 'new', bodies);
+    for (const s of e.details) group.add(s.mesh);
     // the shops (the first two kinds of house) hang a projecting sign over the street at the front corner
     const signs = [], sr = rng(today ? 41 : 42);
     const hues = today ? [0xd9362c, 0x1f6fc4, 0xf2c230, 0x2a9d5a, 0xf0f0ec] : [0xa83a2e, 0x2f5a8a, 0xe6dcc0, 0x3d6a46];
@@ -1548,6 +1584,14 @@ export class City {
     this.water.uniforms.time.value = t;
     const e = this.current;
     if (!e) return;
+    // only the squares of house detail near the viewer are drawn (checked five times a second, and at once when the moment changes)
+    this.cullTimer = (this.cullTimer ?? 0) - dt;
+    if (this.cullTimer <= 0 || this.culled !== e) {
+      this.cullTimer = 0.2;
+      this.culled = e;
+      const p = this.app.viewerHead();
+      for (const s of e.details ?? []) s.mesh.visible = Math.hypot(s.cx - p.x, s.cz - p.z) < DETAIL_RADIUS;
+    }
     for (const b of e.boats ?? []) { // the boats ride the water
       b.position.y = WATER_Y - 0.12 + Math.sin(t * 0.9 + b.userData.phase) * 0.035;
       b.rotation.z = Math.sin(t * 0.7 + b.userData.phase * 2) * 0.02;
