@@ -11,19 +11,6 @@ if (!src || !out) throw new Error('usage: node make-textures.cjs <downloaded fol
 const MAPS = {
   'roof_n': ['grey_roof_tiles_nor_gl_1k.jpg', 92],
   'stone_n': ['japanese_stone_wall_nor_gl_1k.jpg', 92],
-  'dirt_n': ['dirt_nor_gl_1k.jpg', 92],
-  'dirt_r': ['dirt_Rough_1k.jpg', 85],
-  'burned_n': ['burned_ground_01_nor_gl_1k.jpg', 92],
-  'burned_r': ['burned_ground_01_Rough_1k.jpg', 85],
-  'asphalt_d': ['asphalt_05_Diffuse_1k.jpg', 82],
-  'asphalt_n': ['asphalt_05_nor_gl_1k.jpg', 92],
-  'asphalt_r': ['asphalt_05_Rough_1k.jpg', 85],
-  'grass_d': ['grass_path_2_Diffuse_1k.jpg', 82],
-  'grass_n': ['grass_path_2_nor_gl_1k.jpg', 92],
-  'grass_r': ['grass_path_2_Rough_1k.jpg', 85],
-  'debris_d': ['concrete_debris_Diffuse_1k.jpg', 82],
-  'debris_n': ['concrete_debris_nor_gl_1k.jpg', 92],
-  'debris_r': ['concrete_debris_Rough_1k.jpg', 85],
   'concrete_n': ['concrete_wall_003_nor_gl_1k.jpg', 92],
 };
 (async () => {

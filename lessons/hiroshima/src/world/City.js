@@ -1001,7 +1001,7 @@ function streetDetail(g, X, Z, k, era, road) {
  */
 function ground(era) {
   const R = { x0: -320, x1: 420, z0: -220, z1: 520 };
-  const S = 2048;
+  const S = 3072;
   const c = document.createElement('canvas');
   c.width = c.height = S;
   const g = c.getContext('2d');
@@ -1056,10 +1056,10 @@ function ground(era) {
   g.fillStyle = era === 'after' ? '#4d453f' : park ? '#7f8f58' : '#8b8d62';
   g.fillRect(X(-5), Z(-22), 32 * k, 50 * k);
   // grain, and scorch marks after the bomb
-  for (let i = 0; i < 90000; i++) {
+  for (let i = 0; i < 200000; i++) {
     const v = r();
     g.fillStyle = v > 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.07)';
-    g.fillRect(r() * S, r() * S, 2 + r() * 3, 2 + r() * 3);
+    g.fillRect(r() * S, r() * S, 3 + r() * 4, 3 + r() * 4);
   }
   if (era === 'after') {
     for (let i = 0; i < 400; i++) {
@@ -1081,8 +1081,8 @@ function ground(era) {
   // two kinds of real ground, each with colour, relief and roughness (CC0, Poly Haven): A is the main one (earth, asphalt, burnt earth),
   // B is grass (or, in the ruins, patches of rubble)
   const SURFACES = {
-    before: [['dirt', 'dirt_n', 'dirt_r'], ['grass_d', 'grass_n', 'grass_r']],
-    after: [['burned_ground_01', 'burned_n', 'burned_r'], ['debris_d', 'debris_n', 'debris_r']],
+    before: [['dirt_d', 'dirt_n', 'dirt_r'], ['grass_d', 'grass_n', 'grass_r']],
+    after: [['burned_d', 'burned_n', 'burned_r'], ['debris_d', 'debris_n', 'debris_r']],
     rebuilt: [['asphalt_d', 'asphalt_n', 'asphalt_r'], ['grass_d', 'grass_n', 'grass_r']],
     today: [['asphalt_d', 'asphalt_n', 'asphalt_r'], ['grass_d', 'grass_n', 'grass_r']],
   };
@@ -1091,7 +1091,7 @@ function ground(era) {
   const mat = new THREE.ShaderMaterial({
     uniforms: {
       near: { value: near },
-      dA: { value: dA.endsWith('_d') ? detail(dA) : photo(dA) },
+      dA: { value: detail(dA) },
       nA: { value: detail(nA) },
       rA: { value: detail(rA) },
       dB: { value: detail(dB) },
