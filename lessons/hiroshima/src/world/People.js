@@ -39,23 +39,49 @@ const DRESS = {
 };
 
 /**
- * A solid as a part: smooth-shaded unless it is a box, coloured, with the hip/shoulder it turns about (`joint`: x, y, z, swing weight, 0 for none)
- * and the knee/elbow that bends it further (`knee`: x, y, z, weight; positive for a knee, negative for an elbow, 0 for none).
+ * A solid as a part, with the look of cloth or skin and not of plastic: each vertex is a little lighter or darker than its neighbours, and darker
+ * towards the bottom of the part (where light does not reach). `joint` is the hip/shoulder it turns about (x, y, z, swing weight, 0 for none), `knee` the
+ * knee/elbow that bends it further (positive weight for a knee, negative for an elbow), `torso` 1 for the upper body (which twists as they walk).
  */
-function part(geo, color, joint = [0, 0, 0, 0], knee = [0, 0, 0, 0]) {
+function part(geo, color, joint = [0, 0, 0, 0], knee = [0, 0, 0, 0], torso = 0, grain = 0.06) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   g.deleteAttribute('uv');
-  const n = g.attributes.position.count, c = new THREE.Color(color), col = new Float32Array(n * 3), jt = new Float32Array(n * 4), kn = new Float32Array(n * 4);
-  for (let i = 0; i < n; i++) { col.set([c.r, c.g, c.b], i * 3); jt.set(joint, i * 4); kn.set(knee, i * 4); }
+  const p = g.attributes.position, n = p.count, c = new THREE.Color(color), col = new Float32Array(n * 3), jt = new Float32Array(n * 4), kn = new Float32Array(n * 4), tw = new Float32Array(n);
+  g.computeBoundingBox();
+  const y0 = g.boundingBox.min.y, span = Math.max(1e-4, g.boundingBox.max.y - y0);
+  for (let i = 0; i < n; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const k = (0.84 + 0.16 * (y - y0) / span) * (1 + grain * Math.sin(x * 61 + y * 43 + z * 37) * Math.sin(y * 29 - z * 53));
+    col.set([c.r * k, c.g * k, c.b * k], i * 3);
+    jt.set(joint, i * 4);
+    kn.set(knee, i * 4);
+    tw[i] = torso;
+  }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setAttribute('joint', new THREE.BufferAttribute(jt, 4));
   g.setAttribute('knee', new THREE.BufferAttribute(kn, 4));
+  g.setAttribute('torso', new THREE.BufferAttribute(tw, 1));
   return g;
 }
 const sph = (rx, ry, rz, x, y, z, w = 7, h = 5) => new THREE.SphereGeometry(1, w, h).scale(rx, ry, rz).translate(x, y, z);
 const cyl = (rt, rb, len, x, yTop, z, sides = 7, open = false) => new THREE.CylinderGeometry(rt, rb, len, sides, 1, open).translate(x, yTop - len / 2, z);
 const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 const darken = (hex, k) => new THREE.Color(hex).multiplyScalar(k);
+/** A solid of revolution about the y axis, from a profile of [radius, y] points going up, with its depth squashed to `zs`. Centred on the axis. */
+function lathe(profile, sides = 8, zs = 1) {
+  const g = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), sides);
+  return zs === 1 ? g : g.scale(1, 1, zs);
+}
+/** Pushes a surface in and out along its normal in folds, so cloth hangs in creases and not in a smooth tube. Do it on a shape centred on its axis. */
+function wrinkle(g, amp, f = 5, seed = 0) {
+  const p = g.attributes.position, n = g.attributes.normal;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x);
+    const d = amp * (0.6 * Math.sin(a * f + y * 17 + seed) + 0.4 * Math.sin(a * (f + 2) - y * 31 + seed * 2));
+    p.setXYZ(i, x + n.getX(i) * d, y, z + n.getZ(i) * d);
+  }
+  return g;
+}
 
 /**
  * One person. `kind`: 'man', 'woman', 'boy', 'girl', 'elderM', 'elderW'. Faces +z, feet at y = 0. Returns {geometry, height, amp, pace}.
@@ -72,21 +98,21 @@ function person(era, kind, seed) {
   const stout = 0.9 + r() * 0.26 + (elder ? 0.05 : 0);
   const skin = pick(r, SKIN);
   const hairCol = elder ? pick(r, r() < 0.7 ? HAIR_GREY : HAIR_BLACK) : today && !child && r() < 0.18 ? pick(r, [0x5a3a24, 0x7a5030, 0x3a2418]) : pick(r, HAIR_BLACK);
-  const hipY = 0.52 * h, kneeY = 0.28 * h, ankleY = 0.04 * h, shY = 0.81 * h;
-  const headR = h * (child ? 0.093 - 0.016 * kidSize : 0.074), headY = h - headR * 1.12;
-  const wTor = (female ? 0.1 : 0.118) * h * stout, wHip = (female ? 0.106 : 0.1) * h * stout;
-  // the upper body leans: a stoop in the old, a little in everybody who walks
-  const tilt = elder ? 0.17 : child ? 0.03 : 0.05;
+  const hipY = 0.52 * h, kneeY = 0.285 * h, ankleY = 0.035 * h, shY = 0.82 * h;
+  const headR = h * (child ? 0.093 - 0.018 * kidSize : 0.064), headY = h - headR * 1.1;
+  // the shoulder, chest, waist and hip radii (m): a man broad at the shoulder, a woman narrow at the waist
+  const sho = (female ? 0.098 : 0.118) * h * stout, chest = (female ? 0.094 : 0.108) * h * stout, waist = (female ? 0.078 : 0.096) * h * stout, hip = (female ? 0.106 : 0.1) * h * stout;
+  const tilt = elder ? 0.17 : child ? 0.03 : 0.05; // the upper body leans: a stoop in the old, a little in everybody
   const lean = (p) => new THREE.Vector3(...p).sub(new THREE.Vector3(0, hipY, 0)).applyAxisAngle(new THREE.Vector3(1, 0, 0), tilt).add(new THREE.Vector3(0, hipY, 0)).toArray();
   const parts = [];
-  // `up` parts (torso, arms, head and what is on it) lean with the upper body, their pivots too
-  const add = (g, col, joint, knee, up = true) => {
+  // `up` parts (torso, arms, head and what is on it) lean and twist with the upper body, their pivots too
+  const add = (g, col, joint, knee, up = true, grain) => {
     if (up) {
       g.translate(0, -hipY, 0).rotateX(tilt).translate(0, hipY, 0);
       if (joint && joint[3]) joint = [...lean(joint.slice(0, 3)), joint[3]];
       if (knee && knee[3]) knee = [...lean(knee.slice(0, 3)), knee[3]];
     }
-    parts.push(part(g, col, joint, knee));
+    parts.push(part(g, col, joint, knee, up ? 1 : 0, grain));
   };
   const robed = (kind === 'woman' || kind === 'elderW') && ((!today && r() < (war ? 0.28 : 0.2)) || (today && r() < 0.05));
   let top = female ? pick(r, child ? D.girlTop : D.womanTop) : pick(r, child ? D.boyTop : D.manTop);
@@ -98,76 +124,106 @@ function person(era, kind, seed) {
   const shortSleeve = today ? r() < 0.7 : war ? r() < 0.6 : r() < 0.5;
   const uniformTop = war && !female && !child && [0x8a8466, 0x7b7658, 0x908a6c].includes(top); // the national uniform
   const suit = !war && !female && !child && [0x23262e, 0x2b3340, 0x3a3d46, 0x4a5568, 0x3a3835].includes(top);
+  const baggy = war && female ? 1.22 : war && !child ? 1.08 : 1; // wartime monpe and men's trousers are cut full
   let amp = 1;
 
-  // ---- legs: a thigh and a shin each (the shin bends at the knee), a foot, and the hem
-  const legX = wHip * 0.55, legR = h * 0.043 * stout;
+  // ---- legs: a thigh and a shin each (the shin bends at the knee), a kneecap, a foot, the hem
+  const legX = hip * 0.52, S = h * stout;
   if (robed) amp = 0.3;
   else {
     for (const s of [-1, 1]) {
       const jt = [s * legX, hipY, 0, s], kn = [s * legX, kneeY, 0, 1];
       const bare = skirtOn || (child && !war && !uniformSchool && r() < 0.5) || (today && kind === 'boy' && r() < 0.4) || (child && war && kind === 'boy' && r() < 0.5);
       const legCol = bare ? skin : leg;
-      add(cyl(legR * 1.3, legR * 1.0, hipY - kneeY, s * legX, hipY, 0, 6, true), legCol, jt, undefined, false);
-      add(cyl(legR * 1.0, legR * 0.72, kneeY - ankleY, s * legX, kneeY, 0, 6, true), legCol, jt, kn, false);
-      if (war && !female && !child && r() < 0.65) add(cyl(legR * 0.88, legR * 0.74, h * 0.2, s * legX, kneeY - h * 0.03, 0, 6, true), 0xa49a74, jt, kn, false); // wound gaiters
-      else if (!bare) add(cyl(legR * 0.78, legR * 0.8, h * 0.022, s * legX, ankleY + h * 0.02, 0, 6, true), darken(leg, 0.8), jt, kn, false); // the hem
-      if (bare && (uniformSchool || (child && today))) add(cyl(legR * 0.76, legR * 0.72, h * 0.12, s * legX, ankleY + h * 0.12, 0, 6, true), WHITE, jt, kn, false); // socks
+      const cloth = !bare;
+      const thigh = lathe([[0.039 * baggy, kneeY], [0.047 * baggy, kneeY + 0.09 * h], [0.058 * baggy, hipY - 0.08 * h], [0.066 * baggy, hipY + 0.02 * h]].map(([a, y]) => [a * S, y]), 6);
+      const shin = lathe([[0.025 * (baggy > 1.1 ? 1.5 : 1), ankleY], [0.034 * (baggy > 1.1 ? 1.35 : 1), ankleY + 0.07 * h], [0.044 * baggy, kneeY - 0.09 * h], [0.04 * baggy, kneeY]].map(([a, y]) => [a * S, y]), 6);
+      if (cloth) { wrinkle(thigh, 0.004 * S, 4, s); wrinkle(shin, 0.0035 * S, 4, s + 1); }
+      add(thigh.translate(s * legX, 0, 0), legCol, jt, undefined, false);
+      add(shin.translate(s * legX, 0, 0), legCol, jt, kn, false);
+      add(sph(0.041 * S, 0.041 * S, 0.04 * S, s * legX, kneeY, 0.002, 4, 3), legCol, jt, kn, false); // the knee, covering the joint
+      if (war && !female && !child && r() < 0.65) add(lathe([[0.04 * S, kneeY - 0.18 * h], [0.047 * S, kneeY - 0.1 * h], [0.047 * S, kneeY - 0.02 * h]], 6).translate(s * legX, 0, 0), 0xa49a74, jt, kn, false); // wound gaiters
+      else if (cloth) add(lathe([[0.03 * S * (baggy > 1.1 ? 1.5 : 1), ankleY + h * 0.026], [0.032 * S * (baggy > 1.1 ? 1.5 : 1), ankleY + h * 0.05]], 6).translate(s * legX, 0, 0), darken(leg, 0.75), jt, kn, false); // the hem
+      if (bare && (uniformSchool || (child && today))) add(lathe([[0.03 * S, ankleY + h * 0.02], [0.036 * S, ankleY + h * 0.1]], 6).translate(s * legX, 0, 0), WHITE, jt, kn, false); // socks
       const shoe = war ? pick(r, [0x2a231d, 0x6b5a3e, 0xd0c5a0]) : today ? pick(r, [0x1b1b1d, 0xf0f0ec, 0x4a4a52, 0x8a2a2a]) : pick(r, [0x1b1b1d, 0x3a2a1e]);
-      add(sph(h * 0.024, h * 0.02, h * 0.056, s * legX, ankleY - h * 0.01, h * 0.026, 5, 3), shoe, jt, kn, false);
+      add(sph(0.027 * S, 0.02 * S, 0.062 * S, s * legX, ankleY - h * 0.012, h * 0.03, 6, 4), shoe, jt, kn, false);
     }
   }
 
-  // ---- the lower garment, the waist and the torso
-  const pelvisCol = robed ? 0 : skirtOn ? (uniformSchool ? 0x20283c : pick(r, D.womanLeg)) : leg;
+  // ---- the torso: shoulders, chest, waist, hip, as one shaped body; the pelvis below it is the trousers or skirt
+  const pelvisCol = skirtOn ? (uniformSchool ? 0x20283c : pick(r, D.womanLeg)) : leg;
+  const waistY = hipY + 0.1 * h, zs = female ? 0.7 : 0.66;
+  const long = suit || (war && female && !child); // a jacket, or the gathered blouse, down over the hips
   if (robed) {
     const kc = pick(r, D.kimono), oc = pick(r, D.obi);
-    add(cyl(wTor * 0.82, wHip * 1.14, hipY + h * 0.22, 0, shY - 0.02, 0, 10).scale(1, 1, 0.8), kc, undefined, undefined, false); // the long robe, chest to ankles
-    add(cyl(wTor * 0.86, wTor * 0.86, h * 0.095, 0, shY - h * 0.1, 0, 10).scale(1, 1, 0.92), oc); // the obi round the waist
-    add(box(h * 0.12, h * 0.11, h * 0.045, 0, shY - h * 0.1, -wTor * 0.95), darken(oc, 0.9)); // its bow at the back
-    add(box(wTor * 0.5, h * 0.05, h * 0.01, 0, shY - h * 0.005, wTor * 0.38), WHITE); // the white collar showing at the neck
-    for (const s of [-1, 1]) add(sph(h * 0.025, h * 0.018, h * 0.05, s * wHip * 0.35, h * 0.015, h * 0.03, 6, 4), 0xe8e2d0, undefined, undefined, false); // white tabi socks
+    const robe = lathe([[0.062 * S, 0.02 * h], [0.088 * S, 0.22 * h], [0.108 * S, hipY], [0.092 * S, waistY], [0.102 * S, shY - 0.09 * h], [0.108 * S, shY - 0.02 * h], [0.08 * S, shY + 0.012 * h], [0.05 * S, shY + 0.03 * h]], 8, 0.8);
+    wrinkle(robe, 0.006 * S, 6, 3);
+    add(robe, kc, undefined, undefined, false);
+    add(lathe([[0.1 * S, waistY - 0.035 * h], [0.1 * S, waistY + 0.045 * h]], 10, 0.9), oc); // the obi round the waist
+    add(box(0.13 * S, 0.12 * S, 0.05 * S, 0, waistY + 0.005 * h, -0.098 * S), darken(oc, 0.9)); // its bow at the back
+    add(box(0.05 * S, 0.06 * S, 0.012 * S, 0, shY - 0.012 * h, 0.072 * S), WHITE); // the white collar showing at the neck
+    for (const s of [-1, 1]) add(sph(0.026 * S, 0.018 * S, 0.055 * S, s * hip * 0.35, h * 0.016, h * 0.032, 5, 3), 0xe8e2d0, undefined, undefined, false); // white tabi socks
     top = kc;
   } else {
-    if (skirtOn) add(cyl(wHip * 0.95, wHip * (1.2 + r() * 0.25), h * (0.2 + r() * 0.08), 0, hipY + h * 0.04, 0, 12, true).scale(1, 1, 0.9), pelvisCol, undefined, undefined, false);
-    else add(cyl(wHip * 0.98, wHip * 1.02, h * 0.14, 0, hipY + h * 0.07, 0, 10, true).scale(1, 1, 0.82), pelvisCol, undefined, undefined, false);
-    const long = suit || (war && female && !child); // a jacket, or the gathered blouse, down over the hips
-    const torsoLen = shY - hipY + h * 0.015 + (long ? h * 0.06 : 0);
-    add(cyl(wTor, wHip * 0.92, torsoLen, 0, shY + h * 0.015, 0, 10).scale(1, 1, 0.62 + 0.06 * stout), top);
-    if (female && war && !child) add(cyl(wHip * 1.0, wHip * 1.0, h * 0.06, 0, hipY + h * 0.08, 0, 10, true).scale(1, 1, 0.85), leg); // the monpe's gathered waist
+    if (skirtOn) {
+      const len = h * (0.2 + r() * 0.06), y0 = hipY - len;
+      const skirt = lathe([[hip * 1.22, y0], [hip * 1.08, y0 + len * 0.5], [hip * 0.96, hipY], [hip * 0.9, hipY + h * 0.08]], 10, 0.88);
+      wrinkle(skirt, 0.009 * S, 12, 5);
+      add(skirt, pelvisCol, undefined, undefined, false);
+    } else {
+      const pelvis = lathe([[hip * 1.0 * baggy, hipY - 0.04 * h], [hip * 1.04 * baggy, hipY + 0.02 * h], [waist * 1.02, waistY + 0.01 * h]], 8, 0.8);
+      wrinkle(pelvis, 0.004 * S, 5, 2);
+      add(pelvis, pelvisCol, undefined, undefined, false);
+    }
+    const hem = hipY + (long ? -0.05 : 0.04) * h;
+    const body = lathe([[hip * (long ? 1.06 : 0.96), hem], [waist * 1.02, waistY - 0.01 * h], [waist, waistY + 0.03 * h], [chest, shY - 0.09 * h], [sho, shY - 0.03 * h], [sho * 0.92, shY + 0.003 * h], [sho * 0.55, shY + 0.026 * h], [headR * 0.5, shY + 0.045 * h]], 8, zs);
+    wrinkle(body, 0.005 * S, 5, 1);
+    add(body, top);
+    if (female && war && !child) add(lathe([[hip * 1.04, waistY - 0.03 * h], [hip * 1.0, waistY + 0.03 * h]], 9, 0.8), leg); // the monpe's gathered waist
     if (uniformTop) { // a stand collar, buttons, two chest pockets and a belt
-      add(cyl(headR * 0.62, headR * 0.66, h * 0.03, 0, shY + h * 0.07, 0, 8, true), top);
-      for (let k = 0; k < 4; k++) add(box(h * 0.01, h * 0.01, h * 0.006, 0, shY - h * 0.03 - k * h * 0.065, wTor * 0.62 + 0.004), 0xc8a85a);
-      for (const s of [-1, 1]) add(box(h * 0.045, h * 0.04, h * 0.008, s * wTor * 0.5, shY - h * 0.08, wTor * 0.61), darken(top, 0.85));
-      add(cyl(wHip * 1.01, wHip * 1.01, h * 0.018, 0, hipY + h * 0.09, 0, 10, true).scale(1, 1, 0.84), 0x3a2f22);
+      add(lathe([[headR * 0.7, shY + 0.03 * h], [headR * 0.62, shY + 0.075 * h]], 8), top);
+      for (let k = 0; k < 4; k++) add(box(h * 0.01, h * 0.01, h * 0.006, 0, shY - h * 0.03 - k * h * 0.065, chest * zs + 0.004), 0xc8a85a);
+      for (const s of [-1, 1]) add(box(h * 0.045, h * 0.045, h * 0.008, s * chest * 0.5, shY - h * 0.09, chest * zs * 0.98 + 0.003), darken(top, 0.8));
+      add(lathe([[waist * 1.04, waistY - 0.01 * h], [waist * 1.04, waistY + 0.012 * h]], 10, zs), 0x3a2f22);
     } else if (suit) { // lapels, a white shirt front and a tie
-      add(box(wTor * 0.5, h * 0.17, h * 0.008, 0, shY - h * 0.06, wTor * 0.62 + 0.004), WHITE);
-      for (const s of [-1, 1]) add(new THREE.BoxGeometry(wTor * 0.3, h * 0.16, h * 0.01).rotateZ(-s * 0.3).translate(s * wTor * 0.35, shY - h * 0.07, wTor * 0.62 + 0.007), darken(top, 0.85));
-      if (today || r() < 0.5) add(box(h * 0.016, h * 0.15, h * 0.008, 0, shY - h * 0.08, wTor * 0.62 + 0.012), pick(r, [0xb23a3a, 0x2e5d8a, 0x6a8a3a, 0x7a3a6a, 0x3a3d46]));
+      add(box(chest * 0.5, h * 0.17, h * 0.008, 0, shY - h * 0.06, chest * zs + 0.006), WHITE);
+      for (const s of [-1, 1]) add(new THREE.BoxGeometry(chest * 0.3, h * 0.17, h * 0.01).rotateZ(-s * 0.3).translate(s * chest * 0.34, shY - h * 0.07, chest * zs + 0.01), darken(top, 0.8));
+      if (today || r() < 0.5) add(box(h * 0.016, h * 0.15, h * 0.008, 0, shY - h * 0.08, chest * zs + 0.014), pick(r, [0xb23a3a, 0x2e5d8a, 0x6a8a3a, 0x7a3a6a, 0x3a3d46]));
     } else if (!female && !child && top !== 0x23262e) {
-      add(cyl(headR * 0.62, headR * 0.66, h * 0.022, 0, shY + h * 0.065, 0, 8, true), WHITE); // a shirt collar
+      add(lathe([[headR * 0.66, shY + 0.03 * h], [headR * 0.6, shY + 0.056 * h]], 8), WHITE); // a shirt collar
     }
-    if (female && !child && !skirtOn && !war && !today) add(box(wTor * 0.8, h * 0.012, h * 0.01, 0, hipY + h * 0.1, wTor * 0.6), darken(top, 0.7)); // a dress's belt
-    if (uniformSchool && kind === 'girl') { // the sailor collar, its white stripes, and a ribbon
-      add(box(wTor * 1.65, h * 0.012, wTor * 1.05, 0, shY + h * 0.012, -0.004), 0x20283c);
-      add(box(wTor * 0.9, h * 0.1, h * 0.009, 0, shY - h * 0.04, wTor * 0.6 + 0.004), 0x20283c);
-      add(box(h * 0.046, h * 0.032, h * 0.012, 0, shY - h * 0.07, wTor * 0.63), 0xc73a3a);
+    if (female && !child && !skirtOn && !war && !today) add(lathe([[waist * 1.03, waistY - 0.008 * h], [waist * 1.03, waistY + 0.008 * h]], 9, zs), darken(top, 0.65)); // a dress's belt
+    if (uniformSchool && kind === 'girl') { // the sailor collar, its panel, and a ribbon
+      add(box(sho * 1.7, h * 0.012, sho * 1.2, 0, shY - h * 0.005, -0.004), 0x20283c);
+      add(box(sho * 0.8, h * 0.1, h * 0.009, 0, shY - h * 0.045, chest * zs + 0.006), 0x20283c);
+      add(box(h * 0.046, h * 0.032, h * 0.012, 0, shY - h * 0.075, chest * zs + 0.012), 0xc73a3a);
     }
-    if (uniformSchool && kind === 'boy' && era === 'rebuilt') add(cyl(headR * 0.62, headR * 0.66, h * 0.03, 0, shY + h * 0.07, 0, 8, true), 0x15171c); // the stand collar of a school jacket
-    if (!suit && !uniformTop && !female && (today || era === 'rebuilt') && r() < 0.25) add(cyl(headR * 1.0, headR * 1.0, h * 0.05, 0, shY + h * 0.04, -headR * 0.45, 8, true), darken(top, 0.9)); // a hood or heavy collar
+    if (uniformSchool && kind === 'boy' && era === 'rebuilt') add(lathe([[headR * 0.7, shY + 0.03 * h], [headR * 0.62, shY + 0.075 * h]], 8), 0x15171c); // the stand collar of a school jacket
+    if (!suit && !uniformTop && !female && (today || era === 'rebuilt') && r() < 0.25) add(lathe([[headR * 1.0, shY + 0.012 * h], [headR * 0.78, shY + 0.07 * h]], 8), darken(top, 0.9)); // a hood or heavy collar
   }
 
-  // ---- the neck and head: smooth, with ears, brows, eyes, a nose and a mouth
-  add(cyl(headR * 0.46, headR * 0.52, h * 0.055, 0, shY + h * 0.05, 0, 7, true), skin);
-  add(sph(headR * 0.93, headR * 1.13, headR * 1.0, 0, headY, 0, 8, 6), skin);
-  add(sph(headR * 0.68, headR * 0.6, headR * 0.82, 0, headY - headR * 0.58, headR * 0.12, 5, 3), skin); // the jaw
-  for (const s of [-1, 1]) {
-    add(sph(headR * 0.1, headR * 0.2, headR * 0.09, s * headR * 0.97, headY - headR * 0.04, 0, 4, 3), darken(skin, 0.95)); // the ears
-    add(box(headR * 0.3, headR * 0.055, headR * 0.05, s * headR * 0.36, headY + headR * 0.3, headR * 0.93), hairCol); // the brows
-    add(box(headR * 0.2, headR * 0.1, headR * 0.05, s * headR * 0.36, headY + headR * 0.08, headR * 0.93), 0x120e0b); // the eyes
+  // ---- the neck and the head: a skull with a brow, cheekbones, a narrowing jaw and a chin
+  add(lathe([[headR * 0.45, shY + 0.03 * h], [headR * 0.42, headY - headR * 0.7]], 7), skin);
+  const skull = new THREE.SphereGeometry(1, 9, 7);
+  {
+    const p = skull.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const lower = Math.max(0, -y); // 0 at the equator to 1 at the chin
+      const jaw = 1 - 0.3 * lower ** 1.3, chin = z > 0 ? 1 - 0.08 * lower : 1;
+      const brow = y > 0.15 && y < 0.5 && z > 0.5 ? 1.03 : 1;
+      p.setXYZ(i, x * jaw * 0.92, y * 1.12 - lower * 0.04, z * (z < 0 ? 1.1 : 1) * chin * brow);
+    }
+    skull.computeVertexNormals();
   }
-  add(sph(headR * 0.11, headR * 0.15, headR * 0.12, 0, headY - headR * 0.08, headR * 0.98, 4, 3), darken(skin, 0.93)); // the nose
-  add(box(headR * 0.3, headR * 0.05, headR * 0.05, 0, headY - headR * 0.42, headR * 0.9), 0x92524a); // the mouth
+  add(skull.scale(headR, headR, headR).translate(0, headY, 0), skin, undefined, undefined, true, 0.03);
+  for (const s of [-1, 1]) {
+    add(sph(headR * 0.1, headR * 0.19, headR * 0.08, s * headR * 0.9, headY - headR * 0.04, -headR * 0.05, 4, 3), darken(skin, 0.96)); // the ears
+    add(new THREE.BoxGeometry(headR * 0.3, headR * 0.045, headR * 0.04).rotateZ(s * 0.12).translate(s * headR * 0.36, headY + headR * 0.3, headR * 0.93), hairCol); // the brows, rising to the outside
+    add(new THREE.BoxGeometry(headR * 0.24, headR * 0.06, headR * 0.04).rotateZ(s * -0.14).translate(s * headR * 0.35, headY + headR * 0.1, headR * 0.945), 0x16110d); // the eyes, narrow and tilted
+  }
+  add(sph(headR * 0.11, headR * 0.16, headR * 0.13, 0, headY - headR * 0.1, headR * 0.96, 4, 3), darken(skin, 0.94)); // the nose
+  add(box(headR * 0.3, headR * 0.05, headR * 0.04, 0, headY - headR * 0.44, headR * 0.86), 0xa05a52); // the lips
 
   // ---- hair and headwear
   const capHair = (scale, drop, tilt2, thetaLen) => new THREE.SphereGeometry(1, 9, 5, 0, Math.PI * 2, 0, Math.PI * thetaLen).scale(headR * 0.98 * scale, headR * 1.18 * scale, headR * 1.04 * scale).rotateX(tilt2).translate(0, headY + drop, 0);
@@ -187,18 +243,18 @@ function person(era, kind, seed) {
   }
   const longHair = female && (today ? r() < 0.6 : child ? r() < 0.5 : false);
   const sideburns = !female && !child && r() < 0.7;
-  if (kind === 'boy' || (!female && war)) add(capHair(1.03, 0.0, -0.22, 0.4), kind === 'boy' && war ? darken(hairCol, 1.6) : hairCol); // cropped close
-  else if (kind === 'elderM') add(capHair(1.02, -0.01, -0.12, 0.36), hairCol); // thinning
-  else if (kind === 'man') { add(capHair(1.06, 0.006, -0.3, 0.42), hairCol); add(box(headR * 1.2, headR * 0.16, headR * 0.12, 0, headY + headR * 0.66, headR * 0.86), hairCol); } // short, with a fringe
+  if (kind === 'boy' || (!female && war)) add(capHair(1.03, 0.0, -0.22, 0.4), kind === 'boy' && war ? darken(hairCol, 1.6) : hairCol, undefined, undefined, true, 0.14); // cropped close
+  else if (kind === 'elderM') add(capHair(1.02, -0.01, -0.12, 0.36), hairCol, undefined, undefined, true, 0.14); // thinning
+  else if (kind === 'man') { add(capHair(1.06, 0.006, -0.3, 0.42), hairCol, undefined, undefined, true, 0.14); add(box(headR * 1.2, headR * 0.16, headR * 0.12, 0, headY + headR * 0.66, headR * 0.86), hairCol); } // short, with a fringe
   else if (female) {
-    add(capHair(1.08, 0.0, -0.32, 0.45), hairCol);
+    add(capHair(1.08, 0.0, -0.32, 0.45), hairCol, undefined, undefined, true, 0.14);
     add(box(headR * 1.5, headR * 0.2, headR * 0.1, 0, headY + headR * 0.6, headR * 0.86), hairCol); // the fringe
-    if (longHair) add(sph(headR * 0.95, h * (child ? 0.11 : 0.15), headR * 0.55, 0, headY - headR * 0.6 - h * 0.07, -headR * 0.45, 8, 5), hairCol);
-    else if (!(war && !child) && !elder) add(cyl(headR * 1.05, headR * 0.95, headR * 1.0, 0, headY + headR * 0.1, -headR * 0.1, 9), hairCol); // a bob
+    if (longHair) add(sph(headR * 0.95, h * (child ? 0.11 : 0.15), headR * 0.55, 0, headY - headR * 0.6 - h * 0.07, -headR * 0.45, 8, 5), hairCol, undefined, undefined, true, 0.14);
+    else if (!(war && !child) && !elder) add(cyl(headR * 1.05, headR * 0.95, headR * 1.0, 0, headY + headR * 0.1, -headR * 0.1, 9), hairCol, undefined, undefined, true, 0.14); // a bob
     else add(sph(headR * 0.45, headR * 0.4, headR * 0.42, 0, headY + headR * 0.7, -headR * 0.85, 6, 4), hairCol); // a bun at the back
     if (child && !longHair) for (const s of [-1, 1]) add(sph(headR * 0.22, headR * 0.45, headR * 0.22, s * headR * 0.95, headY - headR * 0.4, -headR * 0.2, 5, 4), hairCol); // bunches
   }
-  if (sideburns) for (const s of [-1, 1]) add(box(headR * 0.1, headR * 0.4, headR * 0.2, s * headR * 0.93, headY + headR * 0.12, headR * 0.1), hairCol);
+  if (sideburns) for (const s of [-1, 1]) add(box(headR * 0.1, headR * 0.4, headR * 0.2, s * headR * 0.9, headY + headR * 0.12, headR * 0.1), hairCol);
   if (hat === 'sentobo' || hat === 'schoolcap') {
     const c = hat === 'schoolcap' ? 0x15171c : pick(r, D.capMan ?? [0x7b7658]);
     add(cyl(headR * 1.05, headR * 1.08, headR * 0.62, 0, headY + headR * 0.8, 0, 9), c);
@@ -219,32 +275,35 @@ function person(era, kind, seed) {
     add(capHair(1.15, -0.005, -0.2, 0.5), c); // the head cloth
     add(box(headR * 2.0, h * 0.12, headR * 0.5, 0, headY - headR * 0.9 - h * 0.02, -headR * 0.78), c); // and the hood's cape down the back
   }
-  if (today && r() < 0.18 && !hat) for (const s of [-1, 1]) add(new THREE.TorusGeometry(headR * 0.26, headR * 0.03, 4, 8).translate(s * headR * 0.36, headY + headR * 0.08, headR * 0.98), 0x2a2a2e); // glasses
+  if (today && r() < 0.18 && !hat) for (const s of [-1, 1]) add(new THREE.TorusGeometry(headR * 0.26, headR * 0.03, 4, 8).translate(s * headR * 0.36, headY + headR * 0.09, headR * 0.97), 0x2a2a2e); // glasses
 
   // ---- arms: an upper arm and a forearm each (the forearm bends at the elbow), the sleeve, a cuff, and a hand
-  const armR = h * 0.025 * stout, armX = wTor + armR * 0.6, armLen = h * 0.38, elbowY = shY - armLen * 0.5;
-  const sleeveCol = top;
+  const armX = sho * 0.97, armLen = h * 0.38, elbowY = shY - armLen * 0.5;
+  const long2 = (suit || uniformSchool || robed || !shortSleeve);
   for (const s of [-1, 1]) {
     const jt = [s * armX, shY, 0, -s * 0.85], kn = [s * armX, elbowY, 0, -1];
-    const long = !shortSleeve || robed || suit || uniformSchool;
-    add(sph(armR * 1.45, armR * 1.45, armR * 1.4, s * armX, shY - armR * 0.2, 0, 5, 3), sleeveCol, jt); // the shoulder
-    add(cyl(armR * 1.2, armR * 1.05, armLen * 0.5, s * armX, shY, 0, 6, true), sleeveCol, jt);
-    add(cyl(armR * 1.05, armR * 0.78, armLen * 0.5, s * armX, elbowY, 0, 6, true), long ? sleeveCol : skin, jt, kn);
-    if (long && !robed) add(cyl(armR * 0.82, armR * 0.86, h * 0.016, s * armX, shY - armLen * 0.97, 0, 6, true), suit ? WHITE : darken(sleeveCol, 0.85), jt, kn); // the cuff
-    add(sph(armR * 0.95, armR * 1.3, armR * 0.72, s * armX, shY - armLen * 1.04, 0, 5, 3), skin, jt, kn); // the hand
-    if (robed) add(box(h * 0.04, h * 0.3, h * 0.12, s * (armX + armR), shY - armLen * 0.78, 0.0), darken(top, 0.9), jt, kn); // the kimono's hanging sleeve
+    const upper = lathe([[0.0245 * S, elbowY], [0.031 * S, elbowY + armLen * 0.25], [0.036 * S, shY - 0.025 * h]], 6);
+    const lower = lathe([[0.0185 * S, shY - armLen * 0.97], [0.023 * S, shY - armLen * 0.75], [0.0265 * S, elbowY]], 6);
+    if (long2) { wrinkle(upper, 0.003 * S, 4, s); wrinkle(lower, 0.003 * S, 4, s + 2); }
+    add(sph(0.038 * S, 0.04 * S, 0.037 * S, s * armX, shY - 0.02 * h, 0, 6, 4), top, jt); // the shoulder
+    add(upper.translate(s * armX, 0, 0), top, jt, undefined, true, 0.06);
+    add(lower.translate(s * armX, 0, 0), long2 ? top : skin, jt, kn);
+    add(sph(0.028 * S, 0.028 * S, 0.027 * S, s * armX, elbowY, 0, 5, 3), long2 ? top : skin, jt, kn); // the elbow
+    if (long2 && !robed) add(lathe([[0.02 * S, shY - armLen * 0.99], [0.0215 * S, shY - armLen * 0.94]], 6).translate(s * armX, 0, 0), suit ? WHITE : darken(top, 0.8), jt, kn); // the cuff
+    add(sph(0.022 * S, 0.034 * S, 0.016 * S, s * armX, shY - armLen * 1.06, 0.004, 5, 3), skin, jt, kn); // the hand
+    if (robed) add(box(h * 0.04, h * 0.3, h * 0.12, s * (armX + 0.03 * S), shY - armLen * 0.78, 0.0), darken(top, 0.9), jt, kn); // the kimono's hanging sleeve
   }
 
   // ---- what they carry (on the arm, so it swings with it)
   const handY = shY - armLen * 1.04;
   const rig = (g, col, side) => add(g, col, [side * armX, shY, 0, -side * 0.85], [side * armX, elbowY, 0, -1]);
   if (child && (uniformSchool || today) && r() < 0.8) {
-    add(box(h * 0.18, h * 0.21, h * 0.075, 0, shY - h * 0.1, -wTor * 0.62 - h * 0.04), kind === 'girl' ? 0xb3262a : 0x20283c); // a school satchel on the back
-    add(box(h * 0.185, h * 0.04, h * 0.08, 0, shY - h * 0.03, -wTor * 0.62 - h * 0.04), kind === 'girl' ? 0x8a1e22 : 0x141a2a); // its flap
+    add(box(h * 0.18, h * 0.21, h * 0.075, 0, shY - h * 0.1, -chest * zs - h * 0.04), kind === 'girl' ? 0xb3262a : 0x20283c); // a school satchel on the back
+    add(box(h * 0.185, h * 0.04, h * 0.08, 0, shY - h * 0.03, -chest * zs - h * 0.04), kind === 'girl' ? 0x8a1e22 : 0x141a2a); // its flap
   } else if (!female && !child && today && r() < 0.45) rig(box(h * 0.04, h * 0.17, h * 0.22, armX, handY - h * 0.08, 0.02), 0x1b1b1d, 1); // a briefcase
   else if (female && !child && war && r() < 0.5) rig(sph(h * 0.08, h * 0.075, h * 0.07, armX * 1.05, handY - h * 0.05, h * 0.02, 7, 5), pick(r, [0x6a7a4a, 0x7a3a3a, 0x3a4f6a]), -1); // a bundle in a cloth
   else if (female && !child && !war && r() < 0.5) rig(box(h * 0.12, h * 0.1, h * 0.04, -armX * 1.05, handY - h * 0.05, 0.03), pick(r, [0x6a3a2a, 0x1b1b1d, 0xa8845a]), -1); // a handbag
-  else if (!child && war && r() < 0.25) add(box(h * 0.2, h * 0.17, h * 0.08, 0, shY - h * 0.1, -wTor * 0.62 - h * 0.045), 0x8a8466); // a knapsack on the back
+  else if (!child && war && r() < 0.25) add(box(h * 0.2, h * 0.17, h * 0.08, 0, shY - h * 0.1, -chest * zs - h * 0.045), 0x8a8466); // a knapsack on the back
   if (female && !child && r() < (today ? 0.2 : 0.12)) { // a parasol held over the head (it does not swing)
     const pc = pick(r, today ? [0xf0eadc, 0xe8a9b8, 0x2b3340, 0xc8d8e0] : [0xe9e4d6, 0xc9b38a, 0x6a7a5a]);
     add(new THREE.ConeGeometry(h * 0.22, h * 0.09, 12).translate(armX * 1.2, h * 1.07, 0), pc, undefined, undefined, false);
@@ -293,25 +352,28 @@ export class Crowd {
       float walkPh() { return time * gait.z + gait.x; }
       float kneeAng() {
         float ph = walkPh();
-        float k = knee.w > 0.0 ? max(0.0, -joint.w * cos(ph)) * 0.95 * knee.w : knee.w * (0.35 + 0.45 * max(0.0, -joint.w * sin(ph)));
-        return k * gait.y;
+        return knee.w > 0.0 ? max(0.0, -joint.w * cos(ph)) * 0.95 * knee.w * gait.y : knee.w * (0.2 + gait.y * (0.18 + 0.45 * max(0.0, -joint.w * sin(ph))));
       }
       float hipAng() { return joint.w * gait.y * sin(walkPh()) * 0.6; }
       vec3 rotX(vec3 v, float a) { float cs = cos(a), sn = sin(a); return vec3(v.x, v.y * cs - v.z * sn, v.y * sn + v.z * cs); }
+      vec3 rotY(vec3 v, float a) { float cs = cos(a), sn = sin(a); return vec3(v.x * cs + v.z * sn, v.y, -v.x * sn + v.z * cs); }
+      float twist() { return torso * gait.y * sin(walkPh()) * 0.13; }
       vec3 walkPoint(vec3 v) {
         if (knee.w != 0.0) v = knee.xyz + rotX(v - knee.xyz, kneeAng());
         if (joint.w != 0.0) v = joint.xyz + rotX(v - joint.xyz, hipAng());
+        if (torso > 0.0) v = rotY(v, twist());
         return v;
       }
       vec3 walkNormal(vec3 n) {
         if (knee.w != 0.0) n = rotX(n, kneeAng());
         if (joint.w != 0.0) n = rotX(n, hipAng());
+        if (torso > 0.0) n = rotY(n, twist());
         return n;
       }`;
     material.onBeforeCompile = (sh) => {
       sh.uniforms.time = this.time;
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', `#include <common>\nattribute vec4 joint; attribute vec4 knee; attribute vec3 gait; uniform float time;${walk}`)
+        .replace('#include <common>', `#include <common>\nattribute vec4 joint; attribute vec4 knee; attribute float torso; attribute vec3 gait; uniform float time;${walk}`)
         .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n objectNormal = walkNormal(objectNormal);')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed = walkPoint(transformed);');
     };
