@@ -898,10 +898,17 @@ export class City {
       // road markings as real thin shapes (sharp at any distance): a dashed line down each side of the tram lanes, and zebra crossings at every junction
       const marks = [];
       const bar = (x0, x1, z0, z1) => marks.push(new THREE.BoxGeometry(x1 - x0, 0.012, z1 - z0).translate((x0 + x1) / 2, 0.006, (z0 + z1) / 2));
-      for (const dz of [-6.4, 6.4]) for (let x = 0; x < 410; x += 6) if (!inGap(x + 1.5)) bar(x, x + 3, A.z + dz - 0.125, A.z + dz + 0.125);
-      for (const [g0, g1] of nsGaps) for (const x0 of [g0 - 3.2, g1 + 0.7]) {
-        if (x0 < 0 || x0 + 2.5 > 410) continue;
-        for (let z = A.z - A.w / 2 + FA + 0.5; z < A.z + A.w / 2 - FA - 0.4; z += 1) if (Math.abs(z - A.z) > 4.6) bar(x0, x0 + 2.5, z, z + 0.5);
+      // dashes only on the open stretches between junctions
+      for (const dz of [-6.4, 6.4]) for (let x = 0; x < 410; x += 6) if (!nsGaps.some(([g0, g1]) => x + 3 > g0 - 1.5 && x < g1 + 1.5)) bar(x, x + 3, A.z + dz - 0.125, A.z + dz + 0.125);
+      // a zebra crossing over each side street's mouth, exactly where the pavement ends with its dropped kerbs (RL 0.7 m into the gap): bars run along the side street, across the pavement's depth
+      for (const [g0, g1] of nsGaps) {
+        if (g0 < 0 || g1 > 410) continue;
+        const n = Math.floor((g1 - g0 - 2 * 0.9) / 1);
+        const x0 = (g0 + g1) / 2 - n / 2;
+        for (const [zOut, zIn] of [[A.z - A.w / 2, A.z - A.w / 2 + FA], [A.z + A.w / 2 - FA, A.z + A.w / 2]]) {
+          const zA = Math.min(zOut, zIn) + 0.35, zB = Math.max(zOut, zIn) - 0.35;
+          for (let i = 0; i < n; i++) bar(x0 + i + 0.25, x0 + i + 0.75, zA, zB);
+        }
       }
       const worn = era === 'today' ? 0xeeeeea : 0xc9c6b8;
       const markMat = new THREE.MeshLambertMaterial({ color: worn, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
