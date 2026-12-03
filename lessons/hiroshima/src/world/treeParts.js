@@ -37,8 +37,8 @@ export function clusterGeometry(kind) {
   const normal = { leafy: (v) => v.normalize(), ginkgo: (v) => v.normalize(), cypress: (v) => v.normalize(), pine: (v) => new THREE.Vector3(v.x, 1.2, v.z).normalize(), willow: (v) => new THREE.Vector3(v.x, 0.5, v.z).normalize() }[kind];
   if (kind === 'willow') {
     // many thin strands, each bending outward as it hangs (a plane of two segments, its lower half swung out)
-    for (let i = 0; i < 26; i++) {
-      const a = (i / 26) * Math.PI * 2 + rand() * 0.5, rad = 0.2 + rand() * 0.6, len = 2.2 + rand() * 0.9, w = 0.5 + rand() * 0.25;
+    for (let i = 0; i < 40; i++) {
+      const a = (i / 40) * Math.PI * 2 + rand() * 0.5, rad = 0.15 + rand() * 0.65, len = 1.9 + rand() * 1.2, w = 0.8 + rand() * 0.3;
       const card = new THREE.PlaneGeometry(w, len, 1, 2).translate(0, -len / 2, 0);
       const p = card.attributes.position, out = 0.25 + rand() * 0.35, side = (rand() - 0.5) * 0.3;
       for (let k = 0; k < p.count; k++) {
@@ -62,9 +62,9 @@ export function clusterGeometry(kind) {
     }
   } else {
     // a round clump of many small cards, thicker at the middle and loose at the edge
-    const n = kind === 'leafy' ? 30 : kind === 'ginkgo' ? 24 : 20, size = kind === 'leafy' ? 0.95 : kind === 'ginkgo' ? 1.0 : 1.0;
+    const n = kind === 'leafy' ? 80 : kind === 'ginkgo' ? 24 : 20, size = kind === 'leafy' ? 0.5 : kind === 'ginkgo' ? 1.0 : 1.0;
     for (let i = 0; i < n; i++) {
-      const dir = new THREE.Vector3(rand() * 2 - 1, rand() * 1.5 - 0.5, rand() * 2 - 1).normalize().multiplyScalar(0.25 + Math.sqrt(rand()) * 0.4);
+      const dir = new THREE.Vector3(rand() * 2 - 1, rand() * 1.5 - 0.5, rand() * 2 - 1).normalize().multiplyScalar(kind === 'leafy' ? 0.2 + Math.cbrt(rand()) * 0.34 : 0.25 + Math.sqrt(rand()) * 0.4);
       const card = new THREE.PlaneGeometry(size * (0.8 + rand() * 0.5), size * (0.8 + rand() * 0.5));
       card.rotateZ(rand() * Math.PI * 2);
       card.rotateX(rand() * Math.PI);

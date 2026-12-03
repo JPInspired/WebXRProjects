@@ -616,34 +616,56 @@ export function leafTextures(kind) {
   const green = (v) => `rgb(${Math.round(v * 0.9)}, ${Math.round(v)}, ${Math.round(v * 0.78)})`;
   const inDisc = (rad) => { const a = r() * Math.PI * 2, d = Math.pow(r(), 0.75) * rad; return [W / 2 + Math.cos(a) * d, H / 2 + Math.sin(a) * d]; };
   if (kind === 'leafy') {
-    for (let i = 0; i < 230; i++) {
-      const [x, y] = inDisc(236);
-      const len = 46 + r() * 28, wid = 17 + r() * 10, v = 135 + r() * 115;
+    // one leafy twig, drawn large: a curving stem with leaves in alternate pairs, two side shoots, and a leaf at the tip, each leaf with a rim, a midrib and veins
+    const leaf = (x, y, ang, len, wid, v) => {
       g.save();
       g.translate(x, y);
-      g.rotate(r() * Math.PI * 2);
+      g.rotate(ang);
       g.beginPath();
-      g.moveTo(-len / 2, 0);
-      g.quadraticCurveTo(-len * 0.1, -wid, len / 2, 0);
-      g.quadraticCurveTo(-len * 0.1, wid, -len / 2, 0);
-      const grad = g.createLinearGradient(-len / 2, 0, len / 2, 0);
-      grad.addColorStop(0, green(v * 0.8));
-      grad.addColorStop(1, green(Math.min(255, v * 1.12)));
+      g.moveTo(0, 0);
+      g.bezierCurveTo(len * 0.18, -wid * 0.95, len * 0.7, -wid * 0.8, len, 0);
+      g.bezierCurveTo(len * 0.7, wid * 0.8, len * 0.18, wid * 0.95, 0, 0);
+      const grad = g.createLinearGradient(0, -wid, 0, wid);
+      grad.addColorStop(0, green(Math.min(255, v * 1.12)));
+      grad.addColorStop(1, green(v * 0.82));
       g.fillStyle = grad;
       g.fill();
-      g.strokeStyle = 'rgba(0,0,0,0.3)'; // the midrib and veins
-      g.lineWidth = 1.4;
-      g.beginPath();
-      g.moveTo(-len / 2, 0);
-      g.lineTo(len / 2 - 3, 0);
+      g.lineWidth = 2;
+      g.strokeStyle = 'rgba(10,30,5,0.55)';
       g.stroke();
-      g.strokeStyle = 'rgba(0,0,0,0.13)';
-      g.lineWidth = 1;
+      g.strokeStyle = 'rgba(255,255,220,0.35)'; // the pale midrib
+      g.lineWidth = 2.2;
       g.beginPath();
-      for (let k = -2; k <= 2; k++) { if (!k) continue; g.moveTo(-len * 0.25 + Math.abs(k) * 6, 0); g.lineTo(len * 0.12 + Math.abs(k) * 5, Math.sign(k) * wid * 0.55); }
+      g.moveTo(2, 0);
+      g.lineTo(len * 0.95, 0);
+      g.stroke();
+      g.strokeStyle = 'rgba(0,30,0,0.2)';
+      g.lineWidth = 1.2;
+      g.beginPath();
+      for (let k = 1; k <= 4; k++) for (const sd of [-1, 1]) { g.moveTo(len * k * 0.18, 0); g.lineTo(len * k * 0.18 + len * 0.16, sd * wid * 0.62 * (1 - k * 0.12)); }
       g.stroke();
       g.restore();
-    }
+    };
+    const twig = (x, y, dir, length, leafLen, depth) => {
+      const steps = Math.floor(length / 40);
+      let px = x, py = y, a = dir;
+      g.strokeStyle = 'rgb(68, 52, 30)';
+      g.lineWidth = depth ? 3 : 5;
+      for (let i = 1; i <= steps; i++) {
+        const nx = px + Math.cos(a) * 40, ny = py + Math.sin(a) * 40;
+        g.beginPath();
+        g.moveTo(px, py);
+        g.lineTo(nx, ny);
+        g.stroke();
+        if (i > 1) for (const sd of [-1, 1]) leaf(nx, ny, a + sd * (0.75 + r() * 0.35), leafLen * (0.8 + r() * 0.35) * (1 - i / steps * 0.25), leafLen * 0.34, 130 + r() * 120);
+        if (depth < 1 && (i === 3 || i === 6)) twig(nx, ny, a + (i === 3 ? 0.7 : -0.7), length * 0.5, leafLen * 0.85, depth + 1);
+        px = nx;
+        py = ny;
+        a += (r() - 0.5) * 0.16;
+      }
+      leaf(px, py, a, leafLen * 1.05, leafLen * 0.36, 150 + r() * 100);
+    };
+    twig(W / 2, H - 14, -Math.PI / 2 + (r() - 0.5) * 0.2, 420, 98, 0);
   } else if (kind === 'ginkgo') {
     for (let i = 0; i < 150; i++) {
       const [x, y] = inDisc(232);
@@ -721,23 +743,32 @@ export function leafTextures(kind) {
       g.restore();
     }
   } else {
-    // willow: long strands hanging from the top, narrow leaves in pairs down each one
-    for (let i = 0; i < 26; i++) {
-      const x0 = 12 + r() * (W - 24), sway = (r() - 0.5) * 30, len = 280 + r() * 230, v = 135 + r() * 110;
-      g.strokeStyle = green(v * 0.55);
-      g.lineWidth = 2;
+    // willow: two thin whips hanging from the top, each with narrow pointed leaves set alternately and drooping, no two alike
+    for (const x0 of [64, 192]) {
+      const sway = (r() - 0.5) * 36, len = 430 + r() * 70;
+      const at = (t) => { const u = t / len; return [x0 + sway * Math.sin(u * 3.0) * 0.8, t]; };
+      g.strokeStyle = 'rgb(92, 84, 40)';
+      g.lineWidth = 2.4;
       g.beginPath();
-      g.moveTo(x0, 0);
-      g.quadraticCurveTo(x0 + sway, len * 0.5, x0 + sway * 0.5, len);
+      for (let t = 0; t <= len; t += 8) { const [x, y] = at(t); if (t) g.lineTo(x, y); else g.moveTo(x, y); }
       g.stroke();
-      for (let t = 12; t < len; t += 11) {
-        const u = t / len, sx = (1 - u) * (1 - u) * x0 + 2 * u * (1 - u) * (x0 + sway) + u * u * (x0 + sway * 0.5);
-        for (const side of [-1, 1]) {
-          g.beginPath();
-          g.ellipse(sx + side * 9, t, 15, 3.4, side * 0.35 + Math.PI / 2 * 0.0, 0, Math.PI * 2);
-          g.fillStyle = green(Math.min(255, v * (0.85 + r() * 0.35)));
-          g.fill();
-        }
+      let side = 1;
+      for (let t = 14; t < len; t += 10 + r() * 5) {
+        const [x, y] = at(t), L = (50 + r() * 22) * (1 - 0.3 * (t / len)), wd = 7 + r() * 3, v = 150 + r() * 95;
+        g.save();
+        g.translate(x, y);
+        g.rotate(Math.PI / 2 - side * (0.55 + r() * 0.45)); // out from the whip and drooping down
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.quadraticCurveTo(L * 0.5, -wd * (r() < 0.5 ? 1 : 1.3), L, side * 2);
+        g.quadraticCurveTo(L * 0.5, wd * 0.8, 0, 0);
+        g.fillStyle = green(v);
+        g.fill();
+        g.strokeStyle = 'rgba(30,50,10,0.45)';
+        g.lineWidth = 1;
+        g.stroke();
+        g.restore();
+        side = -side;
       }
     }
   }
