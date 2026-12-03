@@ -895,6 +895,17 @@ export class City {
       e.houses?.push(set);
     }
     if (era === 'rebuilt' || era === 'today') {
+      // road markings as real thin shapes (sharp at any distance): a dashed line down each side of the tram lanes, and zebra crossings at every junction
+      const marks = [];
+      const bar = (x0, x1, z0, z1) => marks.push(new THREE.BoxGeometry(x1 - x0, 0.012, z1 - z0).translate((x0 + x1) / 2, 0.006, (z0 + z1) / 2));
+      for (const dz of [-6.4, 6.4]) for (let x = 0; x < 410; x += 6) if (!inGap(x + 1.5)) bar(x, x + 3, A.z + dz - 0.125, A.z + dz + 0.125);
+      for (const [g0, g1] of nsGaps) for (const x0 of [g0 - 3.2, g1 + 0.7]) {
+        if (x0 < 0 || x0 + 2.5 > 410) continue;
+        for (let z = A.z - A.w / 2 + FA + 0.5; z < A.z + A.w / 2 - FA - 0.4; z += 1) if (Math.abs(z - A.z) > 4.6) bar(x0, x0 + 2.5, z, z + 0.5);
+      }
+      const worn = era === 'today' ? 0xeeeeea : 0xc9c6b8;
+      const markMat = new THREE.MeshLambertMaterial({ color: worn, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+      group.add(new THREE.Mesh(mergeFlat(marks), markMat));
       // street lamps on alternate sides every 40 m: a pole, an arm over the road and a lamp head
       const lampPoles = [], lampHeads = [];
       for (let x = 20, n = 0; x < 410; x += 40, n++) {
@@ -1818,7 +1829,7 @@ function streetDetail(g, X, Z, k, era, road) {
   const kerb = '#2f2a27';
   const drain = burnt ? '#3d342e' : '#645a4a';
   const rut = burnt ? '#5d544c' : '#9a8d78';
-  const asphalt = burnt ? '#4a4540' : era === 'today' ? '#4f5156' : era === 'rebuilt' ? '#605f5b' : '#6a665f';
+  const asphalt = burnt ? '#4a4540' : era === 'today' ? '#6a6c72' : era === 'rebuilt' ? '#7c7b76' : '#6a665f';
   const v = (x, w, col) => { g.fillStyle = col; g.fillRect(X(x), 0, w * k, g.canvas.height); }; // a strip running north–south
   const h = (z, w, col) => { g.fillStyle = col; g.fillRect(X(-18), Z(z), g.canvas.width, w * k); }; // a strip running east–west
   const KB = 0.35;
@@ -1847,10 +1858,6 @@ function streetDetail(g, X, Z, k, era, road) {
   }
   g.fillStyle = modern ? asphalt : road;
   for (const sx of EAST_STREETS.ns) g.fillRect(X(sx - W / 2), Z(A.z - A.w / 2), W * k, A.w * k);
-  if (modern) { // a dashed white line down each side of the tram lanes (worn in 1958)
-    g.fillStyle = era === 'today' ? 'rgba(255,255,255,0.7)' : 'rgba(235,232,220,0.42)';
-    for (const dz of [-6.4, 6.4]) for (let x = -320; x < 420; x += 6) g.fillRect(X(x), Z(A.z + dz), 3 * k, 0.25 * k);
-  }
 }
 
 /**
@@ -1871,7 +1878,7 @@ function ground(era) {
   const X = (x) => (x - R.x0) * k, Z = (z) => (z - R.z0) * k;
   const r = rng(era.length + 3);
   const base = { before: '#8d8576', blast: '#8d8576', after: '#5a514a', rebuilt: '#8f8a80', today: '#8a8984' }[era];
-  const street = { before: '#a79a84', blast: '#a79a84', after: '#6e655c', rebuilt: '#76756f', today: '#57595e' }[era];
+  const street = { before: '#a79a84', blast: '#a79a84', after: '#6e655c', rebuilt: '#85847e', today: '#6e7075' }[era];
   g.fillStyle = base;
   g.fillRect(0, 0, S, S);
   // streets
@@ -1954,7 +1961,8 @@ function ground(era) {
       nB: { value: groundMap(nB) },
       rB: { value: groundMap(rB) },
       patches: { value: era === 'after' ? 1 : 0 },
-      detailK: { value: { before: 0.6, blast: 0.6, after: 0.75, rebuilt: 0.5, today: 0.45 }[era] },
+      desat: { value: era === 'rebuilt' || era === 'today' ? 0.15 : 1 }, // (the asphalt picture is brown: asphalt is grey)
+      detailK: { value: { before: 0.6, blast: 0.6, after: 0.75, rebuilt: 0.75, today: 0.7 }[era] },
       region: { value: new THREE.Vector4(R.x0, R.z0, R.x1 - R.x0, R.z1 - R.z0) },
       farColor: { value: new THREE.Color(...far) },
       fieldColor: { value: new THREE.Color(era === 'after' ? 0x3d3a30 : 0x5d7040) },
@@ -1967,9 +1975,10 @@ function ground(era) {
     vertexShader: `varying vec3 vW; varying float vD;
       void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; vec4 mv = viewMatrix * w; vD = -mv.z; gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform sampler2D near; uniform sampler2D dA; uniform sampler2D nA; uniform sampler2D rA; uniform sampler2D dB; uniform sampler2D nB; uniform sampler2D rB;
-      uniform float detailK; uniform float patches; uniform vec4 region; uniform vec3 farColor; uniform vec3 fieldColor; uniform vec3 light; uniform vec3 sunDirW; uniform vec3 sunCol;
+      uniform float detailK; uniform float desat; uniform float patches; uniform vec4 region; uniform vec3 farColor; uniform vec3 fieldColor; uniform vec3 light; uniform vec3 sunDirW; uniform vec3 sunCol;
       uniform vec3 fogColor; uniform float fogDensity; varying vec3 vW; varying float vD;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+      float hash2(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
       void main(){
@@ -1989,7 +1998,8 @@ function ground(era) {
         float rubble = smoothstep(0.5, 0.62, vnoise(vW.xz * 0.045) * 0.7 + vnoise(vW.xz * 0.2) * 0.3);
         float useB = mix(green, rubble, patches);
         vec2 duv = vW.xz / 4.0;
-        vec3 dt = mix(texture2D(dA, duv).rgb, texture2D(dB, duv).rgb, useB);
+        vec3 sa = texture2D(dA, duv).rgb; sa = mix(vec3(dot(sa, vec3(0.333))), sa, desat);
+        vec3 dt = mix(sa, texture2D(dB, duv).rgb, useB);
         vec3 nm = mix(texture2D(nA, duv).xyz, texture2D(nB, duv).xyz, useB) * 2.0 - 1.0;
         float rough = mix(texture2D(rA, duv).r, texture2D(rB, duv).r, useB);
         float dk = detailK * (1.0 - smoothstep(40.0, 220.0, vD));
@@ -1997,10 +2007,14 @@ function ground(era) {
         // and a finer repeat of the same ground close to your feet (every 0.9 m), for crisp grains, pebbles and blades where you stand
         float fk = 1.0 - smoothstep(6.0, 26.0, vD);
         if (fk > 0.0) {
+          // grit and patches in the surface, at the grain of real asphalt and earth (centimetres), fading out with distance
+          float g1 = hash2(floor(vW.xz * 48.0)), g2 = hash2(floor(vW.xz * 12.0) + 7.0), g3 = hash2(floor(vW.xz * 2.5) + 19.0);
+          col *= 1.0 + ((g1 - 0.5) * 0.5 + (g2 - 0.5) * 0.26 + (g3 - 0.5) * 0.12 + step(0.94, g1) * 0.3) * fk;
           vec2 fuv = vW.xz / 0.9 + vec2(0.37, 0.61);
-          vec3 dtf = mix(texture2D(dA, fuv).rgb, texture2D(dB, fuv).rgb, useB);
+          vec3 sf = texture2D(dA, fuv).rgb; sf = mix(vec3(dot(sf, vec3(0.333))), sf, desat);
+          vec3 dtf = mix(sf, texture2D(dB, fuv).rgb, useB);
           vec3 nmf = mix(texture2D(nA, fuv).xyz, texture2D(nB, fuv).xyz, useB) * 2.0 - 1.0;
-          col = mix(col, col * dtf * 2.2, dk * fk * 0.55);
+          col = mix(col, col * dtf * 2.2, dk * fk * 0.8);
           nm.xy += nmf.xy * fk * 0.9;
         }
         // relief: the sun rakes across the bumps (flat again in the distance), and a faint sheen where the ground is smooth
