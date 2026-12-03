@@ -1,8 +1,11 @@
 // Names shown in a class (on every headset's panels and the teacher's list): 3 to 12 characters, letters (any
 // alphabet, so Greek and accented names work), numbers, spaces, hyphens, full stops and apostrophes. Anything else,
-// including the < > & " characters a script would need and hidden or direction-flipping characters, is removed.
+// including the < > & " characters a script would need and hidden or direction-flipping characters, is removed. A name with a rude word in it
+// (English or Greek: rudeWords.js) is refused when typed and shown as 'Guest' everywhere else.
 // Used when a name is typed, when it is stored, and again on every headset that receives one (never trust a name
 // sent by another device).
+
+import { isRude } from './rudeWords.js';
 
 export const NAME_MIN = 3;
 export const NAME_MAX = 12;
@@ -17,11 +20,20 @@ export function cleanName(raw) {
 
 /** Is it a usable name (after cleaning)? */
 export function validName(raw) {
-  return [...cleanName(raw)].length >= NAME_MIN;
+  const n = cleanName(raw);
+  return [...n].length >= NAME_MIN && !isRude(n);
+}
+
+/** What to tell someone whose name will not do (or null when it will). */
+export function nameProblem(raw) {
+  const n = cleanName(raw);
+  if (isRude(n)) return 'Please choose a different name. Names are shown to the whole class.';
+  if ([...n].length < NAME_MIN) return `Enter your name: ${NAME_MIN} to ${NAME_MAX} letters or numbers.`;
+  return null;
 }
 
 /** A name ready to show: the cleaned name, or 'Guest' when it is too short. */
 export function shownName(raw) {
   const n = cleanName(raw);
-  return [...n].length >= NAME_MIN ? n : 'Guest';
+  return [...n].length >= NAME_MIN && !isRude(n) ? n : 'Guest';
 }

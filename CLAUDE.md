@@ -28,7 +28,7 @@ HANDOVER.md (moving the project, licences, security), CREDITS.md files beside an
 
 ## Security rules (see HANDOVER.md "Security")
 - No code, fonts or data from outside hosts. After changing any inline `<script>` in a page, run `node tools/security/csp.mjs`.
-- Never trust anything from another headset: check and clean it (names: `shared/net/name.js`, 3 to 12 safe characters).
+- Never trust anything from another headset: check and clean it (names: `shared/net/name.js`, 3 to 12 safe characters, no rude words: `shared/net/rudeWords.js`).
 - Teacher powers come only from the teacher's key (`shared/net/teacherKey.js`); the class code is made from that key. Never add a
   way to gain teacher powers from the address or from a claim.
 - Class codes are 6 characters from secure random numbers. Students never sign in to anything.
