@@ -7,15 +7,43 @@ import * as THREE from 'three';
 const BIRD_CENTRES = [[0, -40], [-100, 230], [-150, -60], [100, 100], [200, -70], [-60, 120]];
 const WIND = new THREE.Vector3(0.9, 0, 0.4).normalize();
 
-/** A bird seen from below: a body and two wings, flat, 1 m across; `wing` is 0 on the body and ±1 at the wing tips (the flap moves them). */
+/**
+ * A bird, 1 m across the wings and about 0.6 m long, nose towards +z: a body, a head with a beak, a forked tail, and on each side a two-part
+ * wing (arm and hand) with four finger feathers at the tip. `wing` is 0 on the body, 0.5 at the wrist and 1 at the tips, so the flap bends the
+ * wing from the shoulder outwards. Brown on top with paler trailing edges; about 90 triangles.
+ */
 function birdGeometry() {
-  const pos = [0, 0, 0.5, -0.12, 0, -0.1, 0.12, 0, -0.1, /* body */
-    -0.12, 0, 0.1, -0.5, 0, -0.18, -0.12, 0, -0.25, /* left wing */
-    0.12, 0, 0.1, 0.12, 0, -0.25, 0.5, 0, -0.18 /* right wing */];
-  const wing = [0, 0, 0, 0, -1, 0, 0, 0, 1];
+  const pos = [], wing = [], col = [];
+  const tri = (a, b, c) => { for (const [p, w, k] of [a, b, c]) { pos.push(...p); wing.push(w); col.push(...k); } };
+  const dark = [0.17, 0.12, 0.09], pale = [0.4, 0.3, 0.2], black = [0.07, 0.06, 0.05], belly = [0.3, 0.22, 0.15];
+  // the body and head: two small squashed spheres
+  const sphere = new THREE.SphereGeometry(0.5, 7, 5).toNonIndexed();
+  const ball = (sx, sy, sz, ox, oy, oz, k) => {
+    const g = sphere.clone().scale(sx, sy, sz).translate(ox, oy, oz).attributes.position;
+    for (let i = 0; i < g.count; i += 3) tri(...[0, 1, 2].map((j) => [[g.getX(i + j), g.getY(i + j), g.getZ(i + j)], 0, k]));
+  };
+  ball(0.15, 0.12, 0.5, 0, 0, 0.02, belly);
+  ball(0.1, 0.1, 0.11, 0, 0.02, 0.3, pale);
+  const beak = [0.55, 0.42, 0.15];
+  tri([[0, 0.025, 0.4], 0, beak], [[-0.018, 0.02, 0.345], 0, beak], [[0.018, 0.02, 0.345], 0, beak]);
+  tri([[0, 0.025, 0.4], 0, beak], [[-0.018, 0.02, 0.345], 0, beak], [[0, 0.0, 0.345], 0, beak]);
+  // the tail: a fan with a notch
+  tri([[-0.05, 0, -0.2], 0, dark], [[0.05, 0, -0.2], 0, dark], [[-0.11, 0, -0.52], 0, pale]);
+  tri([[0.05, 0, -0.2], 0, dark], [[0.11, 0, -0.52], 0, pale], [[0, 0, -0.4], 0, pale]);
+  tri([[-0.05, 0, -0.2], 0, dark], [[-0.11, 0, -0.52], 0, pale], [[0, 0, -0.4], 0, pale]);
+  tri([[-0.05, 0, -0.2], 0, dark], [[0, 0, -0.4], 0, pale], [[0.05, 0, -0.2], 0, dark]);
+  for (const s of [-1, 1]) {
+    const P = (x, y, z, w, k) => [[x * s, y, z], w * s, k];
+    const A = P(0.05, 0.01, 0.14, 0, dark), B = P(0.05, 0.01, -0.15, 0, pale);
+    const C = P(0.27, 0.025, 0.17, 0.5, dark), D = P(0.27, 0, -0.16, 0.5, pale);
+    const E = P(0.5, 0, 0.07, 1, black), F = P(0.5, 0, -0.1, 1, pale);
+    const T1 = P(0.62, 0, 0.11, 1.1, black), T2 = P(0.64, 0, 0.02, 1.1, black), T3 = P(0.61, 0, -0.07, 1.1, black), T4 = P(0.56, 0, -0.17, 1.1, black);
+    for (const t of [[A, C, D], [A, D, B], [C, E, F], [C, F, D], [E, T1, T2], [E, T2, T3], [E, T3, F], [F, T3, T4]]) tri(...t);
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('wing', new THREE.Float32BufferAttribute(wing, 1));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   return g;
 }
 
@@ -54,12 +82,12 @@ export class Life {
   }
 
   birdMaterial() {
-    const m = new THREE.MeshBasicMaterial({ color: 0x15130f, side: THREE.DoubleSide, fog: false });
+    const m = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x6a6a6a, side: THREE.DoubleSide, fog: false });
     m.onBeforeCompile = (sh) => {
       sh.uniforms.time = this.timeUniform = { value: 0 };
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\n attribute float wing; attribute vec2 flap; uniform float time;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.y += wing * 0.0 + abs(wing) * sin(time * flap.y + flap.x) * 0.22;');
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.y += abs(wing) * sin(time * flap.y + flap.x) * 0.2;');
     };
     return m;
   }
@@ -89,7 +117,7 @@ export class Life {
     for (let k = 0; k < set[0] + set[1]; k++) {
       const kite = k < set[0]; // black kites: big, high, slow circles; the rest small and quick, lower
       const c = BIRD_CENTRES[Math.floor(Math.random() * BIRD_CENTRES.length)];
-      this.birds.push({ kite, cx: c[0] + r(-30, 30), cz: c[1] + r(-30, 30), R: kite ? r(50, 110) : r(20, 50), h: kite ? r(35, 75) : r(10, 28), speed: kite ? r(6, 9) : r(9, 13), a: r(0, 6.28), dir: Math.random() < 0.5 ? 1 : -1, bob: r(0, 6), scale: kite ? 2.4 : 0.8, flap: kite ? r(2, 3) : r(14, 18), ph: r(0, 6) });
+      this.birds.push({ kite, cx: c[0] + r(-30, 30), cz: c[1] + r(-30, 30), R: kite ? r(50, 110) : r(20, 50), h: kite ? r(35, 75) : r(10, 28), speed: kite ? r(6, 9) : r(9, 13), a: r(0, 6.28), dir: Math.random() < 0.5 ? 1 : -1, bob: r(0, 6), scale: kite ? 2.4 : 0.7, flap: kite ? r(2, 3) : r(14, 18), ph: r(0, 6) });
     }
     this.mesh.count = this.birds.length;
     this.birds.forEach((b, i) => this.phase.setXY(i, b.ph, b.flap));

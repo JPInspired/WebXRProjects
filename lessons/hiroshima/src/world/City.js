@@ -63,6 +63,7 @@ function mats() {
     tuft: new THREE.MeshLambertMaterial({ map: tuftTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // grass against the walls
     tallGrass: new THREE.MeshLambertMaterial({ map: tallTexture(false), alphaTest: 0.5, side: THREE.DoubleSide }), // tall grass along fences and walls
     reed: new THREE.MeshLambertMaterial({ map: tallTexture(true), alphaTest: 0.5, side: THREE.DoubleSide }), // reeds along the river banks
+    beds: [['#d8344f', '#e9667f', '#f4a0b0'], ['#f2c230', '#f08a24', '#f7dc6a'], ['#f4f1ea', '#e8e2cf'], ['#8a58c4', '#b48ae0', '#e9667f']].map((cols, i) => new THREE.MeshLambertMaterial({ map: bedTexture(cols, 140 + i), alphaTest: 0.5, side: THREE.DoubleSide })), // flower beds in the park: red and pink, yellow and orange, white, purple
     flowers: new THREE.MeshLambertMaterial({ map: flowerTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // wild flowers in the grass
     pebble: new THREE.MeshLambertMaterial({ color: 0x8d877d, flatShading: true }), // loose stones
     puddle: new THREE.MeshLambertMaterial({ color: 0x222d34, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), // wet patches in the road
@@ -293,6 +294,64 @@ function tuft() {
     quad([-0.25, 0, 0], [0.25, 0, 0], [0.25, 0.4, 0], [-0.25, 0.4, 0], 0, 0, 1, 1),
     quad([0, 0, 0.25], [0, 0, -0.25], [0, 0.4, -0.25], [0, 0.4, 0.25], 0, 0, 1, 1),
   ], false);
+}
+
+/**
+ * A bed of flowers, see-through round them: leaves at the foot, thin stems, and a dozen blooms (six or seven petals round a centre) in the given
+ * colours (hex strings). Stamped as crossed cards, so a bed seen from any side is a mass of blossom.
+ */
+function bedTexture(colours, seed) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const r = rng(seed);
+  for (let i = 0; i < 20; i++) { // leaves
+    g.fillStyle = `hsl(${95 + r() * 30}, ${38 + r() * 22}%, ${20 + r() * 18}%)`;
+    g.beginPath();
+    g.ellipse(8 + r() * 112, 118 - r() * 34, 5 + r() * 3, 13 + r() * 8, (r() - 0.5) * 1.3, 0, Math.PI * 2);
+    g.fill();
+  }
+  const blooms = Array.from({ length: 11 }, () => [14 + r() * 100, 18 + r() * 54, 7 + r() * 5]);
+  blooms.sort((a, b) => a[1] - b[1]);
+  for (const [bx, by, R] of blooms) {
+    g.strokeStyle = 'hsl(105, 40%, 24%)';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(bx + (r() - 0.5) * 16, 124);
+    g.quadraticCurveTo(bx + (r() - 0.5) * 8, (124 + by) / 2, bx, by);
+    g.stroke();
+    const col = colours[Math.floor(r() * colours.length)];
+    const petals = 6 + Math.floor(r() * 2);
+    for (let k = 0; k < petals; k++) {
+      const a = (k / petals) * Math.PI * 2 + r() * 0.3;
+      g.fillStyle = col;
+      g.beginPath();
+      g.ellipse(bx + Math.cos(a) * R * 0.6, by + Math.sin(a) * R * 0.6, R * 0.62, R * 0.36, a, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.fillStyle = 'rgba(70, 40, 10, 0.75)';
+    g.beginPath();
+    g.arc(bx, by, R * 0.28, 0, Math.PI * 2);
+    g.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+/** A pigeon standing, 0.4 m long, facing +x: a plump body, a head on a short neck with a beak, a tail, and thin legs (about 80 triangles). */
+function pigeonGeometry() {
+  const parts = [
+    new THREE.SphereGeometry(0.5, 8, 5).scale(0.34, 0.2, 0.22).translate(0, 0.19, 0), // the body
+    new THREE.SphereGeometry(0.5, 6, 4).scale(0.16, 0.2, 0.14).translate(0.13, 0.27, 0), // the neck and breast
+    new THREE.SphereGeometry(0.5, 6, 4).scale(0.11, 0.1, 0.1).translate(0.18, 0.32, 0), // the head
+    new THREE.ConeGeometry(0.014, 0.05, 4).rotateZ(-Math.PI / 2).translate(0.27, 0.315, 0), // the beak
+    new THREE.BoxGeometry(0.16, 0.012, 0.11).rotateZ(0.25).translate(-0.24, 0.17, 0), // the tail
+    new THREE.CylinderGeometry(0.006, 0.006, 0.1, 4).translate(0.02, 0.05, 0.045),
+    new THREE.CylinderGeometry(0.006, 0.006, 0.1, 4).translate(0.02, 0.05, -0.045),
+  ].map((g) => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('uv'); return n; });
+  return mergeGeometries(parts, false);
 }
 
 /** The picture of a vegetable plant: a few broad leaves on short stalks (sweet potato, pumpkin, radish tops), see-through round them. */
@@ -1825,7 +1884,7 @@ export class City {
    */
   parkLawn(e, era) {
     const today = era === 'today', r = rng(today ? 66 : 67), { walk } = e;
-    const tufts = [], flowers = [], pigeons = [], heads = [];
+    const tufts = [], flowers = [], pigeons = [];
     const farFromPaths = (x, z) => PARK_PATHS.every(({ from: a, to: b, w }) => {
       const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)));
       return Math.hypot(x - (a[0] + dx * t), z - (a[1] + dz * t)) > w / 2 + 0.5;
@@ -1842,10 +1901,9 @@ export class City {
       const x = gx + (r() - 0.5) * 3, z = gz + (r() - 0.5) * 3, ry = r() * 6, g = 0.45 + r() * 0.3;
       if (!walk.ok(x, z) || inWater(x, z)) continue;
       const col = new THREE.Color(g, g, g * 1.05);
-      pigeons.push({ x, z, y: 0.1, sx: 0.32, sy: 0.17, sz: 0.17, ry, c: col });
-      heads.push({ x: x + Math.cos(ry) * 0.18, z: z - Math.sin(ry) * 0.18, y: 0.22, sx: 0.1, sy: 0.1, sz: 0.1, ry, c: new THREE.Color(g * 0.7, g * 0.7, g * 0.8) });
+      pigeons.push({ x, z, y: 0, sx: 1, sy: 1, sz: 1, ry, c: col });
     }
-    this.nearSets(e, [[this.geo.tuft, M.tuft, tufts], [this.geo.tuft, M.flowers, flowers.map(({ c, ...f }) => f)], [this.geo.box, M.tinted, pigeons], [this.geo.box, M.tinted, heads]], 70);
+    this.nearSets(e, [[this.geo.tuft, M.tuft, tufts], [this.geo.tuft, M.flowers, flowers.map(({ c, ...f }) => f)], [(this.geo.pigeon ??= pigeonGeometry()), M.tinted, pigeons]], 70);
   }
 
   /** The Peace Memorial Park on the island: museum, Cenotaph, the Children's Peace Monument, and (from 1964) the Flame and the Bell. */
@@ -1973,7 +2031,7 @@ export class City {
       this.bellBody = b;
     }
     // benches and lamps along the gravel paths, on alternate sides (benches face the path), and flower beds round the plaza
-    const benches = [], lampPosts = [], beds = [];
+    const benches = [], lampPosts = [], soil = [], plants = [[], [], [], []];
     const pr = rng(today ? 61 : 62);
     for (const { from: a, to: b, w } of PARK_PATHS) {
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -1996,11 +2054,17 @@ export class City {
       const a = (i / 18) * Math.PI * 2 + pr() * 0.2, rad = 1.12 + pr() * 0.08;
       const x = PARK.cenotaph[0] + Math.cos(a) * 22 * rad, z = PARK.cenotaph[1] + Math.sin(a) * 16 * rad;
       if (!walk.ok(x, z) || inWater(x, z)) continue;
-      for (let k = 0; k < 3; k++) beds.push({ x: x + (pr() - 0.5) * 2.4, z: z + (pr() - 0.5) * 2.4, y: 0.1, sx: 0.8 + pr() * 0.5, sy: 0.35, sz: 0.8 + pr() * 0.5, ry: pr() * 6, c: new THREE.Color([0xd8485f, 0xf2c230, 0xf0eee6, 0xe98aa0, 0x9b6bd1][Math.floor(pr() * 5)]) });
+      soil.push({ x, z, y: 0, sx: 2.6, sy: 0.3, sz: 2.6, ry: pr() * 6, c: new THREE.Color().setHSL(0.07, 0.35, 0.1 + pr() * 0.05) }); // (a low mound of dark earth)
+      const pal = Math.floor(pr() * 4);
+      for (let k = 0; k < 10; k++) {
+        const a = pr() * Math.PI * 2, d = Math.sqrt(pr()) * 1.15, q = 1.5 + pr() * 0.8;
+        plants[pal].push({ x: x + Math.cos(a) * d, z: z + Math.sin(a) * d, y: 0.1, sx: q, sy: q * (0.8 + pr() * 0.3), sz: 1, ry: pr() * 3 });
+      }
     }
     if (benches.length) g.add(instanced(this.geo.bench, M.benchWood, benches));
     if (lampPosts.length) g.add(instanced(this.geo.parkLampPole, M.concreteLight, lampPosts), instanced(this.geo.parkLampGlobe, M.globe, lampPosts));
-    if (beds.length) g.add(instanced(this.geo.stone, M.tinted, beds));
+    if (soil.length) g.add(instanced(this.geo.stone, M.tinted, soil));
+    plants.forEach((list, i) => { if (list.length) g.add(instanced(this.geo.tuft, M.beds[i], list)); });
     // oleanders in flower along the riverside
     const bushes = [], blossoms = [];
     const fr = rng(today ? 8 : 9);
