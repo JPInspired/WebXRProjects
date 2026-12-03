@@ -1,16 +1,16 @@
 import * as THREE from 'three';
-import { puffTexture } from './textures.js';
+import { puffTexture, cloudPuffTexture } from './textures.js';
 
 // Soft puffs that always face you (smoke, dust, the cloud, flames), drawn as one instanced mesh per set:
 // each puff has a position, a size, a colour, an opacity and a turn. Facing you is done in the shader, so it
 // stays right for both eyes in the headset.
 
-let texture = null;
+const textures = {};
 
 export class Puffs {
-  /** max: how many puffs; additive: glowing (flames, the fireball's light) rather than smoky. */
-  constructor(max, { additive = false, fog = true } = {}) {
-    texture ??= puffTexture();
+  /** max: how many puffs; additive: glowing (flames, the fireball's light) rather than smoky; billow: the lobed cauliflower look of the mushroom cloud. */
+  constructor(max, { additive = false, fog = true, billow = false } = {}) {
+    const texture = (textures[billow ? "cloud" : "soft"] ??= billow ? cloudPuffTexture() : puffTexture());
     const geo = new THREE.InstancedBufferGeometry();
     const base = new THREE.PlaneGeometry(1, 1);
     geo.index = base.index;
@@ -33,7 +33,7 @@ export class Puffs {
       transparent: true,
       depthWrite: false,
       blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
-      uniforms: { map: { value: texture }, fogColor: { value: new THREE.Color() }, fogDensity: { value: fog ? 0.0005 : 0 } },
+      uniforms: { map: { value: texture }, billow: { value: billow ? 1 : 0 }, fogColor: { value: new THREE.Color() }, fogDensity: { value: fog ? 0.0005 : 0 } },
       vertexShader: `attribute vec3 offset; attribute float size; attribute vec3 pcolor; attribute float palpha; attribute float turn;
         varying vec2 vUv; varying vec3 vColor; varying float vAlpha; varying float vD;
         void main(){
@@ -44,12 +44,12 @@ export class Puffs {
           vD = -mv.z;
           gl_Position = projectionMatrix * mv;
         }`,
-      fragmentShader: `uniform sampler2D map; uniform vec3 fogColor; uniform float fogDensity;
+      fragmentShader: `uniform sampler2D map; uniform float billow; uniform vec3 fogColor; uniform float fogDensity;
         varying vec2 vUv; varying vec3 vColor; varying float vAlpha; varying float vD;
         void main(){
           vec4 t = texture2D(map, vUv);
           float f = 1.0 - exp(-fogDensity * fogDensity * vD * vD);
-          vec3 col = mix(vColor, fogColor, f * 0.85);
+          vec3 col = mix(vColor * (billow > 0.5 ? 0.5 + 0.8 * t.r : 1.0), fogColor, f * 0.85);
           gl_FragColor = vec4(col, t.a * vAlpha * 2.2);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>

@@ -15,18 +15,18 @@ const SKY_SUN = { angle: THREE.MathUtils.degToRad(36.1), elevation: 43 };
 
 export const LOOKS = {
   // 8:00 on a clear August morning: the sun low in the east
-  before: { skyMix: 1, exposure: 1.4, top: 0x3f7fc6, horizon: 0xc9dceb, fog: 0xc9d8e2, fogDensity: 0.00045, sun: sunDir(88, SKY_SUN.elevation), sunColor: 0xfff1d8, sunPower: 2.6, hemiSky: 0xcfe4ff, hemiGround: 0x8a7b66, hemiPower: 1.5, ground: 1.05, waterDeep: 0x2c4a52, sunDisc: 1 },
+  before: { skyMix: 1, exposure: 1.4, top: 0x3f7fc6, horizon: 0xc9dceb, fog: 0xc9d8e2, fogDensity: 0.00045, sun: sunDir(88, SKY_SUN.elevation), sunColor: 0xfff1d8, sunPower: 2.6, hemiSky: 0xcfe4ff, hemiGround: 0x8a7b66, hemiPower: 1.5, ground: 1.05, waterDeep: 0x2c4a52, sunDisc: 1, cloud: 0.45 },
   // the same afternoon: smoke over everything, a dim orange sun
-  after: { skyMix: 0, exposure: 2.3, top: 0x3b302b, horizon: 0x9b6f4d, fog: 0x7c624e, fogDensity: 0.0036, sun: sunDir(250, 38), sunColor: 0xffb26a, sunPower: 1.4, hemiSky: 0xb38a68, hemiGround: 0x3a2f28, hemiPower: 1.15, ground: 0.8, waterDeep: 0x2a2420, sunDisc: 0.6 },
+  after: { skyMix: 0, exposure: 2.3, top: 0x3b302b, horizon: 0x9b6f4d, fog: 0x7c624e, fogDensity: 0.0036, sun: sunDir(250, 38), sunColor: 0xffb26a, sunPower: 1.4, hemiSky: 0xb38a68, hemiGround: 0x3a2f28, hemiPower: 1.15, ground: 0.8, waterDeep: 0x2a2420, sunDisc: 0.6, cloud: 0 },
   // 1958: a fine day
-  rebuilt: { skyMix: 1, exposure: 1.4, top: 0x4a86c4, horizon: 0xd3e1ea, fog: 0xd0dbe2, fogDensity: 0.0005, sun: sunDir(140, SKY_SUN.elevation), sunColor: 0xfff4e0, sunPower: 2.7, hemiSky: 0xd6e8ff, hemiGround: 0x8f8a78, hemiPower: 1.5, ground: 1.05, waterDeep: 0x2d5560, sunDisc: 1 },
+  rebuilt: { skyMix: 1, exposure: 1.4, top: 0x4a86c4, horizon: 0xd3e1ea, fog: 0xd0dbe2, fogDensity: 0.0005, sun: sunDir(140, SKY_SUN.elevation), sunColor: 0xfff4e0, sunPower: 2.7, hemiSky: 0xd6e8ff, hemiGround: 0x8f8a78, hemiPower: 1.5, ground: 1.05, waterDeep: 0x2d5560, sunDisc: 1, cloud: 0.6 },
   // today: bright and clear
-  today: { skyMix: 1, exposure: 1.4, top: 0x3c7fd0, horizon: 0xd9e6ef, fog: 0xd4e0e8, fogDensity: 0.00035, sun: sunDir(160, SKY_SUN.elevation), sunColor: 0xffffff, sunPower: 2.8, hemiSky: 0xdcecff, hemiGround: 0x8b8a80, hemiPower: 1.55, ground: 1.08, waterDeep: 0x2b5966, sunDisc: 1 },
+  today: { skyMix: 1, exposure: 1.4, top: 0x3c7fd0, horizon: 0xd9e6ef, fog: 0xd4e0e8, fogDensity: 0.00035, sun: sunDir(160, SKY_SUN.elevation), sunColor: 0xffffff, sunPower: 2.8, hemiSky: 0xdcecff, hemiGround: 0x8b8a80, hemiPower: 1.55, ground: 1.08, waterDeep: 0x2b5966, sunDisc: 1, cloud: 0.5 },
 };
 LOOKS.blast = LOOKS.before;
 
 const KEYS_COLOR = ['top', 'horizon', 'fog', 'sunColor', 'hemiSky', 'hemiGround', 'waterDeep'];
-const KEYS_NUM = ['fogDensity', 'sunPower', 'hemiPower', 'ground', 'sunDisc', 'skyMix', 'exposure'];
+const KEYS_NUM = ['fogDensity', 'sunPower', 'hemiPower', 'ground', 'sunDisc', 'skyMix', 'exposure', 'cloud'];
 
 export class Atmosphere {
   constructor(app) {
@@ -62,9 +62,12 @@ export class Atmosphere {
         side: THREE.BackSide,
         depthWrite: false,
         fog: false,
-        uniforms: { top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3() }, sunColor: { value: new THREE.Color() }, sunDisc: { value: 1 }, photo: { value: null }, skyMix: { value: 0 }, yaw: { value: 0 } },
+        uniforms: { top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3() }, sunColor: { value: new THREE.Color() }, sunDisc: { value: 1 }, photo: { value: null }, skyMix: { value: 0 }, yaw: { value: 0 }, cloud: { value: 0 }, time: { value: 0 } },
         vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }',
-        fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 sunDir; uniform vec3 sunColor; uniform float sunDisc; uniform sampler2D photo; uniform float skyMix; uniform float yaw; varying vec3 vD;
+        fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 sunDir; uniform vec3 sunColor; uniform float sunDisc; uniform sampler2D photo; uniform float skyMix; uniform float yaw; uniform float cloud; uniform float time; varying vec3 vD;
+          float h2(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+          float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
+          float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a * n2(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + vec2(17.3, 9.1); a *= 0.5; } return s; }
           void main(){
             vec3 d = normalize(vD);
             float h = clamp(d.y, -0.2, 1.0);
@@ -78,6 +81,16 @@ export class Atmosphere {
             vec3 sky = texture2D(photo, vec2(u, v)).rgb;
             sky = mix(sky, horizon, (1.0 - smoothstep(0.0, 0.2, d.y)) * 0.92);
             col = mix(col, sky, skyMix);
+            // a few drifting fair-weather clouds, flat-bottomed, lit from the sun side and thinning towards the horizon
+            if (cloud > 0.0 && d.y > 0.03) {
+              vec2 cp = d.xz / (d.y + 0.14) * 0.85 + vec2(time * 0.006, time * 0.002);
+              float dn = fbm(cp * 1.1);
+              float cv = smoothstep(0.5, 0.82, dn) * smoothstep(0.03, 0.22, d.y) * cloud;
+              float dn2 = fbm(cp * 1.1 + normalize(sunDir.xz + 0.001) * 0.12);
+              float lit = clamp(0.7 + (dn - dn2) * 4.0, 0.45, 1.1);
+              vec3 cc = mix(vec3(0.58, 0.64, 0.74), vec3(1.0, 0.98, 0.95), lit) * mix(vec3(1.0), sunColor, 0.25);
+              col = mix(col, mix(cc, horizon, (1.0 - smoothstep(0.03, 0.35, d.y)) * 0.6), cv * 0.9 * skyMix);
+            }
             gl_FragColor = vec4(col, 1.0);
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
@@ -127,6 +140,7 @@ export class Atmosphere {
     u.sunDir.value.copy(L.sun);
     u.sunColor.value.copy(L.sunColor);
     u.sunDisc.value = L.sunDisc;
+    u.cloud.value = L.cloud;
     u.skyMix.value = this.skyReady ? L.skyMix : 0;
     u.yaw.value = SKY_SUN.angle - Math.atan2(L.sun.z, L.sun.x);
     this.hemi.color.copy(L.hemiSky);
@@ -163,6 +177,7 @@ export class Atmosphere {
   /** Follow the viewer: the sky is always round you, and the sun lights the area you are in. */
   update(viewer) {
     this.sky.position.copy(viewer);
+    this.sky.material.uniforms.time.value = this.app.time ?? 0;
     this.sun.position.copy(viewer).addScaledVector(this.now.sun, 200);
     this.sun.target.position.copy(viewer);
     this.shadowSheet.position.set(viewer.x, 0.02, viewer.z);

@@ -1975,6 +1975,15 @@ function ground(era) {
         float rough = mix(texture2D(rA, duv).r, texture2D(rB, duv).r, useB);
         float dk = detailK * (1.0 - smoothstep(40.0, 220.0, vD));
         col = mix(col, col * dt * 2.2, dk);
+        // and a finer repeat of the same ground close to your feet (every 0.9 m), for crisp grains, pebbles and blades where you stand
+        float fk = 1.0 - smoothstep(6.0, 26.0, vD);
+        if (fk > 0.0) {
+          vec2 fuv = vW.xz / 0.9 + vec2(0.37, 0.61);
+          vec3 dtf = mix(texture2D(dA, fuv).rgb, texture2D(dB, fuv).rgb, useB);
+          vec3 nmf = mix(texture2D(nA, fuv).xyz, texture2D(nB, fuv).xyz, useB) * 2.0 - 1.0;
+          col = mix(col, col * dtf * 2.2, dk * fk * 0.55);
+          nm.xy += nmf.xy * fk * 0.9;
+        }
         // relief: the sun rakes across the bumps (flat again in the distance), and a faint sheen where the ground is smooth
         float rk = 1.0 - smoothstep(25.0, 140.0, vD);
         vec3 N = normalize(vec3(nm.x * rk, max(nm.z, 0.2), nm.y * rk));

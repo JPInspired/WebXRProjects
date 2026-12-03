@@ -73,13 +73,13 @@ export class Fires {
  */
 export class MushroomCloud {
   constructor(scene) {
-    this.puffs = new Puffs(260, { fog: false });
+    this.puffs = new Puffs(520, { fog: false, billow: true });
     this.glow = new Puffs(40, { additive: true, fog: false });
     scene.add(this.puffs.mesh, this.glow.mesh);
     const r = mulberry(17);
-    this.cap = Array.from({ length: 120 }, () => ({ th: r() * Math.PI * 2, ph: r() * Math.PI * 2, rr: Math.sqrt(r()), s: 0.6 + r() * 0.45, top: r() < 0.28 }));
-    this.stem = Array.from({ length: 70 }, () => ({ h: r(), th: r() * Math.PI * 2, rr: r(), s: 0.8 + r() * 0.6 }));
-    this.skirt = Array.from({ length: 40 }, () => ({ th: r() * Math.PI * 2, rr: 0.5 + r() * 0.6, s: 0.7 + r() * 0.6 }));
+    this.cap = Array.from({ length: 230 }, () => ({ th: r() * Math.PI * 2, ph: r() * Math.PI * 2, rr: Math.sqrt(r()), s: 0.6 + r() * 0.45, top: r() < 0.28 }));
+    this.stem = Array.from({ length: 110 }, () => ({ h: r(), th: r() * Math.PI * 2, rr: r(), s: 0.8 + r() * 0.6 }));
+    this.skirt = Array.from({ length: 70 }, () => ({ th: r() * Math.PI * 2, rr: 0.5 + r() * 0.6, s: 0.7 + r() * 0.6 }));
     // the fire under the cap: uneven tongues and pockets of glow, bunched in places and missing in others (not a
     // neat ring), each flickering at its own pace, some deep red, some orange, a few yellow-white where it is hottest
     this.flames = [];
@@ -116,7 +116,7 @@ export class MushroomCloud {
       const w = (180 + 260 * p.h ** 3 + 120 * (1 - p.h)) * (0.5 + 0.5 * Math.min(1, age / 8));
       const a = p.th + roll * 0.8;
       const c = 0.42 + 0.3 * p.h;
-      P.add(x0 + Math.cos(a) * w * p.rr * 0.7, y, z0 + Math.sin(a) * w * p.rr * 0.7, w * 2.0 * p.s, fire(hot * 0.5 * p.h, [c * 1.05, c * 0.93, c * 0.8]), 0.5, a);
+      P.add(x0 + Math.cos(a) * w * p.rr * 0.7, y, z0 + Math.sin(a) * w * p.rr * 0.7, w * 1.6 * p.s, fire(hot * 0.5 * p.h, [c * 1.05, c * 0.93, c * 0.8]), 0.5, a);
     }
     // the collar: a thin white ring of condensed cloud round the stem
     const yc = Hc * 0.72;
@@ -127,7 +127,7 @@ export class MushroomCloud {
     // the dust skirt
     for (const p of this.skirt) {
       const rad = (400 + Rc * 1.1) * p.rr;
-      P.add(x0 + Math.cos(p.th) * rad, 160 * p.s, z0 + Math.sin(p.th) * rad, 800 * p.s + age * 14, [0.45, 0.39, 0.32], 0.3, p.th);
+      P.add(x0 + Math.cos(p.th) * rad, 160 * p.s, z0 + Math.sin(p.th) * rad, 620 * p.s + age * 11, [0.45, 0.39, 0.32], 0.3, p.th);
     }
     // the cap: the rolling doughnut, then the dome over it
     for (const p of this.cap) {
@@ -148,7 +148,7 @@ export class MushroomCloud {
       }
       const under = Math.max(0, Math.min(1, (Hc - y) / (Rc * 0.36)));
       const c = fire(hot * (0.35 + 0.65 * under), [light, light * (0.96 - under * 0.08), light * (0.9 - under * 0.15)]);
-      P.add(x, y, z, Rc * 0.75 * p.s, c, 0.5, p.th);
+      P.add(x, y, z, Rc * 0.58 * p.s, c, 0.5, p.th);
     }
     // the fire glowing in the underside of the cap while it is young: irregular, flickering, turning with the roll
     if (hot > 0) for (const f of this.flames) {

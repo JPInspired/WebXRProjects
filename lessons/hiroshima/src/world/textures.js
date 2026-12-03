@@ -512,7 +512,7 @@ export function stoneTexture() {
   return tex(c, { repeat: true });
 }
 
-/** A soft round puff for smoke, dust and the cloud (white; tinted by the material). */
+/** A soft round puff for smoke, dust and flames (white; tinted by the material). */
 export function puffTexture() {
   const [c, g] = canvas(128, 128);
   const r = rng(9);
@@ -531,6 +531,31 @@ export function puffTexture() {
   edge.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = edge;
   g.fillRect(0, 0, 128, 128);
+  return tex(c);
+}
+
+/** A billowing puff for the mushroom cloud: many overlapping lobes, each lighter in the middle and darker at its rim, so the edge reads as cauliflower and the inside has body (the alpha is the shape, the grey the shading; tinted by the material). */
+export function cloudPuffTexture() {
+  const [c, g] = canvas(256, 256);
+  const r = rng(9);
+  for (let i = 0; i < 72; i++) {
+    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 84, rad = 20 + r() * 34;
+    const x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d;
+    const grad = g.createRadialGradient(x, y, 0, x, y, rad);
+    grad.addColorStop(0, 'rgba(255,255,255,0.5)');
+    grad.addColorStop(0.55, 'rgba(215,215,215,0.4)');
+    grad.addColorStop(0.86, 'rgba(140,140,140,0.22)');
+    grad.addColorStop(1, 'rgba(90,90,90,0)');
+    g.fillStyle = grad;
+    g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  }
+  // fade to nothing at the edge so no square shows
+  g.globalCompositeOperation = 'destination-in';
+  const edge = g.createRadialGradient(128, 128, 70, 128, 128, 128);
+  edge.addColorStop(0, 'rgba(0,0,0,1)');
+  edge.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = edge;
+  g.fillRect(0, 0, 256, 256);
   return tex(c);
 }
 
