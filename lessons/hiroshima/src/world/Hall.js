@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HALL } from './layout.js';
-import { hallWallTexture, stoneTexture } from './textures.js';
+import { hallWallTextures, stoneTexture } from './textures.js';
 
 // The Hiroshima Prefectural Industrial Promotion Hall (1915, Jan Letzel), built in code at about its real size:
 // a three-storey block facing the Motoyasu River, with an oval five-storey tower at the centre of its river front
@@ -39,6 +39,97 @@ function box(w, h, d, x, y, z) {
   return new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z);
 }
 
+// ───────────── the architecture on the walls ─────────────
+// Pilasters between the windows, sills under them, string courses between the storeys, a toothed cornice and a parapet. The wall picture
+// repeats every 10 m (one storey, three windows: see hallWallTextures), so these stand at the same places along it.
+
+const GAP_PX = [162, 322, 482]; // between the windows, in the 512 px of one repeat
+const WINDOW_PX = [82, 242, 402]; // the windows' centres
+
+/** A box w × h × d (d the depth out from the wall) at `s` metres along a wall run, standing on y, `off` out from the wall face. */
+function onWall([x0, z0, x1, z1], s, y, w, h, d, off = 0) {
+  const len = Math.hypot(x1 - x0, z1 - z0);
+  const dx = (x1 - x0) / len, dz = (z1 - z0) / len;
+  const g = new THREE.BoxGeometry(w, h, d);
+  g.rotateY(Math.atan2(-dz, dx));
+  const o = off + d / 2; // (outward is (dz, -dx): the wall quads face inward)
+  g.translate(x0 + dx * s + dz * o, y + h / 2, z0 + dz * s - dx * o);
+  return g;
+}
+
+/** The pilasters, sills, string courses (and, when whole, the dentils and the parapet) of the block's walls. `runs`: [x0, z0, x1, z1, height]. */
+function wallArchitecture(runs, ruin) {
+  const out = [];
+  for (const run of runs) {
+    const h = run[4] ?? BLOCK_H, len = Math.hypot(run[2] - run[0], run[3] - run[1]);
+    for (let k = 0; k * 10 < len; k++) {
+      for (const p of GAP_PX) {
+        const s = k * 10 + (p / 512) * 10;
+        if (s > len - 0.3) continue;
+        if (ruin && (k * 5 + p) % 3 === 0) continue; // (the plaster and its pilasters have fallen off in places)
+        out.push(onWall(run, s, 0, 0.55, ruin ? h - 0.5 - ((k * 7 + p) % 5) * 0.7 : h - 0.2, 0.22));
+      }
+      for (const p of WINDOW_PX) {
+        const s = k * 10 + (p / 512) * 10;
+        if (s > len - 0.8) continue;
+        for (let st = 0; st * STOREY + 3 < h; st++) out.push(onWall(run, s, st * STOREY + 0.58, 1.7, 0.13, 0.34));
+      }
+    }
+    for (const y of [STOREY, 2 * STOREY]) if (y < h - 0.5) out.push(onWall(run, len / 2, y - 0.15, len, 0.3, 0.2));
+    if (!ruin) {
+      for (let s = 0.4; s < len; s += 0.5) out.push(onWall(run, s, BLOCK_H - 0.3, 0.22, 0.3, 0.32)); // the teeth under the cornice
+      out.push(onWall(run, len / 2, BLOCK_H + 0.6, len, 0.8, 0.3, 0.05)); // the parapet along the roof edge...
+      out.push(onWall(run, len / 2, BLOCK_H + 1.4, len, 0.1, 0.42, 0)); // ...with its cap
+      for (let s = 0; s <= len + 0.1; s += 4) out.push(onWall(run, Math.min(s, len), BLOCK_H + 0.6, 0.5, 1.1, 0.5, -0.05)); // and its piers
+    }
+  }
+  return out;
+}
+
+/** The same for the oval tower, round its wall: `u` is turns of the wall picture (3.5 to the way round). */
+function towerArchitecture(ruin) {
+  const out = [];
+  const around = (u, y, w, h, d, off = 0) => {
+    const th = (u / 3.5) * Math.PI * 2;
+    const nx = Math.sin(th) / TOWER.rx, nz = Math.cos(th) / TOWER.rz, nl = Math.hypot(nx, nz);
+    const g = new THREE.BoxGeometry(w, h, d);
+    g.rotateY(Math.atan2(nx, nz));
+    const o = off + d / 2;
+    g.translate(TOWER.x + TOWER.rx * Math.sin(th) + (nx / nl) * o, y + h / 2, TOWER.z + TOWER.rz * Math.cos(th) + (nz / nl) * o);
+    return g;
+  };
+  const top = ruin ? TOWER_H - 1 : TOWER_H;
+  for (let k = 0; k < 4; k++) {
+    for (const p of GAP_PX) {
+      const u = k + p / 512;
+      if (u > 3.47 || Math.abs(u / 3.5 - 0.75) < 0.02) continue; // (not at the door, west)
+      if (ruin && (k * 5 + p) % 3 === 0) continue;
+      out.push(around(u, 0, 0.55, ruin ? top - 0.9 - ((k * 5 + p) % 4) * 0.8 : top - 0.2, 0.22));
+    }
+    for (const p of WINDOW_PX) {
+      const u = k + p / 512;
+      if (u > 3.45) continue;
+      for (let st = 0; st * STOREY + 3 < top; st++) out.push(around(u, st * STOREY + 0.58, 1.7, 0.13, 0.34));
+    }
+  }
+  for (const y of [STOREY, 2 * STOREY, 3 * STOREY, 4 * STOREY]) {
+    if (y < top - 0.5) out.push(new THREE.CylinderGeometry(1.025, 1.025, 0.3, 48).scale(TOWER.rx, 1, TOWER.rz).translate(TOWER.x, y - 0.15, TOWER.z));
+  }
+  if (!ruin) for (let i = 0; i < 64; i++) out.push(around((i / 64) * 3.5, TOWER_H - 0.3, 0.22, 0.3, 0.34));
+  return out;
+}
+
+/** The front door at the foot of the tower (on the river side, between two pilasters), with its steps: [stone parts, the dark door]. */
+function hallDoor() {
+  const stone = [], door = [];
+  // a box w across (along z) × h × d out from the tower's west face, standing on y, `shift` to one side of the middle of the tower
+  const at = (w, h, d, y, off, shift = 0) => new THREE.BoxGeometry(d, h, w).translate(TOWER.x - TOWER.rx - off - d / 2, y + h / 2, TOWER.z + shift);
+  for (let j = 0; j < 3; j++) stone.push(at(4.0 - j * 0.3, (j + 1) * 0.18, 0.5 * (3 - j), 0, 0)); // three steps up, the lowest farthest out
+  stone.push(at(0.25, 3.9, 0.38, 0.5, 0, -0.97), at(0.25, 3.9, 0.38, 0.5, 0, 0.97), at(2.7, 0.45, 0.45, 4.4, 0), at(3.1, 0.2, 0.7, 4.85, 0));
+  door.push(at(1.8, 3.9, 0.06, 0.5, 0.02));
+  return [stone, door];
+}
+
 /** The steel frame of the dome: ribs from the ring at its base to the top, and three rings. */
 function domeFrame(y0, h) {
   const parts = [];
@@ -65,13 +156,15 @@ let shared = null;
 function materials() {
   if (shared) return shared;
   const stone = stoneTexture();
+  const intact = hallWallTextures(false), ruined = hallWallTextures(true);
   shared = {
-    wall: new THREE.MeshLambertMaterial({ map: hallWallTexture(false), side: THREE.DoubleSide }),
-    ruin: new THREE.MeshLambertMaterial({ map: hallWallTexture(true), alphaTest: 0.5, side: THREE.DoubleSide }),
+    wall: new THREE.MeshLambertMaterial({ map: intact.map, bumpMap: intact.bump, bumpScale: 1.2, side: THREE.DoubleSide }),
+    ruin: new THREE.MeshLambertMaterial({ map: ruined.map, bumpMap: ruined.bump, bumpScale: 2.2, alphaTest: 0.5, side: THREE.DoubleSide }),
     copper: new THREE.MeshStandardMaterial({ color: 0x5f9c86, roughness: 0.55, metalness: 0.35 }),
     roof: new THREE.MeshLambertMaterial({ color: 0x5a5550 }),
-    trim: new THREE.MeshLambertMaterial({ color: 0xe8e0cd }),
-    trimRuin: new THREE.MeshLambertMaterial({ color: 0x6d655c }),
+    trim: new THREE.MeshLambertMaterial({ color: 0xddd4bf }),
+    trimRuin: new THREE.MeshLambertMaterial({ color: 0x4e4841 }),
+    door: new THREE.MeshLambertMaterial({ color: 0x3a2a1d }),
     steel: new THREE.MeshStandardMaterial({ color: 0x3a3530, roughness: 0.7, metalness: 0.5 }),
     rubble: new THREE.MeshLambertMaterial({ color: 0x6e655c, map: stone }),
     fence: new THREE.MeshLambertMaterial({ color: 0x2f3236 }),
@@ -92,6 +185,11 @@ export function hallIntact() {
     towerWall(0, TOWER_H),
   ];
   g.add(new THREE.Mesh(mergeGeometries(walls.map((w) => w.toNonIndexed()), false), M.wall));
+  // pilasters between the windows, sills, string courses, the toothed cornice and the parapet; the front door with its steps
+  const runs = [[FRONT_X, z1, FRONT_X, z0], [x1, z0, x1, z1], [FRONT_X, z0, x1, z0], [x1, z1, FRONT_X, z1]];
+  const [doorStone, doorLeaf] = hallDoor();
+  g.add(new THREE.Mesh(mergeGeometries([...wallArchitecture(runs, false), ...towerArchitecture(false), ...doorStone].map((w) => w.toNonIndexed()), false), M.trim));
+  g.add(new THREE.Mesh(mergeGeometries(doorLeaf.map((w) => w.toNonIndexed()), false), M.door));
   // cornices, the roof, the tower's cornice and the dome with its lantern
   const trim = [
     box(x1 - FRONT_X + 0.8, 0.6, z1 - z0 + 0.8, (FRONT_X + x1) / 2, BLOCK_H, (z0 + z1) / 2),
@@ -103,9 +201,30 @@ export function hallIntact() {
   const roof = new THREE.CylinderGeometry(0.02, 1, 3, 4, 1).rotateY(Math.PI / 4).scale((x1 - FRONT_X) * 0.72, 1, (z1 - z0) * 0.72).translate((FRONT_X + x1) / 2 + 1, BLOCK_H + 0.6 + 1.5, (z0 + z1) / 2);
   g.add(new THREE.Mesh(roof, M.roof));
   const dome = new THREE.SphereGeometry(1, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2).scale(TOWER.rx * 0.88, 6.5, TOWER.rz * 0.88).translate(TOWER.x, TOWER_H + 0.8, TOWER.z);
-  const lantern = new THREE.CylinderGeometry(0.5, 0.7, 1.4, 12).translate(TOWER.x, TOWER_H + 0.8 + 6.5 + 0.5, TOWER.z);
-  const tip = new THREE.ConeGeometry(0.35, 1.2, 12).translate(TOWER.x, TOWER_H + 0.8 + 6.5 + 1.8, TOWER.z);
-  g.add(new THREE.Mesh(mergeGeometries([dome, lantern, tip].map((w) => w.toNonIndexed()), false), M.copper));
+  // the seams of the copper sheets, running from the foot of the dome to the top, and a band round its foot
+  const dy = TOWER_H + 0.8, drx = TOWER.rx * 0.88 * 1.012, drz = TOWER.rz * 0.88 * 1.012;
+  const seams = [];
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 2, pts = [];
+    for (let k = 0; k <= 12; k++) {
+      const t = (k / 12) * (Math.PI / 2) * 0.96;
+      pts.push(new THREE.Vector3(TOWER.x + Math.cos(a) * drx * Math.cos(t), dy + 6.5 * 1.012 * Math.sin(t), TOWER.z + Math.sin(a) * drz * Math.cos(t)));
+    }
+    seams.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, 0.06, 5, false));
+  }
+  seams.push(new THREE.TorusGeometry(1, 0.16 / TOWER.rx, 6, 48).rotateX(Math.PI / 2).scale(drx, 1, drz).translate(TOWER.x, dy + 0.05, TOWER.z));
+  // the lantern on top: a drum, eight slim columns, a cap, a finial
+  const ly = dy + 6.5;
+  const lantern = [new THREE.CylinderGeometry(0.85, 0.95, 0.35, 16).translate(TOWER.x, ly + 0.1, TOWER.z)];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    lantern.push(new THREE.CylinderGeometry(0.06, 0.06, 1.1, 6).translate(TOWER.x + Math.cos(a) * 0.6, ly + 0.85, TOWER.z + Math.sin(a) * 0.6));
+  }
+  lantern.push(new THREE.CylinderGeometry(0.7, 0.7, 1.0, 16, 1, true).translate(TOWER.x, ly + 0.85, TOWER.z));
+  lantern.push(new THREE.ConeGeometry(0.95, 0.8, 16).translate(TOWER.x, ly + 1.8, TOWER.z));
+  lantern.push(new THREE.SphereGeometry(0.16, 8, 6).translate(TOWER.x, ly + 2.3, TOWER.z));
+  lantern.push(new THREE.CylinderGeometry(0.02, 0.04, 1.2, 6).translate(TOWER.x, ly + 2.9, TOWER.z));
+  g.add(new THREE.Mesh(mergeGeometries([dome, ...seams, ...lantern].map((w) => w.toNonIndexed()), false), M.copper));
   return g;
 }
 
@@ -118,17 +237,17 @@ export function hallRuin(kept = false) {
   const g = new THREE.Group();
   const { x1, z0, z1 } = HALL;
   // standing walls: the river front in two pieces either side of the tower, short runs of the sides and back
-  const walls = [
-    wallQuad(FRONT_X, -1.5, FRONT_X, z0, 0, BLOCK_H - 1),
-    wallQuad(FRONT_X, z1, FRONT_X, 9.5, 0, 8.5),
-    wallQuad(FRONT_X, z0, 12, z0, 0, 9),
-    wallQuad(16, z0, x1, z0, 0, 4.5),
-    wallQuad(x1, z1, 14, z1, 0, 7),
-    wallQuad(9, z1, FRONT_X, z1, 0, 10),
-    wallQuad(x1, z0, x1, -2, 0, 5),
-    wallQuad(x1, 8, x1, z1, 0, 3),
-    towerWall(0, TOWER_H - 1),
+  const runs = [ // x0, z0, x1, z1, height
+    [FRONT_X, -1.5, FRONT_X, z0, BLOCK_H - 1],
+    [FRONT_X, z1, FRONT_X, 9.5, 8.5],
+    [FRONT_X, z0, 12, z0, 9],
+    [16, z0, x1, z0, 4.5],
+    [x1, z1, 14, z1, 7],
+    [9, z1, FRONT_X, z1, 10],
+    [x1, z0, x1, -2, 5],
+    [x1, 8, x1, z1, 3],
   ];
+  const walls = [...runs.map(([ax, az, bx, bz, h]) => wallQuad(ax, az, bx, bz, 0, h)), towerWall(0, TOWER_H - 1)];
   // the same walls a little inside, so they have a thickness
   const inner = [
     wallQuad(FRONT_X + 0.5, -1.5, FRONT_X + 0.5, z0 + 0.5, 0, BLOCK_H - 1),
@@ -142,6 +261,9 @@ export function hallRuin(kept = false) {
     new THREE.CylinderGeometry(1.03, 1.03, 0.6, 40, 1, true).scale(TOWER.rx, 1, TOWER.rz).translate(TOWER.x, TOWER_H - 0.7, TOWER.z),
   ];
   g.add(new THREE.Mesh(mergeGeometries(stubs.map((w) => w.toNonIndexed()), false), M.trimRuin));
+  // what is left of the pilasters, sills and string courses, and the steps and doorway at the foot of the tower
+  const [doorStone] = hallDoor();
+  g.add(new THREE.Mesh(mergeGeometries([...wallArchitecture(runs, true), ...towerArchitecture(true), ...doorStone].map((w) => w.toNonIndexed()), false), M.trimRuin));
   g.add(new THREE.Mesh(domeFrame(TOWER_H - 0.5, 6.2), M.steel));
   // rubble heaps inside the walls
   const heaps = [];

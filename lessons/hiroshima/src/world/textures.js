@@ -325,39 +325,55 @@ export function facadeTexture(style = 'old') {
 }
 
 /**
- * The hall's outer walls: pale render with rows of tall arched windows, and a cornice line. One repeat is one
- * storey and three windows. Ruined: the windows are holes (alpha), and the top edge is broken.
+ * The hall's outer walls, one repeat to a storey (10 m by 4 m, three windows). Intact: pale scored stucco, windows with arched heads,
+ * architraves, keystones and sills, and a toothed (dentil) cornice band at the top. Ruined: the stucco has fallen in patches off the
+ * red brick, the windows are holes (alpha) scorched dark round the edges, and the top edge is broken. Both come with a relief map (the
+ * joints, the brick courses, the architraves stand in and out).
  */
-export function hallWallTexture(ruin = false) {
-  const W = 512, H = 256;
-  const [c, g] = canvas(W, H);
+export function hallWallTextures(ruin = false) {
+  const W = 512, H = 256, S = 4;
+  const [c, g] = canvas(W * S, H * S);
+  g.scale(S, S);
   const r = rng(ruin ? 21 : 19);
-  g.fillStyle = ruin ? '#8d8276' : '#d9cfbc';
-  g.fillRect(0, 0, W, H);
-  grain(g, W, H, ruin ? 0.22 : 0.1, r, 3);
-  // horizontal bands (string courses)
-  g.fillStyle = ruin ? 'rgba(40,30,25,0.35)' : 'rgba(120,100,80,0.35)';
-  g.fillRect(0, 0, W, 14);
-  g.fillRect(0, H - 10, W, 10);
-  for (let i = 0; i < 3; i++) {
-    const x = 50 + i * 160, y = 52, w = 64, h = 160;
-    if (ruin) {
-      g.clearRect(x, y + 32, w, h - 32);
-      g.save();
-      g.beginPath();
-      g.arc(x + w / 2, y + 32, w / 2, Math.PI, 0);
-      g.closePath();
-      g.globalCompositeOperation = 'destination-out';
-      g.fill();
-      g.restore();
-      // scorch round the holes
-      g.strokeStyle = 'rgba(20,15,12,0.5)';
-      g.lineWidth = 10;
-      g.strokeRect(x - 4, y + 30, w + 8, h - 26);
-    } else {
+  const wins = [0, 1, 2].map((i) => ({ x: 50 + i * 160, y: 52, w: 64, h: 160 }));
+  if (!ruin) {
+    g.fillStyle = '#d9cfbc';
+    g.fillRect(0, 0, W, H);
+    // soft blotches of weather
+    for (let i = 0; i < 80; i++) {
+      const x = r() * W, y = r() * H, rad = 20 + r() * 60;
+      const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+      gr.addColorStop(0, r() < 0.55 ? 'rgba(110,90,70,0.10)' : 'rgba(255,248,230,0.10)');
+      gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr;
+      g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    // scored joints, like dressed blocks of 1 m by 0.44 m
+    g.fillStyle = 'rgba(110,95,75,0.24)';
+    for (let y = 28, row = 0; y < H; y += 28, row++) {
+      g.fillRect(0, y, W, 0.8);
+      for (let x = (row % 2) * 32; x < W; x += 64) g.fillRect(x, y - 28, 0.8, 28);
+    }
+    // the cornice band with its teeth, and the string course at the foot
+    g.fillStyle = 'rgba(120,100,80,0.4)';
+    g.fillRect(0, 0, W, 14);
+    g.fillRect(0, H - 10, W, 10);
+    g.fillStyle = 'rgba(235,226,205,0.9)';
+    for (let x = 2; x < W; x += 10) g.fillRect(x, 4, 5, 6);
+    g.fillStyle = 'rgba(60,45,30,0.35)';
+    g.fillRect(0, 12, W, 2);
+    for (const { x, y, w, h } of wins) {
+      // the architrave, its shadow, the sill and the keystone
+      g.fillStyle = 'rgba(60,45,30,0.3)';
+      g.fillRect(x - 6, y - 4, w + 16, h + 14);
       g.fillStyle = '#e9e2d2';
       g.fillRect(x - 8, y - 8, w + 16, h + 14);
-      g.fillStyle = '#34404c';
+      g.fillStyle = '#efe7d6';
+      g.fillRect(x - 14, y + h + 2, w + 28, 8);
+      g.fillStyle = 'rgba(60,45,30,0.35)';
+      g.fillRect(x - 14, y + h + 10, w + 28, 2);
+      // the glass: dark, with a pale reflection of the sky running across it, and the painted bars
+      g.fillStyle = '#2d3844';
       g.beginPath();
       g.moveTo(x, y + h);
       g.lineTo(x, y + 32);
@@ -365,12 +381,95 @@ export function hallWallTexture(ruin = false) {
       g.lineTo(x + w, y + h);
       g.closePath();
       g.fill();
-      g.fillStyle = 'rgba(255,255,255,0.4)';
+      g.save();
+      g.clip();
+      const sky = g.createLinearGradient(x, y, x + w, y + h * 0.6);
+      sky.addColorStop(0, 'rgba(170,195,215,0.55)');
+      sky.addColorStop(0.5, 'rgba(120,145,170,0.2)');
+      sky.addColorStop(1, 'rgba(20,28,36,0.4)');
+      g.fillStyle = sky;
+      g.fillRect(x, y, w, h);
+      g.restore();
+      g.fillStyle = '#d6ceba';
       g.fillRect(x + w / 2 - 1.5, y, 3, h);
-      for (let k = 1; k < 4; k++) g.fillRect(x, y + 32 + k * 32, w, 2);
+      for (let k = 1; k < 4; k++) g.fillRect(x, y + 32 + k * 32, w, 2.5);
+      g.beginPath();
+      g.arc(x + w / 2, y + 32, w / 2 + 1, Math.PI, 0);
+      g.lineWidth = 2.5;
+      g.strokeStyle = '#d6ceba';
+      g.stroke();
+      g.fillStyle = '#e4dbc6';
+      g.beginPath();
+      g.moveTo(x + w / 2 - 7, y - 14);
+      g.lineTo(x + w / 2 + 7, y - 14);
+      g.lineTo(x + w / 2 + 5, y + 4);
+      g.lineTo(x + w / 2 - 5, y + 4);
+      g.closePath();
+      g.fill();
+      // rain stains running down from the sill
+      for (let k = 0; k < 5; k++) {
+        const sx = x - 12 + r() * (w + 24);
+        const st = g.createLinearGradient(0, y + h + 12, 0, y + h + 12 + 30 + r() * 40);
+        st.addColorStop(0, 'rgba(70,55,40,0.16)');
+        st.addColorStop(1, 'rgba(70,55,40,0)');
+        g.fillStyle = st;
+        g.fillRect(sx, y + h + 12, 1.5 + r() * 2.5, 70);
+      }
     }
-  }
-  if (ruin) {
+    grain(g, W, H, 0.1, r, 3);
+    grain(g, W, H, 0.08, r, 0.5);
+  } else {
+    // the brick: courses of 16 by 6, each brick its own shade, in grey mortar
+    g.fillStyle = '#6d6258';
+    g.fillRect(0, 0, W, H);
+    for (let y = 0, row = 0; y < H; y += 6, row++) {
+      for (let x = -(row % 2) * 8; x < W; x += 16) {
+        const base = r() < 0.7 ? [98, 60, 47] : [72, 48, 40];
+        const j = (r() - 0.5) * 30;
+        g.fillStyle = `rgb(${base[0] + j},${base[1] + j * 0.6},${base[2] + j * 0.5})`;
+        g.fillRect(x + 0.6, y + 0.6, 14.8, 4.8);
+      }
+    }
+    // what is left of the stucco: ragged patches of pale grey, thickest down the lower walls
+    for (let i = 0; i < 26; i++) {
+      const cx = r() * W, cy = H * (0.25 + r() * 0.85), rad = 18 + r() * 46;
+      g.fillStyle = r() < 0.5 ? '#7d7568' : '#6c6559';
+      g.beginPath();
+      for (let k = 0; k < 14; k++) {
+        const a = (k / 14) * Math.PI * 2, d = rad * (0.55 + r() * 0.6);
+        k ? g.lineTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.7) : g.moveTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.7);
+      }
+      g.closePath();
+      g.fill();
+    }
+    grain(g, W, H, 0.22, r, 3);
+    grain(g, W, H, 0.16, r, 0.5);
+    // soot and the long stains of 77 years
+    for (let i = 0; i < 70; i++) {
+      const x = r() * W;
+      const st = g.createLinearGradient(0, 0, 0, H);
+      st.addColorStop(0, 'rgba(20,15,12,0.32)');
+      st.addColorStop(1, 'rgba(20,15,12,0)');
+      g.fillStyle = st;
+      g.fillRect(x, 0, 1 + r() * 4, 30 + r() * 200);
+    }
+    g.fillStyle = 'rgba(40,30,25,0.35)';
+    g.fillRect(0, 0, W, 14);
+    g.fillRect(0, H - 10, W, 10);
+    for (const { x, y, w, h } of wins) {
+      // the window holes: knocked right through, the opening scorched dark round its edge
+      g.save();
+      g.globalCompositeOperation = 'destination-out';
+      g.fillRect(x, y + 32, w, h - 32);
+      g.beginPath();
+      g.arc(x + w / 2, y + 32, w / 2, Math.PI, 0);
+      g.closePath();
+      g.fill();
+      g.restore();
+      g.strokeStyle = 'rgba(20,15,12,0.55)';
+      g.lineWidth = 10;
+      g.strokeRect(x - 4, y + 30, w + 8, h - 26);
+    }
     // a broken top edge, and holes knocked through
     g.globalCompositeOperation = 'destination-out';
     g.beginPath();
@@ -386,7 +485,13 @@ export function hallWallTexture(ruin = false) {
     }
     g.globalCompositeOperation = 'source-over';
   }
-  return tex(c, { repeat: true });
+  const map = tex(c, { repeat: true });
+  const [bc, bg] = canvas(c.width / 2, c.height / 2);
+  const bump = tex(bc, { repeat: true, srgb: false });
+  bg.filter = 'grayscale(1) contrast(1.5) blur(0.6px)';
+  bg.drawImage(c, 0, 0, bc.width, bc.height);
+  bump.needsUpdate = true;
+  return { map, bump };
 }
 
 /** Dressed stone for the river embankments and the bridge. */
