@@ -32,6 +32,7 @@ function mats() {
     house: new THREE.MeshLambertMaterial({ map: fronts.map, bumpMap: fronts.bump, bumpScale: 1.4 }),
     plinth: new THREE.MeshLambertMaterial({ color: 0x77716a, normalMap: wall, ...relief(1) }), // the stone footing of a house
     ridge: new THREE.MeshLambertMaterial({ color: 0xffffff, normalMap: detail('roof_n', 4, 1), ...relief(0.8) }), // the tiles along a roof's ridge
+    stopSign: new THREE.MeshLambertMaterial({ color: 0x1f4e8c }), // the tram stop signs
     tuft: new THREE.MeshLambertMaterial({ map: tuftTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // grass against the walls
     pebble: new THREE.MeshLambertMaterial({ color: 0x8d877d, flatShading: true }), // loose stones
     puddle: new THREE.MeshLambertMaterial({ color: 0x222d34, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), // wet patches in the road
@@ -365,6 +366,10 @@ export class City {
       contact: contact(),
       fence: fence(),
       tuft: tuft(),
+      utilityPole: mergeGeometries([
+        new THREE.CylinderGeometry(0.11, 0.15, 7, 6).translate(0, 3.5, 0),
+        new THREE.BoxGeometry(1.5, 0.12, 0.12).translate(0, 6.5, 0),
+      ], false), // (a pole with its cross-arm: 24 triangles, the arm along x)
       stone: new THREE.IcosahedronGeometry(0.5, 0), // (a loose stone: 20 triangles)
       puddle: new THREE.CircleGeometry(0.5, 9).rotateX(-Math.PI / 2), // (flat water: 9 triangles)
       lantern: new THREE.CylinderGeometry(0.5, 0.42, 1, 6, 1, true), // (a paper lantern: six sides, open ends, 1 m tall at scale 1)
@@ -452,8 +457,68 @@ export class City {
       o.castShadow = !o.material.alphaTest && ![M.plinth, M.ridge, M.fascia, M.eave].includes(o.material); // (the small trim is too fine to be worth drawing twice)
       o.receiveShadow = true;
     });
-    if (era !== 'after') group.add(...this.clutter(walk, era));
+    if (era !== 'after') {
+      group.add(...this.clutter(walk, era));
+      this.furniture(e, era);
+    }
     return e;
+  }
+
+  /**
+   * The street furniture: a pole with a cross-arm every 26 m along the side streets (on alternate sides, with wires between them, as the
+   * city's electric and telephone lines ran), and the tram stops along Aioi-dori (a raised platform on each pavement and a sign).
+   * The poles fall with the blast like the houses (the wires stay until the next moment is shown).
+   */
+  furniture(e, era) {
+    const { walk, group } = e;
+    const W = EAST_STREETS.width, A = AIOI_ST;
+    const poles = [], wires = [];
+    // (not at a junction with a street that crosses, and not on Aioi-dori, which has its own poles)
+    const clearNS = (x, z) => walk.ok(x, z) && !EAST_STREETS.ew.some((sz) => Math.abs(z - sz) < W / 2 + 1.5) && Math.abs(z - A.z) > A.w / 2 + 2;
+    const clearEW = (x, z) => walk.ok(x, z) && !EAST_STREETS.ns.some((sx) => Math.abs(x - sx) < W / 2 + 1.5) && Math.abs(z - A.z) > A.w / 2 + 2;
+    const add = (x, z, ry) => {
+      walk.block(x - 0.15, z - 0.15, x + 0.15, z + 0.15, 0);
+      poles.push({ x, z, y: 0, sx: 1, sy: 1, sz: 1, ry, dist: Math.hypot(x - HYPO.x, z - HYPO.z) });
+    };
+    EAST_STREETS.ns.forEach((sx, i) => {
+      const x = sx + (i % 2 ? 1 : -1) * (W / 2 - 0.7);
+      let last = null;
+      for (let z = -110; z < 330; z += 26) {
+        if (!clearNS(x, z)) { last = null; continue; }
+        add(x, z, 0);
+        if (last != null) for (const dx of [-0.65, 0.65]) wires.push(x + dx, 6.45, last, x + dx, 6.45, z);
+        last = z;
+      }
+    });
+    EAST_STREETS.ew.forEach((sz, i) => {
+      const z = sz + (i % 2 ? 1 : -1) * (W / 2 - 0.7);
+      let last = null;
+      for (let x = -4; x < 420; x += 26) {
+        if (!clearEW(x, z)) { last = null; continue; }
+        add(x, z, Math.PI / 2);
+        if (last != null) for (const dz of [-0.65, 0.65]) wires.push(last, 6.45, z + dz, x, 6.45, z + dz);
+        last = x;
+      }
+    });
+    const set = { mesh: instanced(this.geo.utilityPole, M.pole, poles), list: poles, roof: true };
+    group.add(set.mesh);
+    e.houses?.push(set);
+    if (wires.length) {
+      const wg = new THREE.BufferGeometry();
+      wg.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3));
+      group.add(new THREE.LineSegments(wg, M.wire));
+    }
+    // the tram stops (where the trams wait: see update): a platform and a blue sign on each pavement
+    const platforms = [], masts = [], signs = [];
+    for (const x of [40, 200, 360]) {
+      for (const side of [-1, 1]) {
+        const z = A.z + side * (A.w / 2 - 1.5);
+        platforms.push(new THREE.BoxGeometry(14, 0.2, 2).translate(x, 0.1, z));
+        masts.push(new THREE.CylinderGeometry(0.06, 0.06, 2.8, 6).translate(x + 5, 1.5, z));
+        signs.push(new THREE.BoxGeometry(0.1, 0.7, 0.9).translate(x + 5, 2.9, z));
+      }
+    }
+    group.add(new THREE.Mesh(mergeGeometries(platforms, false), M.deck), new THREE.Mesh(mergeGeometries(masts, false), M.pole), new THREE.Mesh(mergeGeometries(signs, false), M.stopSign));
   }
 
   /**
