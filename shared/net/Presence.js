@@ -3,7 +3,7 @@ import { connect } from './transport.js';
 import { NET_CONFIG } from './config.js';
 import { openLobby } from './lobby.js';
 import { teacherKey, prove, check, pinned, pin, FP_RE, matchesCode } from './teacherKey.js';
-import { shownName } from './name.js';
+import { shownName, rudeName } from './name.js';
 import { disposeTree, inUse } from '../util/dispose.js';
 
 // Shared sessions: everyone keeps their own lab, placed in front of them; the teacher's bench is copied behind
@@ -33,6 +33,15 @@ export function sessionFromURL() {
   const code = p.get('session');
   const teacher = p.get('teacher');
   return code ? { code: code.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8), net: p.get('net') || 'p2p', sameRoom: NET_CONFIG.sameRoom === true && p.get('room') === 'same', host: p.get('host') === '1', teacher: FP_RE.test(teacher ?? '') ? teacher : null } : null;
+}
+
+/** What this child typed, when it has a rude word in it (sent to the teacher only to show: everyone else sees 'Guest'). */
+export function myRudeName() {
+  try {
+    return rudeName(localStorage.getItem('webxr-classes:name'));
+  } catch {
+    return null;
+  }
 }
 
 export function myName() {
@@ -289,7 +298,8 @@ export class Presence {
       if (!d || typeof d !== 'object') return;
       const p = this.ensure(id);
       this.heard(id);
-      p.name = shownName(d.name); // (3 to 12 safe characters: shared/net/name.js)
+      p.name = shownName(d.name); // (3 to 12 safe characters, nothing rude: shared/net/name.js)
+      p.tried = rudeName(d.tried) ?? rudeName(d.name); // (what they typed, if it was rude: only the teacher's list shows it)
       p.named = true; // (their hello has arrived: the name is theirs, not the placeholder)
       this.app.onPeerNamed(id);
       p.trust = typeof d.trust === 'string' && FP_RE.test(d.trust) ? d.trust : null;
@@ -335,7 +345,7 @@ export class Presence {
     const hostId = this.hostId;
     return [
       { id: this.selfId, plain: this.name, name: `${this.name} (you)`, you: true, host: hostId === this.selfId, room: this.sameRoom ? this.roomStatus : null, color: hashColor(this.selfId ?? 'me') },
-      ...[...this.peers.values()].map((p) => ({ id: p.id, plain: p.name, name: p.name, you: false, host: hostId === p.id, room: this.sameRoom ? p.pose?.room ?? 'waiting' : null, color: p.color, away: !!p.away })),
+      ...[...this.peers.values()].map((p) => ({ id: p.id, plain: p.name, name: p.name, you: false, host: hostId === p.id, room: this.sameRoom ? p.pose?.room ?? 'waiting' : null, color: p.color, away: !!p.away, tried: p.tried })),
     ];
   }
 
@@ -450,7 +460,7 @@ export class Presence {
   /** Say who this headset is (and, for the teacher, prove it). */
   sayHello(id, t = this.t) {
     this.proofReady.then(() => {
-      if (this.t === t) this.helloCh.send({ name: this.name, host: this.host, proof: this.proof, trust: this.trusted }, id);
+      if (this.t === t) this.helloCh.send({ name: this.name, tried: myRudeName(), host: this.host, proof: this.proof, trust: this.trusted }, id);
     });
   }
 

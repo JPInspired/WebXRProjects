@@ -581,6 +581,7 @@ export class LessonApp {
     if (person.you) notes.push('you');
     if (person.host) notes.push('admin');
     if (person.away) notes.push('not responding');
+    if (this.isAdmin && person.tried) notes.push(`⚠ tried “${person.tried}”`); // (a rude name: the class sees Guest)
     if (this.presence.sameRoom) notes.push(this.roomNote(person.room));
     return notes.join(' · ');
   }
