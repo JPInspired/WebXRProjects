@@ -51,6 +51,7 @@ export class Puffs {
           float f = 1.0 - exp(-fogDensity * fogDensity * vD * vD);
           vec3 col = mix(vColor, fogColor, f * 0.85);
           gl_FragColor = vec4(col, t.a * vAlpha * 2.2);
+          #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
     });

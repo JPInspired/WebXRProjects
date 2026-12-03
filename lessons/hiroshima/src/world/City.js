@@ -983,6 +983,7 @@ function ground(era) {
         col += sunCol * pow(max(dot(N, H), 0.0), 28.0) * (1.0 - rough) * (1.0 - smoothstep(30.0, 180.0, vD)) * 0.22;
         float f = 1.0 - exp(-fogDensity * fogDensity * vD * vD);
         gl_FragColor = vec4(mix(col, fogColor, f), 1.0);
+        #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   });
@@ -1025,6 +1026,7 @@ function water() {
         col += vec3(0.9, 0.95, 1.0) * pow(max(w, 0.0), 8.0) * 0.025;
         float f = 1.0 - exp(-fogDensity * fogDensity * vD * vD);
         gl_FragColor = vec4(mix(col, fogColor, f), 1.0);
+        #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   });

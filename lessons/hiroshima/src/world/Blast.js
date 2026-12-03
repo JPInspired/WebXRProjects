@@ -20,7 +20,7 @@ export const T = { DET: 7, SWITCH: 19, FADE1: 23.5, HILL: 24.5, FADE2: 59, END: 
 const WAVE = 260; // the blast wave's speed here (m/s): slower than the real one at first, so you can see it come
 const HILL = new THREE.Vector3(2610, 140, -3250); // the viewpoint in the hills to the north-east
 const DUST = { fog: new THREE.Color(0.4, 0.33, 0.27), sky: new THREE.Color(0.28, 0.22, 0.18) };
-const FLASH = { skyMix: 0, top: 0xfff7e6, horizon: 0xffffff, fog: 0xfff2d8, fogDensity: 0.0006, sun: LOOKS.before.sun, sunColor: 0xffe6b0, sunPower: 6, hemiSky: 0xffffff, hemiGround: 0xfff0d0, hemiPower: 6, ground: 2.6, waterDeep: 0xfff0d0, waterSky: 0xffffff, sunDisc: 0 };
+const FLASH = { skyMix: 0, exposure: 1.2, top: 0xfff7e6, horizon: 0xffffff, fog: 0xfff2d8, fogDensity: 0.0006, sun: LOOKS.before.sun, sunColor: 0xffe6b0, sunPower: 6, hemiSky: 0xffffff, hemiGround: 0xfff0d0, hemiPower: 6, ground: 2.6, waterDeep: 0xfff0d0, waterSky: 0xffffff, sunDisc: 0 };
 const HILL_LOOK = { ...LOOKS.before, horizon: 0xb7a58e, fog: 0xb9aa98, fogDensity: 0.00005, hemiPower: 1.4 };
 
 export class Blast {

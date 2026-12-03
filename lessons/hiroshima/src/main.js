@@ -49,6 +49,7 @@ class App extends LessonApp {
     // the lesson brings its own sky and light: remove the shared ones
     for (const o of [...this.scene.children]) if (o.isLight) this.scene.remove(o);
     this.grid.visible = false;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping; // (richer contrast; the sky, ground and water shaders apply it too)
     this.camera.fov = 70;
     this.camera.near = 0.1;
     this.camera.far = 60000;
