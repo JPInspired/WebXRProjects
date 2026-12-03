@@ -32,6 +32,7 @@ function mats() {
     house: new THREE.MeshLambertMaterial({ map: fronts.map, bumpMap: fronts.bump, bumpScale: 1.4 }),
     plinth: new THREE.MeshLambertMaterial({ color: 0x77716a, normalMap: wall, ...relief(1) }), // the stone footing of a house
     ridge: new THREE.MeshLambertMaterial({ color: 0xffffff, normalMap: detail('roof_n', 4, 1), ...relief(0.8) }), // the tiles along a roof's ridge
+    fence: new THREE.MeshLambertMaterial({ map: fenceTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // the plank fences in front of the houses
     contact: new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: null, map: contactTexture(), transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: THREE.DoubleSide }), // the dark ground round a house's foot
     fascia: new THREE.MeshLambertMaterial({ color: 0x3d3027, side: THREE.DoubleSide }), // the boards along the eaves (and the underside of the roof)
     eave: new THREE.MeshLambertMaterial({ map: roof, normalMap: detail('roof_n', 5, 3), ...relief(1), side: THREE.DoubleSide }), // the little eave over a shop front, seen from below too
@@ -142,6 +143,29 @@ function ridge() {
 /** The underside of a roof where it overhangs the walls (the roof's own faces are one-sided, so without this you see straight through under the eaves): a 1 m square facing down, at the base. */
 function soffit() {
   return quad([-0.5, 0, -0.5], [0.5, 0, -0.5], [0.5, 0, 0.5], [-0.5, 0, 0.5], 0, 0, 1, 1);
+}
+
+/** A fence panel: a 1 m wide, 1 m high flat sheet, front facing +z (the picture has the slats and gaps: see fenceTexture). */
+function fence() {
+  return quad([-0.5, 0, 0], [0.5, 0, 0], [0.5, 1, 0], [-0.5, 1, 0], 0, 0, 1, 1);
+}
+
+/** The picture of a plank fence: a post at each end, two rails and upright slats with gaps (the gaps are see-through: alpha-tested). */
+function fenceTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 128;
+  const g = c.getContext('2d');
+  const wood = (x, y, w, h, l) => { g.fillStyle = `hsl(28, 28%, ${l}%)`; g.fillRect(x, y, w, h); };
+  for (let x = 22; x < 234; x += 21) wood(x, 14 + (x % 3) * 2, 14, 100, 30 + (x * 7) % 9); // slats, a little uneven
+  wood(0, 6, 256, 12, 22); // top rail
+  wood(0, 86, 256, 12, 22); // bottom rail
+  wood(0, 0, 15, 128, 26); // the posts at each end
+  wood(241, 0, 15, 128, 26);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
 }
 
 /** The soft dark patch on the ground round a house's foot (where the walls meet the ground): a 1 m square facing up. */
@@ -306,6 +330,7 @@ export class City {
       fascia: fascia(),
       soffit: soffit(),
       contact: contact(),
+      fence: fence(),
       heap: rubbleHeap(),
       trunk: new THREE.CylinderGeometry(0.6, 1, 1, 7, 1).translate(0, 0.5, 0),
       canopy: leafCluster(),
@@ -441,7 +466,7 @@ export class City {
     bodies.forEach((b, i) => { if (b.length) houses.push({ mesh: instanced(this.geo.body[i], M.house, b), list: b }); });
     houses.push({ mesh: instanced(this.geo.roof, M.roof, roofs), list: roofs, roof: true });
     houses.push({ mesh: instanced(this.geo.eave, M.eave, eaves), list: eaves, roof: true });
-    houses.push(...this.houseTrim(bodies, roofs));
+    houses.push(...this.houseTrim(bodies, roofs, walk));
     houses.push({ mesh: instanced(this.geo.box, M.concrete, concrete), list: concrete, concrete: true });
     houses.push({ mesh: instanced(this.geo.box, M.flatRoof, flat), list: flat, concrete: true });
     for (const h of houses) group.add(h.mesh);
@@ -455,9 +480,22 @@ export class City {
    * The finishing touches on every near (small) wooden house: its stone footing, the ridge tiles along the top of the roof and the boards
    * along the eaves. They share each house's place and turn, so they fall with it when the blast wave reaches it (Blast.js).
    */
-  houseTrim(bodies, roofs) {
-    const plinths = [], ridges = [], fascias = [], soffits = [], contacts = [];
+  houseTrim(bodies, roofs, walk) {
+    const plinths = [], ridges = [], fascias = [], soffits = [], contacts = [], fences = [];
     for (const b of bodies.flat()) if (b.sx < 10) contacts.push({ x: b.x, z: b.z, y: 0.04, sx: (b.sx + 2.4) * 2, sy: 1, sz: (b.sz + 2.4) * 2, ry: b.ry, dist: b.dist });
+    // a low plank fence across the front of each house, with a gap in the middle for the gate: walkers go through the gate, not the fence
+    for (const b of bodies.flat()) {
+      if (b.sx >= 10) continue;
+      const GATE = 2.4, W = b.sx + 0.6, L = (W - GATE) / 2, out = b.sz / 2 + 1;
+      const ax = Math.cos(b.ry), az = -Math.sin(b.ry), fx = Math.sin(b.ry), fz = Math.cos(b.ry); // the house's own x and front directions
+      for (const side of [-1, 1]) {
+        const along = side * (GATE / 2 + L / 2);
+        const x = b.x + ax * along + fx * out, z = b.z + az * along + fz * out;
+        fences.push({ x, z, y: 0, sx: L, sy: 1, sz: 1, ry: b.ry, dist: b.dist });
+        const hx = Math.abs(ax) * L / 2 + Math.abs(fx) * 0.15, hz = Math.abs(az) * L / 2 + Math.abs(fz) * 0.15;
+        walk?.block(x - hx, z - hz, x + hx, z + hz, 0);
+      }
+    }
     for (const b of bodies.flat()) if (b.sx < 10) plinths.push({ x: b.x, z: b.z, y: 0, sx: b.sx + 0.26, sy: 0.42, sz: b.sz + 0.26, ry: b.ry, dist: b.dist });
     for (const rf of roofs) {
       if (rf.sx >= 10) continue;
@@ -467,6 +505,7 @@ export class City {
     }
     return [
       { mesh: instanced(this.geo.contact, M.contact, contacts), list: contacts, roof: true },
+      { mesh: instanced(this.geo.fence, M.fence, fences), list: fences, roof: true },
       { mesh: instanced(this.geo.plinth, M.plinth, plinths), list: plinths, roof: true },
       { mesh: instanced(this.geo.ridge, M.ridge, ridges), list: ridges, roof: true },
       { mesh: instanced(this.geo.fascia, M.fascia, fascias), list: fascias, roof: true },
@@ -550,7 +589,7 @@ export class City {
     }
     bodies.forEach((b, i) => { if (b.length) group.add(instanced(this.geo.body[i], M.house, b)); });
     group.add(instanced(this.geo.roof, M.roof, roofs));
-    for (const s of this.houseTrim(bodies, roofs)) group.add(s.mesh);
+    for (const s of this.houseTrim(bodies, roofs, walk)) group.add(s.mesh);
     group.add(instanced(this.geo.box, today ? M.modern : M.concreteNew, blocks));
     group.add(instanced(this.geo.box, M.flatRoof, flat));
     group.add(this.park(walk, era));
