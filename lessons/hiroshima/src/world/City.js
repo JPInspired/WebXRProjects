@@ -32,6 +32,9 @@ function mats() {
     house: new THREE.MeshLambertMaterial({ map: fronts.map, bumpMap: fronts.bump, bumpScale: 1.4 }),
     plinth: new THREE.MeshLambertMaterial({ color: 0x77716a, normalMap: wall, ...relief(1) }), // the stone footing of a house
     ridge: new THREE.MeshLambertMaterial({ color: 0xffffff, normalMap: detail('roof_n', 4, 1), ...relief(0.8) }), // the tiles along a roof's ridge
+    tuft: new THREE.MeshLambertMaterial({ map: tuftTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // grass against the walls
+    pebble: new THREE.MeshLambertMaterial({ color: 0x8d877d, flatShading: true }), // loose stones
+    puddle: new THREE.MeshLambertMaterial({ color: 0x222d34, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), // wet patches in the road
     fence: new THREE.MeshLambertMaterial({ map: fenceTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // the plank fences in front of the houses
     paving: new THREE.MeshLambertMaterial({ color: 0x544f49, normalMap: wall, ...relief(1) }), // the flat stone at a gate
     lantern: new THREE.MeshBasicMaterial({ color: 0xe2552b, side: THREE.DoubleSide }), // glowing paper (not lit: it makes its own light)
@@ -145,6 +148,34 @@ function ridge() {
 /** The underside of a roof where it overhangs the walls (the roof's own faces are one-sided, so without this you see straight through under the eaves): a 1 m square facing down, at the base. */
 function soffit() {
   return quad([-0.5, 0, -0.5], [0.5, 0, -0.5], [0.5, 0, 0.5], [-0.5, 0, 0.5], 0, 0, 1, 1);
+}
+
+/** A tuft of grass: two crossed 0.5 m cards (4 triangles), 0.4 m tall, base at 0. */
+function tuft() {
+  return mergeGeometries([
+    quad([-0.25, 0, 0], [0.25, 0, 0], [0.25, 0.4, 0], [-0.25, 0.4, 0], 0, 0, 1, 1),
+    quad([0, 0, 0.25], [0, 0, -0.25], [0, 0.4, -0.25], [0, 0.4, 0.25], 0, 0, 1, 1),
+  ], false);
+}
+
+/** The picture of a tuft: a handful of blades, see-through round them (alpha-tested). */
+function tuftTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const rand = rng(31);
+  for (let i = 0; i < 11; i++) {
+    const x = 8 + rand() * 48, lean = (rand() - 0.5) * 22, h = 30 + rand() * 30;
+    g.fillStyle = `hsl(${72 + rand() * 30}, ${32 + rand() * 20}%, ${34 + rand() * 24}%)`;
+    g.beginPath();
+    g.moveTo(x - 3, 64);
+    g.lineTo(x + lean, 64 - h);
+    g.lineTo(x + 3, 64);
+    g.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }
 
 /** A fence panel: a 1 m wide, 1 m high flat sheet, front facing +z (the picture has the slats and gaps: see fenceTexture). */
@@ -333,6 +364,9 @@ export class City {
       soffit: soffit(),
       contact: contact(),
       fence: fence(),
+      tuft: tuft(),
+      stone: new THREE.IcosahedronGeometry(0.5, 0), // (a loose stone: 20 triangles)
+      puddle: new THREE.CircleGeometry(0.5, 9).rotateX(-Math.PI / 2), // (flat water: 9 triangles)
       lantern: new THREE.CylinderGeometry(0.5, 0.42, 1, 6, 1, true), // (a paper lantern: six sides, open ends, 1 m tall at scale 1)
       heap: rubbleHeap(),
       trunk: new THREE.CylinderGeometry(0.6, 1, 1, 7, 1).translate(0, 0.5, 0),
@@ -418,7 +452,33 @@ export class City {
       o.castShadow = !o.material.alphaTest && ![M.plinth, M.ridge, M.fascia, M.eave].includes(o.material); // (the small trim is too fine to be worth drawing twice)
       o.receiveShadow = true;
     });
+    if (era !== 'after') group.add(...this.clutter(walk, era));
     return e;
+  }
+
+  /**
+   * The small things that stop the ground looking swept: grass along the foot of the walls and fences, loose stones and puddles in the
+   * road. Scattered over the walkable ground (the walk map says where the walls are), a few thousand triangles in all.
+   */
+  clutter(walk, era) {
+    const r = rng(era === 'before' ? 91 : era === 'rebuilt' ? 92 : 93);
+    const tufts = [], stones = [], puddles = [];
+    const open = (i, j) => i >= 0 && j >= 0 && i < walk.w && j < walk.h && walk.cells[j * walk.w + i] === 1;
+    for (let j = 1; j < walk.h - 1; j++) {
+      for (let i = 1; i < walk.w - 1; i++) {
+        if (!open(i, j)) continue;
+        const x = BOUNDS.x0 + i + r(), z = BOUNDS.z0 + j + r();
+        const byWall = !open(i + 1, j) || !open(i - 1, j) || !open(i, j + 1) || !open(i, j - 1);
+        if (byWall && r() < 0.08) tufts.push({ x, z, y: 0, sx: 1.3 + r() * 1.1, sy: 1 + r() * 1.1, sz: 1, ry: r() * Math.PI, c: new THREE.Color().setHSL(0.2 + r() * 0.06, 0.3, 0.42 + r() * 0.25) });
+        else if (r() < 0.005) stones.push({ x, z, y: 0.02, sx: 0.12 + r() * 0.26, sy: 0.07 + r() * 0.12, sz: 0.12 + r() * 0.26, ry: r() * Math.PI, c: new THREE.Color().setHSL(0.09, 0.07, 0.4 + r() * 0.25) });
+        else if (!byWall && r() < 0.0006) puddles.push({ x, z, y: 0.03, sx: 1.2 + r() * 2.4, sy: 1, sz: 0.9 + r() * 1.6, ry: r() * Math.PI });
+      }
+    }
+    return [
+      instanced(this.geo.tuft, M.tuft, tufts),
+      instanced(this.geo.stone, M.pebble, stones),
+      instanced(this.geo.puddle, M.puddle, puddles),
+    ];
   }
 
   // ───────────── 1945, the morning ─────────────
