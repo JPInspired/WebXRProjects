@@ -9,8 +9,8 @@ const SMOKE_PER_FIRE = 22;
 
 export class Fires {
   constructor(scene) {
-    this.smoke = new Puffs(60 * SMOKE_PER_FIRE);
-    this.flames = new Puffs(60 * 3, { additive: true });
+    this.smoke = new Puffs(80 * SMOKE_PER_FIRE);
+    this.flames = new Puffs(80 * 3, { additive: true });
     scene.add(this.smoke.mesh, this.flames.mesh);
     this.spots = [];
     this.parts = [];
@@ -20,7 +20,7 @@ export class Fires {
 
   /** Where the fires are: [{ x, z, size }]. */
   setSpots(spots) {
-    this.spots = spots.slice(0, 60);
+    this.spots = spots.slice(0, 80);
     this.parts = [];
     for (const s of this.spots) {
       for (let k = 0; k < SMOKE_PER_FIRE; k++) this.parts.push({ s, age: Math.random() * 14, life: 11 + Math.random() * 6, dx: (Math.random() - 0.5) * 2, dz: (Math.random() - 0.5) * 2, turn: Math.random() * 6 });

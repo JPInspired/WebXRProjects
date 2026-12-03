@@ -162,6 +162,30 @@ function houseBody(front, storeys) {
   return mergeGeometries(qs, false);
 }
 
+/**
+ * A roof's tint (it multiplies the tile picture), from two random numbers. 'old' (1945): mostly grey-black kawara tiles, some weathered
+ * brown, some charcoal and a few pale tin or ash-coated ones. 'new' (1958): fresher tiles too, with some terracotta and green glaze.
+ * 'today': greys and slate with now and then a dull red or green.
+ */
+function roofTone(a, b, kind) {
+  const c = new THREE.Color();
+  if (kind === 'old') {
+    if (a < 0.58) return c.setHSL(0.6, 0.05 + b * 0.07, 0.44 + b * 0.14);
+    if (a < 0.74) return c.setHSL(0.06, 0.22 + b * 0.12, 0.42 + b * 0.12); // weathered brown
+    if (a < 0.88) return c.setHSL(0.62, 0.05, 0.28 + b * 0.08); // charcoal
+    return c.setHSL(0.1, 0.04, 0.62 + b * 0.1); // pale tin
+  }
+  if (kind === 'new') {
+    if (a < 0.5) return c.setHSL(0.6, 0.08, 0.46 + b * 0.16);
+    if (a < 0.75) return c.setHSL(0.04, 0.42 + b * 0.1, 0.5 + b * 0.1); // terracotta
+    if (a < 0.88) return c.setHSL(0.4, 0.2, 0.42 + b * 0.1); // green glaze
+    return c.setHSL(0.6, 0.12, 0.3 + b * 0.08);
+  }
+  if (a < 0.7) return c.setHSL(0.6, 0.08, 0.4 + b * 0.14);
+  if (a < 0.85) return c.setHSL(0.02, 0.32, 0.42 + b * 0.1);
+  return c.setHSL(0.38, 0.16, 0.4 + b * 0.1);
+}
+
 /** A gable roof: ridge along x, 1 m wide, 1 m deep, 1 m high, its base at 0. */
 function gableRoof() {
   const qs = [
@@ -1177,7 +1201,7 @@ export class City {
       const shop = !p.far && (onStreet(p.x, p.z + 7) || onStreet(p.x, p.z - 7) || onStreet(p.x + 7, p.z) || onStreet(p.x - 7, p.z)) && r() < 0.6;
       const tone = new THREE.Color().setHSL(0.07 + r() * 0.03, 0.18 + r() * 0.12, 0.62 + r() * 0.25);
       bodies[(shop ? 0 : 2) + (st - 1)].push({ x: p.x, z: p.z, sx: w, sy: h, sz: d, ry: p.facing, c: tone, dist: Math.hypot(p.x - HYPO.x, p.z - HYPO.z) });
-      const rt = new THREE.Color().setHSL(0.6, 0.06 + r() * 0.06, 0.34 + r() * 0.2);
+      const rt = roofTone(r(), r(), 'old');
       roofs.push({ x: p.x, y: h, z: p.z, sx: w + 0.7, sy: 1.6 + d * 0.12, sz: d + 0.9, ry: p.facing, c: rt, dist: Math.hypot(p.x - HYPO.x, p.z - HYPO.z) });
       if (st === 2 && !p.far) {
         const off = new THREE.Vector3(0, 0, d / 2 + 0.35).applyAxisAngle(UP, p.facing);
@@ -1533,8 +1557,11 @@ export class City {
       }
       const w = p.far ? 15 + r() * 3 : 5.6 + r() * 1.6;
       const d = p.far ? 18 + r() * 4 : 7 + r() * 1.6;
-      const tone = new THREE.Color().setHSL(0.06, 0.08 + r() * 0.1, 0.18 + r() * 0.22);
-      const heap = { x: p.x, z: p.z, sx: w * 1.1, sy: 0.6 + r() * 1.1, sz: d * 1.05, ry: p.facing + (r() - 0.5) * 0.4, c: tone };
+      const kindOf = r(); // what burnt here: black char, grey ash, rust-red brick and tile dust
+      const tone = kindOf < 0.5 ? new THREE.Color().setHSL(0.06, 0.08 + r() * 0.1, 0.18 + r() * 0.22)
+        : kindOf < 0.8 ? new THREE.Color().setHSL(0.08, 0.04, 0.4 + r() * 0.16)
+          : new THREE.Color().setHSL(0.03, 0.34 + r() * 0.1, 0.26 + r() * 0.1);
+      const heap ={ x: p.x, z: p.z, sx: w * 1.1, sy: 0.6 + r() * 1.1, sz: d * 1.05, ry: p.facing + (r() - 0.5) * 0.4, c: tone };
       (p.far ? farHeaps : heaps).push(heap);
       if (!p.far) { // what the fire left lying on each ruin: roof tiles, rusty iron, charred beams, and now and then a bathhouse chimney
         const spot = () => { // a place on the mound: its position and the height of the mound there
@@ -1589,7 +1616,7 @@ export class City {
     this.trams(e, 'after');
     // fires still burning here and there, and their smoke (drawn by Smoke.js, placed here)
     const fr = rng(12);
-    for (let i = 0; i < 46; i++) {
+    for (let i = 0; i < 80; i++) {
       const p = list[Math.floor(fr() * list.length)];
       if (Math.hypot(p.x, p.z) > 600) continue;
       e.fires.push({ x: p.x, z: p.z, size: p.far ? 3 : 1.5 + fr() * 1.5 });
@@ -1623,12 +1650,13 @@ export class City {
       const h = st === 2 ? 5.8 : 3.3;
       const tone = new THREE.Color().setHSL(0.08, 0.15, today ? 0.85 : 0.75 + r() * 0.2);
       bodies[(r() < 0.4 ? 0 : 2) + (st - 1)].push({ x: p.x, z: p.z, sx: w, sy: h, sz: d, ry: p.facing, c: tone });
-      roofs.push({ x: p.x, y: h, z: p.z, sx: w + 0.6, sy: 1.5 + d * 0.1, sz: d + 0.8, ry: p.facing, c: new THREE.Color().setHSL(0.6, 0.1, today ? 0.4 : 0.4 + r() * 0.18) });
+      roofs.push({ x: p.x, y: h, z: p.z, sx: w + 0.6, sy: 1.5 + d * 0.1, sz: d + 0.8, ry: p.facing, c: roofTone(r(), r(), today ? 'today' : 'new') });
       if (!p.far) walk.block(p.x - (turned ? d : w) / 2, p.z - (turned ? w : d) / 2, p.x + (turned ? d : w) / 2, p.z + (turned ? w : d) / 2);
     }
     const front = today ? M.houseModern : M.houseNew;
     bodies.forEach((b, i) => { if (b.length) group.add(instanced(this.geo.body[i], front, b)); });
     group.add(instanced(this.geo.roof, M.roof, roofs));
+    group.add(instanced(this.geo.stump, M.brickStack, this.chimneys(e, list, 411, today ? 0.0015 : 0.004, today ? 0 : 0.05))); // (a few bathhouse stacks still stand; in 1958 coal still heats some homes)
     for (const s of this.houseTrim(bodies, roofs, walk, false, today ? M.blockWall : M.fence)) group.add(s.mesh);
     e.details = this.houseDetail(today ? 'modern' : 'new', bodies, roofs);
     for (const s of e.details) group.add(s.mesh);
