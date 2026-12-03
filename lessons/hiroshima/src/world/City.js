@@ -11,6 +11,7 @@ import { hallIntact, hallRuin, hallFootprint } from './Hall.js';
 import { detailGeometry, detailMaterials } from './houseDetail.js';
 import { NOM } from './openings.js';
 import { tramCar } from './tram.js';
+import { Crowd } from './People.js';
 import { carParts } from './car.js';
 import { bridgeFrame, bollardGeometry } from './bridgeDetail.js';
 import { merge as mergeFlat, utilityPoleGeometry, postBoxGeometry, lampStandard, trafficSignal, shelterGeometries, binGeometry, vendingTexture } from './furniture.js';
@@ -1469,6 +1470,7 @@ export class City {
     e.houses = houses; // (the blast moves these: see Blast.js)
     e.trees = this.trees(e, 'before');
     this.trams(e, 'before');
+    e.group.add((e.crowd = new Crowd('before', 110)).group); // (the townspeople on their way to work)
     this.wires(e);
   }
 
@@ -1918,6 +1920,7 @@ export class City {
     this.trams(e, era);
     this.cars(e, era);
     this.traffic(e, era);
+    e.group.add((e.crowd = new Crowd(era, era === 'today' ? 160 : 130)).group);
     this.wires(e);
   }
 
@@ -2468,6 +2471,7 @@ export class City {
       }
     }
     this.chimneySmoke(e, dt, t);
+    e.crowd?.update(dt, t, !this.app.blast.running); // (nobody is drawn during the blast)
     for (const c of e.traffic ?? []) {
       const m = c.mesh;
       m.position.x += c.dir * c.speed * dt;
