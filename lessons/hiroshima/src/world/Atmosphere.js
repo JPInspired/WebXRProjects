@@ -168,6 +168,7 @@ export class Atmosphere {
         g.light.value.copy(L.sunColor).multiplyScalar(lit * L.ground * 0.5).add(new THREE.Color(L.hemiSky).multiplyScalar(0.25 * L.ground));
         g.fogColor.value.copy(L.fog);
         g.fogDensity.value = L.fogDensity;
+        g.cloudShade.value = L.cloud * L.skyMix;
         g.sunDirW.value.copy(L.sun);
         g.sunCol.value.copy(L.sunColor).multiplyScalar(0.35 * L.sunDisc);
       }
@@ -178,6 +179,8 @@ export class Atmosphere {
   update(viewer) {
     this.sky.position.copy(viewer);
     this.sky.material.uniforms.time.value = this.app.time ?? 0;
+    const ground = this.app.city?.current?.ground?.material?.uniforms;
+    if (ground) ground.skyTime.value = this.app.time ?? 0;
     this.sun.position.copy(viewer).addScaledVector(this.now.sun, 200);
     this.sun.target.position.copy(viewer);
     this.shadowSheet.position.set(viewer.x, 0.02, viewer.z);

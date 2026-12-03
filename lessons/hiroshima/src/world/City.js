@@ -2184,10 +2184,12 @@ function ground(era) {
       sunCol: { value: new THREE.Color(0, 0, 0) },
       fogColor: { value: new THREE.Color() },
       fogDensity: { value: 0 },
+      cloudShade: { value: 0 }, // how much the clouds shade the ground (Atmosphere.js)
+      skyTime: { value: 0 },
     },
     vertexShader: `varying vec3 vW; varying float vD;
       void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; vec4 mv = viewMatrix * w; vD = -mv.z; gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `uniform sampler2D near; uniform sampler2D dA; uniform sampler2D nA; uniform sampler2D rA; uniform sampler2D dB; uniform sampler2D nB; uniform sampler2D rB;
+    fragmentShader: `uniform float cloudShade; uniform float skyTime; uniform sampler2D near; uniform sampler2D dA; uniform sampler2D nA; uniform sampler2D rA; uniform sampler2D dB; uniform sampler2D nB; uniform sampler2D rB;
       uniform float detailK; uniform float desat; uniform float patches; uniform vec4 region; uniform vec3 farColor; uniform vec3 fieldColor; uniform vec3 light; uniform vec3 sunDirW; uniform vec3 sunCol;
       uniform vec3 fogColor; uniform float fogDensity; varying vec3 vW; varying float vD;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
@@ -2235,6 +2237,9 @@ function ground(era) {
         vec3 N = normalize(vec3(nm.x * rk, max(nm.z, 0.2), nm.y * rk));
         vec3 L = normalize(sunDirW);
         float relief = clamp(mix(1.0, max(dot(N, L), 0.0) / max(L.y, 0.05), 0.7 * rk), 0.35, 1.6);
+        // the shadows of the clouds drifting over the ground (they move with the wind, as the clouds do)
+        float cs = vnoise(vW.xz * 0.0035 + vec2(skyTime * 0.025, skyTime * 0.008)) * 0.65 + vnoise(vW.xz * 0.009 + vec2(skyTime * 0.03, skyTime * 0.01) + 7.0) * 0.35;
+        col *= 1.0 - cloudShade * 0.32 * smoothstep(0.5, 0.72, cs);
         col *= light * relief;
         vec3 H = normalize(L + normalize(cameraPosition - vW));
         col += sunCol * pow(max(dot(N, H), 0.0), 28.0) * (1.0 - rough) * (1.0 - smoothstep(30.0, 180.0, vD)) * 0.22;
