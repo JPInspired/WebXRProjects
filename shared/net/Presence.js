@@ -54,13 +54,16 @@ function nearlySame(a, b) {
 
 const hashColor = (id) => COLORS[[...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % COLORS.length];
 const q3 = (v) => Math.round(v * 1000) / 1000;
+const bodyOf = (b) => (b ? { p: b.p.map(q3), l: b.l?.map(q3) ?? null, r: b.r?.map(q3) ?? null } : null);
 
 /** Numbers only, a sensible size: n finite numbers within ±1 km, or null. */
 const nums = (a, n) => (Array.isArray(a) && a.length === n && a.every((v) => Number.isFinite(v) && Math.abs(v) < 1000) ? a : null);
+/** What a headset adds for lessons that draw people: head nod and tilt and height, and the two controllers. */
+const cleanBody = (v) => (v && typeof v === 'object' ? { p: nums(v.p, 3), l: nums(v.l, 3), r: nums(v.r, 3) } : null);
 /** Another headset's position message, checked (anything else in it is dropped). */
 function cleanPose(d) {
   if (!d || typeof d !== 'object') return null;
-  return { h: nums(d.h, 3), lab: nums(d.lab, 4), w: nums(d.w, 4), room: typeof d.room === 'string' ? d.room.slice(0, 16) : null };
+  return { h: nums(d.h, 3), lab: nums(d.lab, 4), w: nums(d.w, 4), v: cleanBody(d.v), room: typeof d.room === 'string' ? d.room.slice(0, 16) : null };
 }
 
 export class Presence {
@@ -431,7 +434,7 @@ export class Presence {
       m.decompose(p, r, new THREE.Vector3());
       lab = [...p.toArray(), new THREE.Euler().setFromQuaternion(r, 'YXZ').y].map(q3);
     }
-    return { h: pos.toArray().map(q3), lab, w: this.app.worldPose?.()?.map(q3) ?? null, room: this.sameRoom ? this.roomStatus ?? 'waiting' : null };
+    return { h: pos.toArray().map(q3), lab, w: this.app.worldPose?.()?.map(q3) ?? null, v: bodyOf(this.app.bodyPose?.()), room: this.sameRoom ? this.roomStatus ?? 'waiting' : null };
   }
 
   /** Stop listening to these headsets (removed by the teacher) and take their desks away. */

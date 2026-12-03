@@ -10,6 +10,10 @@ const STUDENT_HEIGHT = 1.55;
 const TEACHER_HEIGHT = 1.8;
 const TEACHER_COLOUR = 0xf4f1ea;
 const RING_GOLD = 0xffc94d;
+const ARM = 1; // the arm's length in the figure's own units (it hangs 1 below its shoulder)
+const EYES = 0.93; // eye height as a share of the whole height
+const DOWN = new THREE.Vector3(0, -1, 0);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const SNAP = 30; // metres: further than this in one step is a jump (a teleport), not a walk
 
 export class Avatars {
@@ -46,17 +50,14 @@ export class Avatars {
     front.position.set(0, 4.6, 4.1); // (the figure faces +z)
     model.getObjectByName('head').add(front);
     const height = peer.host ? TEACHER_HEIGHT : STUDENT_HEIGHT;
-    const scale = height / this.height;
-    model.scale.setScalar(scale);
-    model.position.y = -this.foot * scale;
     const root = new THREE.Group();
     root.add(model);
-    const f = { root, model, body, head, host: !!peer.host, color: peer.color, height, speed: 0, yaw: 0, fresh: true };
+    const f = { root, model, body, head, host: !!peer.host, color: peer.color, height, baseHeight: height, speed: 0, yaw: 0, fresh: true, headNode: model.getObjectByName('head'), arms: { l: model.getObjectByName('arm-left'), r: model.getObjectByName('arm-right') }, hands: {}, vr: false };
     if (f.host) {
       f.ring = new THREE.Mesh(this.ring, new THREE.MeshBasicMaterial({ color: RING_GOLD, fog: false }));
-      f.ring.position.y = height + 0.3;
       root.add(f.ring);
     }
+    this.setHeight(f, height);
     f.mixer = new THREE.AnimationMixer(model);
     f.idle = f.mixer.clipAction(this.clips.get('idle'));
     f.walk = f.mixer.clipAction(this.clips.get('walk'));
@@ -65,6 +66,57 @@ export class Avatars {
     f.walk.setEffectiveWeight(0);
     this.group.add(root);
     return f;
+  }
+
+  /** Resize a figure (a headset sends how tall its wearer really is): the ring and the name follow. */
+  setHeight(f, h) {
+    f.height = h;
+    const s = h / this.height;
+    f.model.scale.setScalar(s);
+    f.model.position.y = -this.foot * s;
+    if (f.ring) f.ring.position.y = h + 0.3;
+    if (f.sprite) f.sprite.position.y = h + (f.host ? 0.62 : 0.3);
+  }
+
+  /** A headset wearer: the head turns and nods with the headset, the arms point at the two controllers (stretching a little to reach), the figure is as tall as they are. */
+  pose(f, v, dt) {
+    const k = 1 - Math.exp(-14 * dt);
+    f.vr = true;
+    if (v.p) {
+      f.pitch = f.pitch === undefined ? v.p[0] : f.pitch + (v.p[0] - f.pitch) * k;
+      f.roll = f.roll === undefined ? v.p[1] : f.roll + (v.p[1] - f.roll) * k;
+      f.headNode.rotation.set(-clamp(f.pitch, -1.1, 1.1), 0, -clamp(f.roll, -0.6, 0.6)); // (the figure faces +z, a headset looks along -z)
+      if (v.p[2] > 0) this.setHeight(f, f.height + (clamp(v.p[2] / EYES, 1.2, 2.05) - f.height) * k * 0.3);
+    }
+    f.root.updateMatrixWorld(true);
+    for (const side of ['l', 'r']) {
+      const arm = f.arms[side], t = v[side];
+      if (!t) {
+        arm.scale.set(1, 1, 1);
+        f.hands[side] = null;
+        continue;
+      }
+      const hand = (f.hands[side] ??= new THREE.Vector3(...t));
+      hand.x += (t[0] - hand.x) * k;
+      hand.y += (t[1] - hand.y) * k;
+      hand.z += (t[2] - hand.z) * k;
+      const dir = arm.parent.worldToLocal(hand.clone()).sub(arm.position);
+      const len = dir.length();
+      if (len < 1e-4) continue;
+      arm.quaternion.setFromUnitVectors(DOWN, dir.divideScalar(len));
+      arm.scale.set(1, clamp(len / ARM, 0.8, 1.5), 1);
+    }
+  }
+
+  /** Back to a figure on a screen: the animation moves the arms and head again. */
+  release(f) {
+    f.vr = false;
+    f.pitch = f.roll = undefined;
+    f.hands = {};
+    f.headNode.rotation.set(0, 0, 0);
+    f.arms.l.scale.set(1, 1, 1);
+    f.arms.r.scale.set(1, 1, 1);
+    this.setHeight(f, f.baseHeight);
   }
 
   /** The name above a head: white on a dark pill, always facing the viewer. */
@@ -151,6 +203,8 @@ export class Avatars {
       f.idle.setEffectiveWeight(1 - walking);
       f.walk.timeScale = Math.min(2, Math.max(0.6, f.speed / 1.4));
       f.mixer.update(dt);
+      if (p.pose.v) this.pose(f, p.pose.v, dt);
+      else if (f.vr) this.release(f);
       if (f.ring) f.ring.rotation.y += dt * 1.5;
     }
   }

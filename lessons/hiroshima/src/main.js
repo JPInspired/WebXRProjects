@@ -178,6 +178,16 @@ class App extends LessonApp {
     return [x, y, z, Math.atan2(d.x, d.z)];
   }
 
+  /** Sent to the class from a headset: head nod and tilt, head height above the floor, and where the two controllers are (so the figure can point its arms). Null on a screen. */
+  bodyPose() {
+    if (!this.presenting) return null;
+    const cam = this.renderer.xr.getCamera();
+    const e = new THREE.Euler().setFromQuaternion(cam.getWorldQuaternion(new THREE.Quaternion()), 'YXZ');
+    const head = cam.getWorldPosition(new THREE.Vector3());
+    const hand = (side) => this.interaction.controllers.find((c) => c.userData.inputSource?.handedness === side)?.getWorldPosition(new THREE.Vector3()).toArray() ?? null;
+    return { p: [e.x, e.z, head.y - this.viewerFeet()[1]], l: hand('left'), r: hand('right') };
+  }
+
   viewerHead() {
     const cam = this.presenting ? this.renderer.xr.getCamera() : this.camera;
     return cam.getWorldPosition(new THREE.Vector3());
