@@ -944,6 +944,58 @@ export class City {
 // ───────────── the ground ─────────────
 
 /**
+ * What the streets are made of, painted on the ground picture. In 1945 only the main road (Aioi-dori, with the trams) was paved, with
+ * a pavement on each side; the side streets were packed earth with an open drain along each edge and two worn wheel tracks. In 1958
+ * and today every street is paved, with a kerb and a pavement on each side.
+ */
+function streetDetail(g, X, Z, k, era, road) {
+  const W = EAST_STREETS.width, A = AIOI_ST;
+  const modern = era === 'rebuilt' || era === 'today';
+  const burnt = era === 'after';
+  const pave = burnt ? '#7b7168' : era === 'today' ? '#b3b2ad' : modern ? '#bdbab1' : '#cdc3ad'; // the pavement (stone or concrete)
+  const kerb = burnt ? '#2f2a27' : modern ? '#5f5d58' : '#4a4640';
+  const drain = burnt ? '#3d342e' : '#645a4a';
+  const rut = burnt ? '#5d544c' : '#9a8d78';
+  const asphalt = burnt ? '#4a4540' : era === 'today' ? '#4f5156' : era === 'rebuilt' ? '#605f5b' : '#6a665f';
+  const v = (x, w, col) => { g.fillStyle = col; g.fillRect(X(x), 0, w * k, g.canvas.height); }; // a strip running north–south
+  const h = (z, w, col) => { g.fillStyle = col; g.fillRect(X(-18), Z(z), g.canvas.width, w * k); }; // a strip running east–west
+  const FW = 2, KB = 0.35;
+  for (const sx of EAST_STREETS.ns) {
+    if (modern) {
+      v(sx - W / 2, FW, pave); v(sx + W / 2 - FW, FW, pave);
+      v(sx - W / 2 + FW - KB, KB, kerb); v(sx + W / 2 - FW, KB, kerb);
+    } else {
+      v(sx - W / 2, 0.8, drain); v(sx + W / 2 - 0.8, 0.8, drain); // the open drains
+      v(sx - 1.7, 0.7, rut); v(sx + 1, 0.7, rut); // the wheel tracks
+    }
+  }
+  for (const sz of EAST_STREETS.ew) {
+    if (modern) {
+      h(sz - W / 2, FW, pave); h(sz + W / 2 - FW, FW, pave);
+      h(sz - W / 2 + FW - KB, KB, kerb); h(sz + W / 2 - FW, KB, kerb);
+    } else {
+      h(sz - W / 2, 0.8, drain); h(sz + W / 2 - 0.8, 0.8, drain);
+      h(sz - 1.7, 0.7, rut); h(sz + 1, 0.7, rut);
+    }
+  }
+  // the junctions are plain road: no pavement or drain across them
+  g.fillStyle = modern ? asphalt : road;
+  for (const sx of EAST_STREETS.ns) for (const sz of EAST_STREETS.ew) g.fillRect(X(sx - W / 2), Z(sz - W / 2), W * k, W * k);
+  // Aioi-dori: paved in every moment, with a pavement and a kerb on each side
+  g.fillStyle = asphalt;
+  g.fillRect(0, Z(A.z - A.w / 2), g.canvas.width, A.w * k);
+  const FA = 3;
+  h(A.z - A.w / 2, FA, pave); h(A.z + A.w / 2 - FA, FA, pave);
+  h(A.z - A.w / 2 + FA - KB, KB, kerb); h(A.z + A.w / 2 - FA, KB, kerb);
+  g.fillStyle = modern ? asphalt : road;
+  for (const sx of EAST_STREETS.ns) g.fillRect(X(sx - W / 2), Z(A.z - A.w / 2), W * k, A.w * k);
+  if (era === 'today') { // a dashed white line down each side of the tram lanes
+    g.fillStyle = 'rgba(255,255,255,0.7)';
+    for (const dz of [-6.4, 6.4]) for (let x = -320; x < 420; x += 6) g.fillRect(X(x), Z(A.z + dz), 3 * k, 0.25 * k);
+  }
+}
+
+/**
  * The ground for a moment: one big flat area with the streets, gardens and park drawn onto it (a picture of the
  * near city, 1 px ≈ 0.35 m), fading into a coarser picture of the far city and the fields. Rivers are cut out.
  */
@@ -962,9 +1014,10 @@ function ground(era) {
   g.fillRect(0, 0, S, S);
   // streets
   g.fillStyle = street;
-  for (const sx of EAST_STREETS.ns) g.fillRect(X(sx - EAST_STREETS.width / 2), Z(-2000), EAST_STREETS.width * k, S);
+  for (const sx of EAST_STREETS.ns) g.fillRect(X(sx - EAST_STREETS.width / 2), 0, EAST_STREETS.width * k, S);
   for (const sz of EAST_STREETS.ew) g.fillRect(X(-18), Z(sz - EAST_STREETS.width / 2), S, EAST_STREETS.width * k);
   g.fillRect(0, Z(AIOI_ST.z - AIOI_ST.w / 2), S, AIOI_ST.w * k);
+  streetDetail(g, X, Z, k, era, street);
   const park = era === 'rebuilt' || era === 'today';
   if (!park) {
     for (const sx of ISLAND_STREETS.ns) g.fillRect(X(sx - ISLAND_STREETS.width / 2), Z(FORK_Z), ISLAND_STREETS.width * k, S);
@@ -1020,6 +1073,7 @@ function ground(era) {
   }
   const near = new THREE.CanvasTexture(c);
   near.colorSpace = THREE.SRGBColorSpace;
+  near.flipY = false; // (so the picture lies the same way as the world: north–south was mirrored before, and the streets drawn on it were in the wrong place)
   near.anisotropy = 8;
 
   // the far city and fields: one shader over a big disc, so the edge of the near picture never shows
