@@ -6,6 +6,7 @@ import {
 } from './layout.js';
 import { houseTextures, townHouseTextures, facadeTexture, barkTextures, leafTextures, detail } from './textures.js';
 import { trunkGeometry, limbGeometry, clusterGeometry } from './treeParts.js';
+import { Puffs } from './Puffs.js';
 import { hallIntact, hallRuin, hallFootprint } from './Hall.js';
 import { detailGeometry, detailMaterials } from './houseDetail.js';
 import { NOM } from './openings.js';
@@ -102,6 +103,9 @@ function mats() {
     postBox: new THREE.MeshLambertMaterial({ color: 0xa8231c }), // the red pillar post boxes
     tinted: new THREE.MeshLambertMaterial({ color: 0xffffff }), // plain boxes coloured one by one: vending machines, shop signs
     benchWood: new THREE.MeshLambertMaterial({ color: 0x7d5c3d }), // park benches
+    soil: new THREE.MeshLambertMaterial({ color: 0x4a3a2b, flatShading: true }), // tilled ridges in the vegetable plots
+    crop: new THREE.MeshLambertMaterial({ map: cropTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // leafy vegetables, sweet potato and pumpkin vines
+    brickStack: new THREE.MeshLambertMaterial({ color: 0xa8654a, flatShading: true }), // a bathhouse's brick chimney
     boatWood: new THREE.MeshLambertMaterial({ color: 0x5b4636 }), // river boats: tarred wood
     boatWhite: new THREE.MeshLambertMaterial({ color: 0xe2e2dc }), // and today's, in fibreglass
     signalRed: new THREE.MeshBasicMaterial({ color: 0xc8322a }),
@@ -260,6 +264,30 @@ function tuft() {
     quad([-0.25, 0, 0], [0.25, 0, 0], [0.25, 0.4, 0], [-0.25, 0.4, 0], 0, 0, 1, 1),
     quad([0, 0, 0.25], [0, 0, -0.25], [0, 0.4, -0.25], [0, 0.4, 0.25], 0, 0, 1, 1),
   ], false);
+}
+
+/** The picture of a vegetable plant: a few broad leaves on short stalks (sweet potato, pumpkin, radish tops), see-through round them. */
+function cropTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const rand = rng(61);
+  for (let i = 0; i < 7; i++) {
+    const x = 12 + rand() * 40, y = 18 + rand() * 40, w = 8 + rand() * 8, h = 6 + rand() * 6;
+    g.strokeStyle = '#4a6a2a';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.moveTo(32, 64);
+    g.lineTo(x, y);
+    g.stroke();
+    g.fillStyle = `hsl(${88 + rand() * 30}, ${40 + rand() * 20}%, ${28 + rand() * 20}%)`;
+    g.beginPath();
+    g.ellipse(x, y, w, h, (rand() - 0.5) * 1.6, 0, Math.PI * 2);
+    g.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }
 
 /** The picture of a tuft: a handful of blades, see-through round them (alpha-tested). */
@@ -700,6 +728,8 @@ export class City {
     this.app = app;
     this.root = new THREE.Group();
     app.scene.add(this.root);
+    this.smoke = new Puffs(900); // chimney smoke (see chimneys and update)
+    this.root.add(this.smoke.mesh);
     mats();
     this.geo = {
       body: [[0, 0.25], [0.25, 0.5]].flatMap((front) => [1, 2].map((st) => houseBody(front, st))), // shop 1F, shop 2F, home 1F, home 2F
@@ -840,7 +870,7 @@ export class City {
     const group = new THREE.Group();
     this.root.add(group);
     const walk = new WalkMap();
-    const e = { era, group, walk, ground: null, trams: [], fires: [], update: null };
+    const e = { era, group, walk, ground: null, trams: [], fires: [], chimneys: [], update: null };
     e.ground = ground(era);
     group.add(e.ground);
     group.add(this.bridge(era));
@@ -1159,6 +1189,8 @@ export class City {
     concrete.push({ x: 112, z: 106, sx: 22, sy: 8, sz: 16, ry: 0, c: 0xd9b9a0 });
     flat.push({ x: 112, y: 8, z: 106, sx: 22.6, sy: 0.5, sz: 16.6, ry: 0 });
     walk.block(101, 98, 123, 114);
+    const stacks = this.chimneys(e, list, 311, 0.003, 0.12); // bathhouse chimneys, and the thin smoke of the morning's cooking fires
+    this.vegetablePlots(e);
     const houses = [];
     bodies.forEach((b, i) => { if (b.length) houses.push({ mesh: instanced(this.geo.body[i], M.house, b), list: b }); });
     houses.push({ mesh: instanced(this.geo.roof, M.roof, roofs), list: roofs, roof: true });
@@ -1168,6 +1200,7 @@ export class City {
     houses.push(...e.details);
     houses.push({ mesh: instanced(this.geo.box, M.concrete, concrete), list: concrete, concrete: true });
     houses.push({ mesh: instanced(this.geo.box, M.flatRoof, flat), list: flat, concrete: true });
+    houses.push({ mesh: instanced(this.geo.stump, M.brickStack, stacks), list: stacks }); // (the blast brings them down like the houses)
     for (const h of houses) group.add(h.mesh);
     e.houses = houses; // (the blast moves these: see Blast.js)
     e.trees = this.trees(e, 'before');
@@ -1306,6 +1339,71 @@ export class City {
    * Cars parked along the kerbs (1958: a few small ones; today: many), all standing in the road's parking lane beside the pavement, along
    * the street. Grouped in squares like the house detail, so only the near ones are drawn.
    */
+  /**
+   * Chimneys: a few tall brick bathhouse stacks (with strong smoke) and, with a small chance for each house, a thin trickle of smoke from a roof.
+   * Taken from the plots with a generator of their own, so the city's layout does not change. Returns the stacks to draw.
+   */
+  chimneys(e, list, seed, stackChance, wisp) {
+    const c = rng(seed), stacks = [];
+    for (const p of list) {
+      if (p.far) continue;
+      const side = new THREE.Vector3(2.2, 0, 2.6).applyAxisAngle(UP, p.facing);
+      const dist = Math.hypot(p.x - HYPO.x, p.z - HYPO.z);
+      if (c() < stackChance) {
+        stacks.push({ x: p.x + side.x, z: p.z + side.z, sx: 1.5, sy: 14 + c() * 3, sz: 1.5, ry: p.facing, dist });
+        e.chimneys.push({ x: p.x + side.x, y: 14.5 + c() * 3, z: p.z + side.z, size: 1.7, strong: true, ph: c() });
+        e.walk.block(p.x + side.x - 0.8, p.z + side.z - 0.8, p.x + side.x + 0.8, p.z + side.z + 0.8);
+      } else if (c() < wisp) {
+        e.chimneys.push({ x: p.x + side.x * 0.3, y: 5.4, z: p.z + side.z * 0.3, size: 0.45, strong: false, ph: c() });
+      }
+    }
+    return stacks;
+  }
+
+  /** Chimney smoke, as puffs near the viewer: a slow rising column bent by the wind, pale for a cooking fire, dark for a bathhouse furnace. */
+  chimneySmoke(e, dt, t) {
+    const sm = this.smoke;
+    sm.clear();
+    const list = e.chimneys;
+    if (list?.length && !this.app.blast?.running) {
+      const v = this.app.viewerHead(), fog = this.app.scene.fog;
+      for (const c of list) {
+        if (Math.hypot(c.x - v.x, c.z - v.z) > 320) continue;
+        const n = c.strong ? 16 : 7, rise = c.strong ? 34 : 13, drift = c.strong ? 26 : 9;
+        for (let k = 0; k < n; k++) {
+          const age = (t / (c.strong ? 16 : 11) + c.ph + k / n) % 1;
+          const g = c.strong ? 0.2 + age * 0.2 : 0.6 + age * 0.15;
+          sm.add(c.x + 0.9 * drift * age + Math.sin(t * 0.5 + c.ph * 9 + k) * 0.4 * age * 3, c.y + age * rise, c.z + 0.4 * drift * age, c.size * (0.5 + age * 3.4), [g, g, g * 0.96], (1 - age) * (c.strong ? 0.5 : 0.26) * Math.min(1, age * 8), c.ph * 6 + age);
+        }
+      }
+      sm.fog(fog.color, fog.density);
+    }
+    sm.commit();
+  }
+
+  /**
+   * Vegetable plots: in the war, people grew sweet potato, pumpkin and greens on any open ground. Rows of tilled ridges with leafy plants on
+   * them, on free ground off the streets (found with a generator of their own).
+   */
+  vegetablePlots(e) {
+    const { walk } = e, c = rng(321), ridges = [], crops = [], taken = [];
+    for (let attempt = 0; attempt < 30000 && taken.length < 45; attempt++) {
+      const x = BOUNDS.x0 + 20 + c() * (BOUNDS.x1 - BOUNDS.x0 - 40), z = BOUNDS.z0 + 20 + c() * (BOUNDS.z1 - BOUNDS.z0 - 40);
+      if (inRect(x, z, HALL_AREA, 8) || inRect(x, z, HYPO_SITE, 6) || taken.some((q) => Math.hypot(q[0] - x, q[1] - z) < 14)) continue;
+      let free = true;
+      for (let dx = -3.6; dx <= 3.6 && free; dx += 1.2) for (let dz = -2.7; dz <= 2.7 && free; dz += 1.35) free = walk.ok(x + dx, z + dz) && !onStreet(x + dx, z + dz) && !inWater(x + dx, z + dz) && !onDeck(x + dx, z + dz);
+      if (!free) continue;
+      taken.push([x, z]);
+      for (let row = -2; row <= 2; row++) {
+        const rz = z + row * 1.15;
+        ridges.push({ x, z: rz, y: 0, sx: 7, sy: 0.24, sz: 0.55, ry: 0, c: new THREE.Color().setHSL(0.07, 0.3, 0.14 + c() * 0.06) });
+        for (let k = 0; k < 7; k++) crops.push({ x: x - 3 + k * 1 + (c() - 0.5) * 0.2, z: rz, y: 0.18, sx: 1.1 + c() * 0.6, sy: 1 + c() * 0.7, sz: 1, ry: c() * Math.PI, c: new THREE.Color().setHSL(0.22 + c() * 0.08, 0.35, 0.6 + c() * 0.35) });
+      }
+    }
+    e.plotsAt = taken;
+    e.group.add(instanced(this.geo.box, M.soil, ridges), instanced(this.geo.tuft, M.crop, crops));
+  }
+
   /** A few cars driving along Aioi-dori (on the left, as in Japan), outside the tram lanes: they go round and round from the bridge to the far end. */
   traffic(e, era) {
     const today = era === 'today', style = today ? 'modern' : 'classic';
@@ -1990,6 +2088,21 @@ export class City {
         e.boats.push(m);
       }
     });
+    // and boats on the move along the rivers: rowed in 1945 and 1958, with a motor today
+    const r = rng(e.era === 'before' ? 301 : e.era === 'rebuilt' ? 302 : 303);
+    const lanes = [{ x: -45, z0: -45, z1: 320 }, { x: -262, z0: -45, z1: 320 }, { x: -120, z0: -150, z1: -92 }];
+    const n = e.era === 'before' ? 6 : e.era === 'rebuilt' ? 4 : 5;
+    for (let i = 0; i < n; i++) {
+      const L = lanes[i % lanes.length];
+      const m = new THREE.Mesh(this.geo.boat, mat);
+      const dir = r() < 0.5 ? 1 : -1;
+      m.position.set(L.x + (r() - 0.5) * (L === lanes[2] ? 40 : 14), WATER_Y - 0.12, L.z0 + r() * (L.z1 - L.z0));
+      m.rotation.y = Math.PI / 2;
+      m.userData.phase = 40 + i * 2.3;
+      m.userData.drift = { dir, speed: e.era === 'today' ? 2 + r() * 1.5 : 0.8 + r() * 0.9, z0: L.z0, z1: L.z1 };
+      e.group.add(m);
+      e.boats.push(m);
+    }
   }
 
   update(dt, t) {
@@ -2007,7 +2120,14 @@ export class City {
     for (const b of e.boats ?? []) { // the boats ride the water
       b.position.y = WATER_Y - 0.12 + Math.sin(t * 0.9 + b.userData.phase) * 0.035;
       b.rotation.z = Math.sin(t * 0.7 + b.userData.phase * 2) * 0.02;
+      const d = b.userData.drift;
+      if (d) {
+        b.position.z += d.dir * d.speed * dt;
+        if (b.position.z > d.z1) b.position.z = d.z0;
+        else if (b.position.z < d.z0) b.position.z = d.z1;
+      }
     }
+    this.chimneySmoke(e, dt, t);
     for (const c of e.traffic ?? []) {
       const m = c.mesh;
       m.position.x += c.dir * c.speed * dt;
