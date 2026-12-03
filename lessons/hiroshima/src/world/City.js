@@ -32,6 +32,7 @@ function mats() {
     house: new THREE.MeshLambertMaterial({ map: fronts.map, bumpMap: fronts.bump, bumpScale: 1.4 }),
     plinth: new THREE.MeshLambertMaterial({ color: 0x77716a, normalMap: wall, ...relief(1) }), // the stone footing of a house
     ridge: new THREE.MeshLambertMaterial({ color: 0xffffff, normalMap: detail('roof_n', 4, 1), ...relief(0.8) }), // the tiles along a roof's ridge
+    contact: new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: null, map: contactTexture(), transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: THREE.DoubleSide }), // the dark ground round a house's foot
     fascia: new THREE.MeshLambertMaterial({ color: 0x3d3027, side: THREE.DoubleSide }), // the boards along the eaves (and the underside of the roof)
     eave: new THREE.MeshLambertMaterial({ map: roof, normalMap: detail('roof_n', 5, 3), ...relief(1), side: THREE.DoubleSide }), // the little eave over a shop front, seen from below too
     roof: new THREE.MeshLambertMaterial({ map: roof, normalMap: detail('roof_n', 5, 3), ...relief(1) }),
@@ -141,6 +142,24 @@ function ridge() {
 /** The underside of a roof where it overhangs the walls (the roof's own faces are one-sided, so without this you see straight through under the eaves): a 1 m square facing down, at the base. */
 function soffit() {
   return quad([-0.5, 0, -0.5], [0.5, 0, -0.5], [0.5, 0, 0.5], [-0.5, 0, 0.5], 0, 0, 1, 1);
+}
+
+/** The soft dark patch on the ground round a house's foot (where the walls meet the ground): a 1 m square facing up. */
+function contact() {
+  return quad([-0.5, 0, 0.5], [0.5, 0, 0.5], [0.5, 0, -0.5], [-0.5, 0, -0.5], 0, 0, 1, 1);
+}
+
+/** The picture of that patch: black, soft at the edges, so it fades into the ground. */
+function contactTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.filter = 'blur(5px)';
+  g.fillStyle = '#000';
+  g.fillRect(17, 17, 30, 30);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }
 
 /** The boards along a roof's front and back edges: a front face and a thin top face on each (8 triangles), 1 m wide, deep and high. */
@@ -286,6 +305,7 @@ export class City {
       ridge: ridge(),
       fascia: fascia(),
       soffit: soffit(),
+      contact: contact(),
       heap: rubbleHeap(),
       trunk: new THREE.CylinderGeometry(0.6, 1, 1, 7, 1).translate(0, 0.5, 0),
       canopy: leafCluster(),
@@ -436,7 +456,8 @@ export class City {
    * along the eaves. They share each house's place and turn, so they fall with it when the blast wave reaches it (Blast.js).
    */
   houseTrim(bodies, roofs) {
-    const plinths = [], ridges = [], fascias = [], soffits = [];
+    const plinths = [], ridges = [], fascias = [], soffits = [], contacts = [];
+    for (const b of bodies.flat()) if (b.sx < 10) contacts.push({ x: b.x, z: b.z, y: 0.04, sx: (b.sx + 2.4) * 2, sy: 1, sz: (b.sz + 2.4) * 2, ry: b.ry, dist: b.dist });
     for (const b of bodies.flat()) if (b.sx < 10) plinths.push({ x: b.x, z: b.z, y: 0, sx: b.sx + 0.26, sy: 0.42, sz: b.sz + 0.26, ry: b.ry, dist: b.dist });
     for (const rf of roofs) {
       if (rf.sx >= 10) continue;
@@ -445,6 +466,7 @@ export class City {
       soffits.push({ x: rf.x, z: rf.z, y: rf.y - 0.04, sx: rf.sx, sy: 1, sz: rf.sz, ry: rf.ry, dist: rf.dist });
     }
     return [
+      { mesh: instanced(this.geo.contact, M.contact, contacts), list: contacts, roof: true },
       { mesh: instanced(this.geo.plinth, M.plinth, plinths), list: plinths, roof: true },
       { mesh: instanced(this.geo.ridge, M.ridge, ridges), list: ridges, roof: true },
       { mesh: instanced(this.geo.fascia, M.fascia, fascias), list: fascias, roof: true },
