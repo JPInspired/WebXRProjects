@@ -76,10 +76,10 @@ function mats() {
     fascia: new THREE.MeshLambertMaterial({ color: 0x3d3027, side: THREE.DoubleSide }), // the boards along the eaves (and the underside of the roof)
     eave: new THREE.MeshLambertMaterial({ map: roof, normalMap: detail('roof_n', 5, 3), ...relief(1), side: THREE.DoubleSide }), // the little eave over a shop front, seen from below too
     roof: new THREE.MeshLambertMaterial({ map: roof, normalMap: detail('roof_n', 5, 3), ...relief(1) }),
-    concrete: new THREE.MeshLambertMaterial({ map: facadeTexture('old'), normalMap: wall, ...relief(0.6) }),
-    concreteBurnt: new THREE.MeshLambertMaterial({ map: facadeTexture('burnt'), normalMap: wall, ...relief(0.9) }),
-    concreteNew: new THREE.MeshLambertMaterial({ map: facadeTexture('new'), normalMap: wall, ...relief(0.5) }),
-    modern: new THREE.MeshLambertMaterial({ map: facadeTexture('modern'), normalMap: wall, ...relief(0.4) }),
+    concrete: facadeFit(new THREE.MeshLambertMaterial({ map: facadeTexture('old'), normalMap: wall, ...relief(0.6) })),
+    concreteBurnt: facadeFit(new THREE.MeshLambertMaterial({ map: facadeTexture('burnt'), normalMap: wall, ...relief(0.9) })),
+    concreteNew: facadeFit(new THREE.MeshLambertMaterial({ map: facadeTexture('new'), normalMap: wall, ...relief(0.5) })),
+    modern: facadeFit(new THREE.MeshLambertMaterial({ map: facadeTexture('modern'), normalMap: wall, ...relief(0.4) })),
     flatRoof: new THREE.MeshLambertMaterial({ color: 0x77736c }),
     rubble: new THREE.MeshLambertMaterial({ color: 0x8c8278, map: detail('debris_d', 2, 2), normalMap: detail('debris_n', 2, 2), ...relief(1) }),
     tileScrap: new THREE.MeshLambertMaterial({ map: roof, side: THREE.DoubleSide }), // loose roof tiles lying on the ruins
@@ -534,6 +534,25 @@ const _q = new THREE.Quaternion();
 const _s = new THREE.Vector3();
 const _p = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
+
+/**
+ * Makes a building's walls repeat their windows by the metre: the box is one unit cube stretched to the building's size, so the picture would
+ * stretch with it. Here each instance's size sets how many bays (3.5 m) and storeys (3.4 m) the picture holds (a whole number of each, so no
+ * window is cut), and the concrete relief repeats about every 1.5 m.
+ */
+function facadeFit(m) {
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
+      #ifdef USE_INSTANCING
+        vec3 fitSize = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+        float fitAcross = abs(normal.x) > 0.5 ? fitSize.z : fitSize.x;
+        vec2 fitBays = vec2(max(1.0, floor(fitAcross / 3.5 + 0.5)), max(1.0, floor(fitSize.y / 3.4 + 0.5)));
+        vMapUv *= fitBays / 4.0;
+        vNormalMapUv *= vec2(fitAcross, fitSize.y) / 3.0;
+      #endif`);
+  };
+  return m;
+}
 
 function instanced(geo, mat, list, { color = null } = {}) {
   const mesh = new THREE.InstancedMesh(geo, mat, Math.max(1, list.length));

@@ -286,39 +286,85 @@ export function townHouseTextures(style) {
 
 /** A concrete building's facade: rows of windows. `style`: 'old' (1930s), 'burnt' (gutted), 'new' (1950s), 'modern'. */
 export function facadeTexture(style = 'old') {
-  const [c, g] = canvas(256, 256);
+  // One repeat is four bays across and four storeys up, each bay 3.5 m by 3.4 m; the walls stretch it so a whole number of bays and storeys
+  // fits (see facadeFit in City.js). Drawn at four times the size of the old picture, so windows stay sharp close up.
+  const S = 4, [c, gx] = canvas(256 * S, 256 * S);
+  const g = new Proxy(gx, { get: (t, k) => (k === 'fillRect' ? (x, y, w, h) => t.fillRect(x * S, y * S, w * S, h * S) : typeof t[k] === 'function' ? t[k].bind(t) : t[k]), set: (t, k, v) => ((t[k] = v), true) });
   const r = rng(style.length * 13);
   const base = { old: '#bdb5a6', burnt: '#57514d', new: '#cfcac0', modern: '#d8dade' }[style];
-  g.fillStyle = base;
-  g.fillRect(0, 0, 256, 256);
-  grain(g, 256, 256, 0.1, r);
-  const cols = style === 'modern' ? 4 : 4;
-  const rows = 4; // one texture repeat = 4 storeys
+  gx.fillStyle = base;
+  gx.fillRect(0, 0, 256 * S, 256 * S);
+  grain(gx, 256 * S, 256 * S, 0.1, r, S);
+  const rows = 4, cols = 4;
+  // the structure: a slightly lighter pier between the bays, and a darker band across the wall at each floor
+  if (style !== 'modern') {
+    for (let i = 0; i < cols; i++) {
+      g.fillStyle = style === 'burnt' ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.16)';
+      g.fillRect(i * 64 - 3, 0, 6, 256);
+    }
+    for (let j = 0; j < rows; j++) {
+      g.fillStyle = 'rgba(0,0,0,0.1)';
+      g.fillRect(0, j * 64 + 58, 256, 6);
+      g.fillStyle = 'rgba(255,255,255,0.12)';
+      g.fillRect(0, j * 64 + 57, 256, 1);
+    }
+  }
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < cols; i++) {
-      const x = 14 + i * 62, y = 16 + j * 64;
+      const x = 14 + i * 64, y = 12 + j * 64;
       if (style === 'modern') {
-        g.fillStyle = r() > 0.3 ? '#6f8ba3' : '#9fb6c8';
-        g.fillRect(x - 10, y, 58, 40);
-        g.fillStyle = 'rgba(255,255,255,0.18)';
-        g.fillRect(x - 10, y, 58, 6);
+        // a curtain wall: a band of glass in panes between thin grey mullions, an opaque panel beneath
+        const tint = ['#5f7f9a', '#6f8ba3', '#7d9db3', '#55748c'][Math.floor(r() * 4)];
+        const gr = gx.createLinearGradient(0, (y - 2) * S, 0, (y + 40) * S);
+        gr.addColorStop(0, '#b9cddb');
+        gr.addColorStop(0.35, tint);
+        gr.addColorStop(1, '#3f566a');
+        gx.fillStyle = gr;
+        gx.fillRect((x - 11) * S, (y - 2) * S, 60 * S, 42 * S);
+        g.fillStyle = '#8d949b';
+        for (let k = 0; k <= 3; k++) g.fillRect(x - 11 + k * 20 - 0.5, y - 2, 1, 42);
+        g.fillRect(x - 11, y + 12, 60, 0.8);
+        g.fillRect(x - 11, y - 3, 60, 1.4);
+        g.fillStyle = 'rgba(255,255,255,0.2)';
+        g.fillRect(x - 11, y - 2, 60, 3);
+        g.fillStyle = '#a9b0b6'; // the spandrel panel
+        g.fillRect(x - 11, y + 40, 60, 16);
+        g.fillStyle = 'rgba(0,0,0,0.15)';
+        g.fillRect(x - 11, y + 40, 60, 1.5);
         continue;
       }
-      g.fillStyle = style === 'burnt' ? '#0c0a09' : style === 'new' ? '#4d5f70' : '#3b4450';
-      g.fillRect(x, y, 34, 40);
-      if (style !== 'burnt') {
-        g.fillStyle = 'rgba(255,255,255,0.35)';
-        g.fillRect(x + 16, y, 2, 40);
-        g.fillRect(x, y + 19, 34, 2);
-      } else {
-        const grad = g.createLinearGradient(0, y, 0, y - 30);
+      if (style === 'burnt') {
+        g.fillStyle = '#0c0a09';
+        g.fillRect(x, y, 34, 40);
+        const grad = gx.createLinearGradient(0, y * S, 0, (y - 30) * S);
         grad.addColorStop(0, 'rgba(0,0,0,0.6)');
         grad.addColorStop(1, 'rgba(0,0,0,0)');
-        g.fillStyle = grad;
-        g.fillRect(x - 4, y - 30, 42, 30);
+        gx.fillStyle = grad;
+        gx.fillRect((x - 4) * S, (y - 30) * S, 42 * S, 30 * S);
+        continue;
       }
-      g.fillStyle = 'rgba(0,0,0,0.25)';
-      g.fillRect(x - 3, y + 40, 40, 4); // sill shadow
+      // a window: a deep reveal (its top and left in shadow), glass that reflects the sky, a transom, two upright bars, the sill
+      const fresh = style === 'new';
+      g.fillStyle = 'rgba(0,0,0,0.32)';
+      g.fillRect(x - 3, y - 3, 40, 46);
+      const gr = gx.createLinearGradient(0, y * S, 0, (y + 40) * S);
+      gr.addColorStop(0, fresh ? '#7f95a8' : '#6d7d8c');
+      gr.addColorStop(0.5, fresh ? '#4d6075' : '#3f4b58');
+      gr.addColorStop(1, fresh ? '#33414f' : '#2c333c');
+      gx.fillStyle = gr;
+      gx.fillRect(x * S, y * S, 34 * S, 40 * S);
+      g.fillStyle = 'rgba(255,255,255,0.14)'; // a bright diagonal of sky
+      g.fillRect(x + 3, y + 3, 6, 16);
+      g.fillStyle = fresh ? '#e4e1d8' : '#cfc9bb';
+      g.fillRect(x + 16, y, 2, 40); // the middle upright
+      g.fillRect(x, y + 12, 34, 2); // the transom
+      g.fillRect(x - 1, y - 1, 36, 1.5); // the frame
+      g.fillRect(x - 1, y - 1, 1.5, 42);
+      g.fillRect(x + 33.5, y - 1, 1.5, 42);
+      g.fillStyle = fresh ? '#ddd9cd' : '#cbc5b6'; // the sill, with its shadow
+      g.fillRect(x - 3, y + 40, 40, 3);
+      g.fillStyle = 'rgba(0,0,0,0.28)';
+      g.fillRect(x - 3, y + 43, 40, 3);
     }
   }
   return tex(c, { repeat: true });
