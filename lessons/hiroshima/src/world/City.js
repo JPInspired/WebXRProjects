@@ -1128,6 +1128,7 @@ export class City {
     for (const other of Object.values(this.eras)) {
       if (other === shown) continue;
       for (const u of Object.values(other.ground.material.uniforms)) if (u.value?.isTexture && !keep.has(u.value)) u.value.dispose();
+      other.crowd?.sheet.texture.dispose(); // (and the faces of the townspeople: a 2048 by 1024 sheet each)
     }
   }
 
@@ -2471,7 +2472,7 @@ export class City {
       }
     }
     this.chimneySmoke(e, dt, t);
-    e.crowd?.update(dt, t, !this.app.blast.running); // (nobody is drawn during the blast)
+    e.crowd?.update(dt, t, !this.app.blast.running, this.app.camera); // (nobody is drawn during the blast)
     for (const c of e.traffic ?? []) {
       const m = c.mesh;
       m.position.x += c.dir * c.speed * dt;
