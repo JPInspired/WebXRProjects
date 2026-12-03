@@ -4,12 +4,14 @@ import {
   WATER_Y, FORK_Z, OTA, MOTOYASU, HONKAWA, ISLAND, BRIDGE, HALL, HYPO, PARK, AIOI_ST, EAST_STREETS, ISLAND_STREETS,
   BOUNDS, inWater, onStreet, rng, WalkMap,
 } from './layout.js';
-import { houseTextures, townHouseTextures, facadeTexture, barkTexture, leafTexture, detail } from './textures.js';
+import { houseTextures, townHouseTextures, facadeTexture, barkTextures, leafTextures, detail } from './textures.js';
+import { trunkGeometry, limbGeometry, clusterGeometry } from './treeParts.js';
 import { hallIntact, hallRuin, hallFootprint } from './Hall.js';
 import { detailGeometry, detailMaterials } from './houseDetail.js';
 import { NOM } from './openings.js';
 import { tramCar } from './tram.js';
 import { carParts } from './car.js';
+import { parkMaterials, museumParts, cenotaphShell, craneGeometry, figureGeometry, boothFrame, flameStone, flameGeometry, bellGeometry } from './parkDetail.js';
 
 const DETAIL_CELL = 64; // the solid parts of the houses (frames, sills, lattices) are grouped in squares this wide...
 const DETAIL_RADIUS = 130; // ...and only the squares this near the viewer are drawn (the painted front does the rest at a distance)
@@ -37,6 +39,8 @@ function mats() {
   const relief = (scale) => ({ normalScale: new THREE.Vector2(scale, scale) });
   const fronts = houseTextures(false);
   const newFronts = townHouseTextures('new'), modernFronts = townHouseTextures('modern');
+  const barkLive = barkTextures(false), barkChar = barkTextures(true);
+  const foliage = (kind) => new THREE.MeshLambertMaterial({ color: 0xffffff, map: leafTextures(kind), alphaTest: 0.45, alphaToCoverage: true, side: THREE.DoubleSide });
   M = {
     house: new THREE.MeshLambertMaterial({ map: fronts.map, bumpMap: fronts.bump, bumpScale: 1.4 }),
     plinth: new THREE.MeshLambertMaterial({ color: 0x77716a, normalMap: wall, ...relief(1) }), // the stone footing of a house
@@ -71,9 +75,9 @@ function mats() {
     tileScrap: new THREE.MeshLambertMaterial({ map: roof, side: THREE.DoubleSide }), // loose roof tiles lying on the ruins
     sheetScrap: new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), // bent sheets of rusty iron
     char: new THREE.MeshLambertMaterial({ color: 0x1c1816 }),
-    bark: new THREE.MeshLambertMaterial({ map: barkTexture(false) }),
-    barkBurnt: new THREE.MeshLambertMaterial({ map: barkTexture(true) }),
-    leaves: new THREE.MeshLambertMaterial({ color: 0xffffff, map: leafTexture(), alphaTest: 0.45, side: THREE.DoubleSide }),
+    bark: new THREE.MeshLambertMaterial({ map: barkLive.map, bumpMap: barkLive.bump, bumpScale: 2 }),
+    barkBurnt: new THREE.MeshLambertMaterial({ map: barkChar.map, bumpMap: barkChar.bump, bumpScale: 2 }),
+    foliage: { leafy: foliage('leafy'), pine: foliage('pine'), ginkgo: foliage('ginkgo'), cypress: foliage('cypress'), willow: foliage('willow') }, // the leaves of each kind of tree
     stone: new THREE.MeshLambertMaterial({ map: detail('stone_d'), normalMap: detail('stone_n'), ...relief(0.9) }),
     deck: new THREE.MeshLambertMaterial({ color: 0x8f8a80 }),
     pole: new THREE.MeshLambertMaterial({ color: 0x4a443e }),
@@ -530,33 +534,6 @@ function instanced(geo, mat, list, { color = null } = {}) {
   return mesh;
 }
 
-/**
- * A clump of foliage about 1 m in radius: fourteen leaf cards pointing every way, lit as if the clump were one round shape (each
- * card's normals point away from the middle), so trees read as soft masses of leaves rather than hard blobs.
- */
-function leafCluster() {
-  const rand = rng(77);
-  const cards = [];
-  for (let i = 0; i < 14; i++) {
-    const dir = new THREE.Vector3(rand() * 2 - 1, rand() * 1.6 - 0.6, rand() * 2 - 1).normalize();
-    const card = new THREE.PlaneGeometry(1.35, 1.35);
-    card.rotateZ(rand() * Math.PI * 2);
-    card.rotateX(rand() * Math.PI);
-    card.rotateY(rand() * Math.PI * 2);
-    card.translate(dir.x * 0.5, dir.y * 0.5, dir.z * 0.5);
-    cards.push(card);
-  }
-  const geo = mergeGeometries(cards, false);
-  const p = geo.attributes.position;
-  const n = geo.attributes.normal;
-  const v = new THREE.Vector3();
-  for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i).normalize();
-    n.setXYZ(i, v.x, v.y, v.z);
-  }
-  return geo;
-}
-
 // ───────────── where the buildings go ─────────────
 
 /**
@@ -624,6 +601,7 @@ export class City {
       body: [[0, 0.25], [0.25, 0.5]].flatMap((front) => [1, 2].map((st) => houseBody(front, st))), // shop 1F, shop 2F, home 1F, home 2F
       roof: gableRoof(),
       roofTiles: roofTiles(),
+      crane: craneGeometry(),
       eave: eave(),
       box: new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0),
       plinth: plinth(),
@@ -657,8 +635,9 @@ export class City {
       boat: boatHull(),
       stump: new THREE.CylinderGeometry(0.4, 0.55, 1, 6).translate(0, 0.5, 0), // (a chimney stump, such as a bathhouse's: 24 triangles)
       heapFar: rubbleHeap(6, 1), // the far city's mounds: seen from hundreds of metres, so a six-sided cone (6 triangles)
-      trunk: new THREE.CylinderGeometry(0.6, 1, 1, 7, 1).translate(0, 0.5, 0),
-      canopy: leafCluster(),
+      trunk: trunkGeometry(),
+      limb: limbGeometry(),
+      canopy: { leafy: clusterGeometry('leafy'), pine: clusterGeometry('pine'), ginkgo: clusterGeometry('ginkgo'), cypress: clusterGeometry('cypress'), willow: clusterGeometry('willow') },
     };
     this.buildStatic();
     this.eras = {};
@@ -1361,31 +1340,37 @@ export class City {
     const axis = new THREE.Vector2(HALL.tower[0] - PARK.cenotaph[0], HALL.tower[1] - PARK.cenotaph[1]).normalize();
     const ry = Math.atan2(-axis.x, -axis.y); // turns −z (forward) to look along the axis towards the Dome
     const place = (obj, [x, z], rot = ry) => { obj.position.set(x, 0, z); obj.rotation.y = rot; g.add(obj); return obj; };
-    // the museum: a long building raised on pillars, across the axis
+    const P = parkMaterials();
+    // the museum: a long building raised on pillars, across the axis, with concrete fins along its long faces
     const museum = new THREE.Group();
-    const L = 82, D = 18, Y0 = 6.5, H = 7;
-    museum.add(new THREE.Mesh(new THREE.BoxGeometry(L, H, D).translate(0, Y0 + H / 2, 0), new THREE.MeshLambertMaterial({ map: facadeTexture(today ? 'modern' : 'new') })));
-    museum.add(new THREE.Mesh(new THREE.BoxGeometry(L + 1, 0.5, D + 1).translate(0, Y0 + H, 0), M.concreteLight));
-    const pillars = [];
-    for (let i = 0; i < 10; i++) for (const dz of [-6, 6]) pillars.push(new THREE.BoxGeometry(1.2, Y0, 1.6).translate(-L / 2 + 4 + i * ((L - 8) / 9), Y0 / 2, dz));
-    museum.add(new THREE.Mesh(mergeGeometries(pillars, false), M.concreteLight));
+    const mp = museumParts(82, 18, 6.5, 7, 20);
+    museum.add(new THREE.Mesh(mp.body, P.museumWall));
+    museum.add(new THREE.Mesh(mp.fins, P.concrete));
+    museum.add(new THREE.Mesh(mp.slab, P.concrete));
+    museum.add(new THREE.Mesh(mp.pillars, M.concreteLight));
+    museum.add(new THREE.Mesh(new THREE.BoxGeometry(83, 0.5, 19).translate(0, 6.5 + 7.25, 0), M.concreteLight)); // the roof slab
     place(museum, PARK.museum);
     walk.block(PARK.museum[0] - 6, PARK.museum[1] - 6, PARK.museum[0] + 6, PARK.museum[1] + 6); // (only its middle: the pillars are open between)
-    // the Cenotaph: a low saddle-shaped arch over a stone chest
+    // the Cenotaph: a saddle-shaped concrete shell over a stone chest carrying the register of the dead
     const cen = new THREE.Group();
-    // (a saddle: the arch is wide and low, and thicker where it meets the ground)
-    const arch = new THREE.TorusGeometry(4.2, 0.6, 10, 32, Math.PI).scale(1, 0.78, 1.8);
-    cen.add(new THREE.Mesh(arch, M.concreteLight));
-    cen.add(new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.0, 1.0).translate(0, 0.5, 0), M.darkStone));
+    cen.add(new THREE.Mesh(cenotaphShell(), P.concrete));
+    cen.add(new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.1, 1.2).translate(0, 0.65, 0), [P.chestSide, P.chestSide, P.chestSide, P.chestSide, P.chestFace, P.chestFace]));
     cen.add(new THREE.Mesh(new THREE.BoxGeometry(10, 0.15, 5).translate(0, 0.07, 0), M.granite));
+    cen.add(new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.1, 2.0).translate(0, 0.15, 0), M.granite));
     place(cen, PARK.cenotaph, ry); // (you look through it along the axis, to the Dome)
     walk.block(PARK.cenotaph[0] - 4.5, PARK.cenotaph[1] - 2.5, PARK.cenotaph[0] + 4.5, PARK.cenotaph[1] + 2.5);
-    // the pond on the axis between the Cenotaph and the Flame
+    // the pond on the axis between the Cenotaph and the Flame, with a stone kerb round it
     const pond = new THREE.Mesh(new THREE.PlaneGeometry(9, 22).rotateX(-Math.PI / 2), this.water);
     pond.position.set((PARK.cenotaph[0] + PARK.flame[0]) / 2, 0.03, (PARK.cenotaph[1] + PARK.flame[1]) / 2);
     pond.rotation.y = ry;
     g.add(pond);
-    // the Children's Peace Monument: three legs, the girl holding up a golden crane, the crane booths beside it
+    const kerb = new THREE.Group();
+    for (const [w, d, x, z] of [[9.8, 0.4, 0, -11.2], [9.8, 0.4, 0, 11.2], [0.4, 22, -4.7, 0], [0.4, 22, 4.7, 0]]) kerb.add(new THREE.Mesh(new THREE.BoxGeometry(w, 0.3, d).translate(x, 0.15, z), M.granite));
+    kerb.position.copy(pond.position);
+    kerb.position.y = 0;
+    kerb.rotation.y = ry;
+    g.add(kerb);
+    // the Children's Peace Monument: three legs, the girl holding up a golden crane with two children beside her, the crane booths beside it
     const mon = new THREE.Group();
     // three slender legs arching up from a wide stance to meet under the statue (an open, bell-like frame)
     const legs = [];
@@ -1400,40 +1385,69 @@ export class City {
       legs.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.32, 8, false));
     }
     mon.add(new THREE.Mesh(mergeGeometries(legs.map((g) => g.toNonIndexed()), false), M.granite));
-    // the small bronze bell hanging inside (with the crane-shaped gong), and the two children on the legs
+    // the small bronze bell hanging inside (with the crane-shaped gong)
     mon.add(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.42, 0.6, 14).translate(0, 4.4, 0), M.bronze));
-    mon.add(new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 1.1, 4, 8).translate(0, 7.9, 0), M.bronze));
-    mon.add(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.9, 6).translate(0, 9.0, 0), M.bronze)); // her arms raised
-    mon.add(new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.25, 4).rotateX(Math.PI / 2).translate(0, 9.55, 0), M.gold)); // the golden crane
+    mon.add(new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.16, 14).translate(0, 7.28, 0), M.granite)); // the platform where the legs meet
+    const statues = [[0, 2.3, 0.2, 0], [-0.95, 1.55, 0.7, 0.4], [0.95, 1.55, 0.7, -0.4]]; // x, height, arms, turn
+    for (const [x, h, arm] of statues) {
+      const f = new THREE.Mesh(figureGeometry(h, arm), M.bronze);
+      f.position.set(x, 7.36, 0);
+      mon.add(f);
+    }
+    const goldCrane = new THREE.Mesh(this.geo.crane, P.craneGold);
+    goldCrane.position.set(0, 9.95, 0);
+    goldCrane.scale.setScalar(1.3);
+    goldCrane.rotation.y = 0.5;
+    mon.add(goldCrane);
     mon.add(new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3, 1.2, 16).translate(0, 0.6, 0), M.granite));
+    mon.add(new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.6, 0.2, 24).translate(0, 0.1, 0), M.granite)); // the low step round the foot
     place(mon, PARK.monument, 0);
     walk.block(PARK.monument[0] - 3.3, PARK.monument[1] - 3.3, PARK.monument[0] + 3.3, PARK.monument[1] + 3.3);
-    // glass booths for the paper cranes, behind the monument
+    // glass booths for the paper cranes, behind the monument: each a frame round glass, with strings of coloured cranes hanging inside
     const booths = new THREE.Group();
+    const glassMat = new THREE.MeshLambertMaterial({ color: 0xb9c7cf, transparent: true, opacity: 0.28, depthWrite: false });
+    const frameGeo = boothFrame();
+    const threads = [], craneList = [];
+    const br = rng(today ? 71 : 72);
+    const palette = [0xe8465a, 0xf2c230, 0xf5f2e8, 0x4a90d9, 0x58b368, 0xf08ab4, 0xff8a3d, 0x8f6ad1].map((c) => new THREE.Color(c));
     for (let i = 0; i < 5; i++) {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.4, 1.2).translate(0, 1.2, 0), new THREE.MeshLambertMaterial({ color: 0xb9c7cf, transparent: true, opacity: 0.35 }));
+      const bx = PARK.monument[0] - 6 + i * 3, bz = PARK.monument[1] - 7;
+      const b = new THREE.Mesh(new THREE.BoxGeometry(2.3, 2.1, 1.1).translate(0, 1.35, 0), glassMat);
       b.position.set(-6 + i * 3, 0, -7);
       booths.add(b);
+      const fr = new THREE.Mesh(frameGeo, P.frame);
+      fr.position.copy(b.position);
+      booths.add(fr);
+      for (let s = 0; s < 5; s++) { // the strings
+        const sx = bx - 0.95 + s * 0.475, sz = bz + (s % 2 ? 0.25 : -0.25);
+        threads.push(new THREE.BoxGeometry(0.012, 1.95, 0.012).translate(sx, 1.38, sz));
+        for (let y = 2.25; y > 0.55; y -= 0.24 + br() * 0.06) craneList.push({ x: sx, y, z: sz, sx: 0.4, sy: 0.4, sz: 0.4, ry: br() * 6.3, tilt: (br() - 0.5) * 0.3, c: palette[Math.floor(br() * palette.length)] });
+      }
     }
     booths.position.set(PARK.monument[0], 0, PARK.monument[1]);
     g.add(booths);
+    g.add(new THREE.Mesh(mergeGeometries(threads.map((t) => t.toNonIndexed()), false), P.thread), instanced(this.geo.crane, P.crane, craneList));
     walk.block(PARK.monument[0] - 7.5, PARK.monument[1] - 8, PARK.monument[0] + 7.5, PARK.monument[1] - 6);
     this.craneAnchor = new THREE.Vector3(PARK.monument[0], 0, PARK.monument[1] - 7); // the booths' middle
     if (today) {
-      // the Flame of Peace: a stone basin like two hands held open
+      // the Flame of Peace: a stone basin like two hands held open, with its flame
       const flame = new THREE.Group();
-      flame.add(new THREE.Mesh(new THREE.CylinderGeometry(1.8, 0.8, 1.3, 16, 1, true).translate(0, 1.1, 0), M.granite));
-      flame.add(new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.2, 0.5, 16).translate(0, 0.25, 0), M.granite));
+      flame.add(new THREE.Mesh(flameStone(), M.granite));
+      flame.add(new THREE.Mesh(flameGeometry(false), P.flameOuter), new THREE.Mesh(flameGeometry(true), P.flameInner));
       place(flame, PARK.flame, 0);
       walk.block(PARK.flame[0] - 2, PARK.flame[1] - 2, PARK.flame[0] + 2, PARK.flame[1] + 2);
-      // the Peace Bell under its little dome roof, with the log to ring it
+      // the Peace Bell under its little dome roof, hung from a chain, with the log to ring it
       const bell = new THREE.Group();
       bell.add(new THREE.Mesh(new THREE.SphereGeometry(3, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.45, 1).translate(0, 4.4, 0), M.concreteLight));
       for (let i = 0; i < 4; i++) {
         const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
         bell.add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 4.4, 0.4).translate(Math.cos(a) * 2.3, 2.2, Math.sin(a) * 2.3), M.concreteLight));
       }
-      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.85, 1.7, 20).translate(0, 2.55, 0), M.bronze);
+      bell.add(new THREE.Mesh(new THREE.CylinderGeometry(3.0, 3.2, 0.2, 24).translate(0, 0.1, 0), M.granite)); // the stepped floor
+      bell.add(new THREE.Mesh(new THREE.CylinderGeometry(2.7, 2.9, 0.2, 24).translate(0, 0.3, 0), M.granite));
+      bell.add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.0, 6).translate(0, 3.9, 0), P.frame)); // the chain
+      const b = new THREE.Mesh(bellGeometry(), M.bronze);
+      b.position.y = 3.4; // (swings from its crown)
       bell.add(b);
       const log = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.8, 10).rotateZ(Math.PI / 2).translate(-1.9, 2.2, 0), M.bark);
       log.userData.bell = true;
@@ -1488,7 +1502,7 @@ export class City {
         }
       }
     }
-    g.add(instanced(this.geo.canopy, M.leaves, bushes), instanced(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), blossoms));
+    g.add(instanced(this.geo.canopy.leafy, M.foliage.leafy, bushes), instanced(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), blossoms));
     return g;
   }
 
@@ -1516,15 +1530,27 @@ export class City {
         list.push({ x, z, kind: pick(r() * 0.75), park: true });
       }
     }
-    const trunks = [], crowns = [];
+    const trunks = [], limbs = [];
+    const crownsBy = { leafy: [], pine: [], ginkgo: [], cypress: [], willow: [] };
     const burnt = era === 'after';
+    const white = new THREE.Color(0xffffff);
+    // a limb from (x0, y0, z0) out to (x1, y1, z1), `radius` thick at the trunk
+    const limb = (x0, y0, z0, x1, y1, z1, radius) => {
+      const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, len = Math.hypot(dx, dy, dz);
+      limbs.push({ x: x0, y: y0, z: z0, sx: radius, sy: len, sz: radius, ry: Math.atan2(dx, dz), tilt: [Math.acos(dy / len), 0], c: white });
+    };
     for (const t of list) {
       const young = era === 'rebuilt' && t.park;
       const s = (young ? 0.45 : 1) * (0.8 + r() * 0.5);
       const h = ({ pine: 7, willow: 6, cypress: 10, ginkgo: 9 }[t.kind] ?? 8) * s;
       if (burnt) {
-        // the blast stripped and charred the trees; many were snapped
-        trunks.push({ x: t.x, z: t.z, sx: 0.28 * s, sy: h * (0.35 + r() * 0.5), sz: 0.28 * s, ry: r() * 6, tilt: [(r() - 0.5) * 0.3, (r() - 0.5) * 0.3] });
+        // the blast stripped and charred the trees; many were snapped, and only stumps of limbs are left
+        const sy = h * (0.35 + r() * 0.5);
+        trunks.push({ x: t.x, z: t.z, sx: 0.28 * s, sy, sz: 0.28 * s, ry: r() * 6, tilt: [(r() - 0.5) * 0.3, (r() - 0.5) * 0.3] });
+        if (sy > 2.5 && r() < 0.7) for (let k = 0, n = 1 + Math.floor(r() * 2); k < n; k++) {
+          const a = r() * Math.PI * 2, y0 = sy * (0.45 + r() * 0.4), l = 0.5 + r() * 1.0;
+          limb(t.x, y0, t.z, t.x + Math.cos(a) * l * 0.8, y0 + l * 0.6, t.z + Math.sin(a) * l * 0.8, 0.07 * s);
+        }
         continue;
       }
       trunks.push({ x: t.x, z: t.z, sx: 0.25 * s, sy: h * 0.7, sz: 0.25 * s, ry: r() * 6 });
@@ -1539,26 +1565,47 @@ export class City {
       if (era === 'today') base[2] += 0.02;
       const tone = () => new THREE.Color().setHSL(base[0] + (r() - 0.5) * 0.025, base[1], Math.max(0.07, base[2] + (r() - 0.5) * 0.07));
       const clumps = t.kind === 'pine' ? 5 : t.kind === 'cypress' ? 5 : 6;
+      const into = crownsBy[t.kind === 'leafy' ? 'leafy' : t.kind];
+      const foot = h * (0.36 + r() * 0.12); // where the limbs leave the trunk
       for (let k = 0; k < clumps; k++) {
         const a = r() * Math.PI * 2, o = (k === 0 ? 0 : 0.9 + r() * 0.5) * s;
-        if (t.kind === 'willow') crowns.push({ x: t.x + Math.cos(a) * o, y: h * (0.45 + r() * 0.2), z: t.z + Math.sin(a) * o, sx: 1.8 * s, sy: 2.6 * s, sz: 1.8 * s, ry: r() * 6, c: tone() });
-        else if (t.kind === 'cypress') crowns.push({ x: t.x + Math.cos(a) * o * 0.3, y: h * (0.3 + k * 0.14), z: t.z + Math.sin(a) * o * 0.3, sx: 1.05 * s, sy: 1.9 * s, sz: 1.05 * s, ry: r() * 6, c: tone() }); // a tall narrow column
-        else if (t.kind === 'ginkgo') crowns.push({ x: t.x + Math.cos(a) * o * 0.8, y: h * (0.5 + r() * 0.35), z: t.z + Math.sin(a) * o * 0.8, sx: 1.4 * s, sy: 2.1 * s, sz: 1.4 * s, ry: r() * 6, c: tone() }); // an upright oval
-        else if (t.kind === 'pine') crowns.push({ x: t.x + Math.cos(a) * o * 1.6, y: h * (0.62 + k * 0.1), z: t.z + Math.sin(a) * o * 1.6, sx: 1.7 * s, sy: 0.7 * s, sz: 1.5 * s, ry: r() * 6, c: tone() });
-        else crowns.push({ x: t.x + Math.cos(a) * o * 1.2, y: h * (0.62 + r() * 0.3), z: t.z + Math.sin(a) * o * 1.2, sx: 1.7 * s, sy: 1.4 * s, sz: 1.7 * s, ry: r() * 6, c: tone() });
+        let c;
+        if (t.kind === 'willow') c = { x: t.x + Math.cos(a) * o, y: h * (0.45 + r() * 0.2), z: t.z + Math.sin(a) * o, sx: 1.5 * s, sy: s, sz: 1.5 * s, ry: r() * 6, c: tone() }; // hanging strands
+        else if (t.kind === 'cypress') c = { x: t.x + Math.cos(a) * o * 0.3, y: h * (0.3 + k * 0.14), z: t.z + Math.sin(a) * o * 0.3, sx: 1.05 * s, sy: 1.9 * s, sz: 1.05 * s, ry: r() * 6, c: tone() }; // a tall narrow column
+        else if (t.kind === 'ginkgo') c = { x: t.x + Math.cos(a) * o * 0.8, y: h * (0.5 + r() * 0.35), z: t.z + Math.sin(a) * o * 0.8, sx: 1.4 * s, sy: 2.1 * s, sz: 1.4 * s, ry: r() * 6, c: tone() }; // an upright oval
+        else if (t.kind === 'pine') c = { x: t.x + Math.cos(a) * o * 1.6, y: h * (0.62 + k * 0.1), z: t.z + Math.sin(a) * o * 1.6, sx: 1.6 * s, sy: s, sz: 1.5 * s, ry: r() * 6, c: tone() }; // flat pads
+        else c = { x: t.x + Math.cos(a) * o * 1.2, y: h * (0.62 + r() * 0.3), z: t.z + Math.sin(a) * o * 1.2, sx: 1.7 * s, sy: 1.4 * s, sz: 1.7 * s, ry: r() * 6, c: tone() };
+        into.push(c);
+        if (k > 0 && t.kind !== 'cypress') limb(t.x, foot + r() * h * 0.1, t.z, c.x, c.y - 0.2 * s, c.z, 0.11 * s); // a limb out to the clump
       }
       e.walk.block(t.x - 0.3, t.z - 0.3, t.x + 0.3, t.z + 0.3, 0.1);
     }
     const dist = (it) => (it.dist = Math.hypot(it.x - HYPO.x, it.z - HYPO.z));
     trunks.forEach(dist);
-    crowns.forEach(dist);
+    limbs.forEach(dist);
     const trunkMesh = instanced(this.geo.trunk, burnt ? M.barkBurnt : M.bark, trunks);
     e.group.add(trunkMesh);
     e.treeMeshes = [{ mesh: trunkMesh, list: trunks, tree: true }];
-    if (crowns.length) {
-      const crownMesh = instanced(this.geo.canopy, M.leaves, crowns);
+    for (const [kind, crowns] of Object.entries(crownsBy)) {
+      if (!crowns.length) continue;
+      crowns.forEach(dist);
+      const crownMesh = instanced(this.geo.canopy[kind], M.foliage[kind], crowns);
       e.group.add(crownMesh);
       e.treeMeshes.push({ mesh: crownMesh, list: crowns, crown: true });
+    }
+    // the limbs, in squares so that only those near the viewer are drawn (like the house detail)
+    const cells = new Map();
+    for (const it of limbs) {
+      const key = `${Math.floor(it.x / DETAIL_CELL)},${Math.floor(it.z / DETAIL_CELL)}`;
+      if (!cells.has(key)) cells.set(key, []);
+      cells.get(key).push(it);
+    }
+    for (const list of cells.values()) {
+      const cx = list.reduce((a, it) => a + it.x, 0) / list.length, cz = list.reduce((a, it) => a + it.z, 0) / list.length;
+      const mesh = instanced(this.geo.limb, burnt ? M.barkBurnt : M.bark, list);
+      e.group.add(mesh);
+      (e.details ??= []).push({ mesh, list, cx, cz, radius: 110 });
+      e.treeMeshes.push({ mesh, list, crown: true });
     }
     return list;
   }

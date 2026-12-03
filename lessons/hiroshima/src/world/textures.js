@@ -534,44 +534,252 @@ export function puffTexture() {
   return tex(c);
 }
 
-/** Bark for tree trunks (and charred bark). */
-/** A cluster of leaves on a see-through background, in light tones (every tree tints it its own green). */
-export function leafTexture() {
-  const [c, g] = canvas(256, 256);
-  const r = rng(11);
-  for (let i = 0; i < 160; i++) {
-    const a = r() * Math.PI * 2;
-    const d = Math.pow(r(), 0.8) * 108;
-    g.save();
-    g.translate(128 + Math.cos(a) * d, 128 + Math.sin(a) * d);
-    g.rotate(r() * Math.PI * 2);
-    const len = 20 + r() * 16;
-    const wid = 8 + r() * 6;
-    const shade = 140 + Math.floor(r() * 110);
-    g.fillStyle = `rgb(${Math.round(shade * 0.9)}, ${shade}, ${Math.round(shade * 0.78)})`;
-    g.beginPath();
-    g.ellipse(0, 0, len / 2, wid / 2, 0, 0, Math.PI * 2);
-    g.fill();
-    g.strokeStyle = 'rgba(0, 0, 0, 0.28)'; // the midrib
-    g.lineWidth = 1;
-    g.beginPath();
-    g.moveTo(-len / 2, 0);
-    g.lineTo(len / 2, 0);
-    g.stroke();
-    g.restore();
+/**
+ * Foliage for one kind of tree, on a see-through background, in light neutral-green tones (every tree tints it its own green):
+ * 'leafy' broad pointed leaves with veins, 'ginkgo' fans, 'pine' needle tufts, 'cypress' flat scaly sprays, 'willow' long hanging strands (a taller picture).
+ */
+export function leafTextures(kind) {
+  const W = kind === 'willow' ? 256 : 512, H = 512;
+  const [c, g] = canvas(W, H);
+  const r = rng({ leafy: 11, pine: 12, ginkgo: 13, cypress: 14, willow: 15 }[kind]);
+  const green = (v) => `rgb(${Math.round(v * 0.9)}, ${Math.round(v)}, ${Math.round(v * 0.78)})`;
+  const inDisc = (rad) => { const a = r() * Math.PI * 2, d = Math.pow(r(), 0.75) * rad; return [W / 2 + Math.cos(a) * d, H / 2 + Math.sin(a) * d]; };
+  if (kind === 'leafy') {
+    for (let i = 0; i < 230; i++) {
+      const [x, y] = inDisc(236);
+      const len = 46 + r() * 28, wid = 17 + r() * 10, v = 135 + r() * 115;
+      g.save();
+      g.translate(x, y);
+      g.rotate(r() * Math.PI * 2);
+      g.beginPath();
+      g.moveTo(-len / 2, 0);
+      g.quadraticCurveTo(-len * 0.1, -wid, len / 2, 0);
+      g.quadraticCurveTo(-len * 0.1, wid, -len / 2, 0);
+      const grad = g.createLinearGradient(-len / 2, 0, len / 2, 0);
+      grad.addColorStop(0, green(v * 0.8));
+      grad.addColorStop(1, green(Math.min(255, v * 1.12)));
+      g.fillStyle = grad;
+      g.fill();
+      g.strokeStyle = 'rgba(0,0,0,0.3)'; // the midrib and veins
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.moveTo(-len / 2, 0);
+      g.lineTo(len / 2 - 3, 0);
+      g.stroke();
+      g.strokeStyle = 'rgba(0,0,0,0.13)';
+      g.lineWidth = 1;
+      g.beginPath();
+      for (let k = -2; k <= 2; k++) { if (!k) continue; g.moveTo(-len * 0.25 + Math.abs(k) * 6, 0); g.lineTo(len * 0.12 + Math.abs(k) * 5, Math.sign(k) * wid * 0.55); }
+      g.stroke();
+      g.restore();
+    }
+  } else if (kind === 'ginkgo') {
+    for (let i = 0; i < 150; i++) {
+      const [x, y] = inDisc(232);
+      const R = 34 + r() * 18, v = 150 + r() * 100;
+      g.save();
+      g.translate(x, y);
+      g.rotate(r() * Math.PI * 2);
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.arc(0, 0, R, -Math.PI * 0.4, Math.PI * 0.4); // (a fan opening outwards)
+      g.closePath();
+      g.fillStyle = green(v);
+      g.fill();
+      g.strokeStyle = 'rgba(0,0,0,0.16)'; // the veins fan out from the stalk
+      g.lineWidth = 1;
+      g.beginPath();
+      for (let k = -4; k <= 4; k++) { g.moveTo(0, 0); g.lineTo(Math.cos(k * 0.08) * R, Math.sin(k * 0.08) * R); }
+      g.stroke();
+      g.strokeStyle = green(v * 0.7);
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.lineTo(-9, 0);
+      g.stroke();
+      g.restore();
+    }
+  } else if (kind === 'pine') {
+    for (let i = 0; i < 74; i++) {
+      const [x, y] = inDisc(224);
+      const n = 15 + Math.floor(r() * 7), v0 = 120 + r() * 110;
+      g.save();
+      g.translate(x, y);
+      g.rotate(r() * Math.PI * 2);
+      for (let k = 0; k < n; k++) { // the needles of a tuft, flaring out from one point
+        const a = (k / n) * Math.PI * 2 + r() * 0.3, len = 24 + r() * 26, v = v0 * (0.8 + r() * 0.35);
+        g.save();
+        g.rotate(a);
+        g.beginPath();
+        g.moveTo(0, -2.6);
+        g.lineTo(len, 0);
+        g.lineTo(0, 2.6);
+        g.closePath();
+        g.fillStyle = green(Math.min(255, v));
+        g.fill();
+        g.restore();
+      }
+      g.beginPath();
+      g.arc(0, 0, 7, 0, Math.PI * 2);
+      g.fillStyle = green(v0 * 0.7);
+      g.fill();
+      g.restore();
+    }
+  } else if (kind === 'cypress') {
+    for (let i = 0; i < 46; i++) { // flat sprays of scale-like leaflets
+      const [x, y] = inDisc(205);
+      const len = 70 + r() * 50, v = 125 + r() * 105;
+      g.save();
+      g.translate(x, y);
+      g.rotate(r() * Math.PI * 2);
+      g.strokeStyle = green(v * 0.6);
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.lineTo(len, 0);
+      g.stroke();
+      for (let t = 4; t < len; t += 5) {
+        const s = 12 * (1 - (t / len) * 0.6);
+        for (const side of [-1, 1]) {
+          g.beginPath();
+          g.ellipse(t, side * s * 0.55, s * 0.55, 3.6, side * 0.9, 0, Math.PI * 2);
+          g.fillStyle = green(v * (0.85 + r() * 0.3));
+          g.fill();
+        }
+      }
+      g.restore();
+    }
+  } else {
+    // willow: long strands hanging from the top, narrow leaves in pairs down each one
+    for (let i = 0; i < 26; i++) {
+      const x0 = 12 + r() * (W - 24), sway = (r() - 0.5) * 30, len = 280 + r() * 230, v = 135 + r() * 110;
+      g.strokeStyle = green(v * 0.55);
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(x0, 0);
+      g.quadraticCurveTo(x0 + sway, len * 0.5, x0 + sway * 0.5, len);
+      g.stroke();
+      for (let t = 12; t < len; t += 11) {
+        const u = t / len, sx = (1 - u) * (1 - u) * x0 + 2 * u * (1 - u) * (x0 + sway) + u * u * (x0 + sway * 0.5);
+        for (const side of [-1, 1]) {
+          g.beginPath();
+          g.ellipse(sx + side * 9, t, 15, 3.4, side * 0.35 + Math.PI / 2 * 0.0, 0, Math.PI * 2);
+          g.fillStyle = green(Math.min(255, v * (0.85 + r() * 0.35)));
+          g.fill();
+        }
+      }
+    }
   }
-  return tex(c, { repeat: false });
+  return tex(c);
 }
 
-export function barkTexture(burnt = false) {
-  const [c, g] = canvas(64, 128);
+/** Bark for tree trunks (and charred bark): deep vertical furrows, and a relief map of them. */
+export function barkTextures(burnt = false) {
+  const [c, g] = canvas(128, 256);
+  const [cb, gb] = canvas(128, 256);
   const r = rng(burnt ? 33 : 31);
-  g.fillStyle = burnt ? '#1d1916' : '#5b4a3c';
-  g.fillRect(0, 0, 64, 128);
-  for (let i = 0; i < 40; i++) {
-    g.fillStyle = `rgba(0,0,0,${0.2 + r() * 0.3})`;
-    g.fillRect(r() * 64, 0, 1 + r() * 2, 128);
+  g.fillStyle = burnt ? '#1d1916' : '#5d4b3d';
+  g.fillRect(0, 0, 128, 256);
+  gb.fillStyle = '#909090';
+  gb.fillRect(0, 0, 128, 256);
+  for (let i = 0; i < 46; i++) { // the furrows: wavering dark lines running down
+    let x = r() * 128;
+    const w = 1.5 + r() * 3.5, a = 0.3 + r() * 0.4;
+    g.strokeStyle = `rgba(0,0,0,${a})`;
+    g.lineWidth = w;
+    gb.strokeStyle = `rgba(0,0,0,${a + 0.2})`;
+    gb.lineWidth = w;
+    g.beginPath();
+    gb.beginPath();
+    g.moveTo(x, 0);
+    gb.moveTo(x, 0);
+    for (let y = 0; y < 256; y += 16) { x += (r() - 0.5) * 7; g.lineTo(x, y + 16); gb.lineTo(x, y + 16); }
+    g.stroke();
+    gb.stroke();
   }
-  grain(g, 64, 128, 0.2, r);
-  return tex(c, { repeat: true });
+  for (let i = 0; i < 70; i++) { // lighter ridges and patches (lichen, on the living bark)
+    const x = r() * 128, y = r() * 256, w = 2 + r() * 6, h = 10 + r() * 36;
+    g.fillStyle = burnt ? `rgba(80,70,64,${0.05 + r() * 0.1})` : r() < 0.2 ? `rgba(150,160,130,${0.12 + r() * 0.15})` : `rgba(255,235,210,${0.04 + r() * 0.08})`;
+    g.fillRect(x, y, w, h);
+  }
+  if (burnt) for (let i = 0; i < 60; i++) { // charring checks into small blocks
+    g.fillStyle = `rgba(0,0,0,${0.3 + r() * 0.4})`;
+    g.fillRect(r() * 128, r() * 256, 3 + r() * 8, 1 + r() * 2);
+  }
+  grain(g, 128, 256, 0.18, r);
+  grain(gb, 128, 256, 0.22, r);
+  return { map: tex(c, { repeat: true }), bump: tex(cb, { repeat: true, srgb: false }) };
+}
+
+/**
+ * The Peace Memorial Museum's walls, one repeat to a bay (4.1 m wide, 3.5 m high): board-marked concrete with a deep window band (dark glass with a
+ * sky reflection and thin mullions) and a relief map for the board lines, the recess and the weathering.
+ */
+export function museumTextures() {
+  const W = 512, Hh = 448;
+  const [c, g] = canvas(W, Hh);
+  const [cb, gb] = canvas(W, Hh);
+  const r = rng(77);
+  g.fillStyle = '#c3beb2';
+  g.fillRect(0, 0, W, Hh);
+  gb.fillStyle = '#808080';
+  gb.fillRect(0, 0, W, Hh);
+  for (let y = 0; y < Hh; y += 7) { // the marks of the shuttering boards
+    const a = 0.05 + r() * 0.07;
+    g.fillStyle = `rgba(60,55,48,${a})`;
+    g.fillRect(0, y, W, 1);
+    gb.fillStyle = `rgba(0,0,0,${a * 2})`;
+    gb.fillRect(0, y, W, 1);
+  }
+  for (let i = 0; i < 26; i++) { // rain stains running down
+    const x = r() * W, w = 6 + r() * 22, grad = g.createLinearGradient(0, 0, 0, Hh);
+    grad.addColorStop(0, 'rgba(70,64,56,0.0)');
+    grad.addColorStop(0.5, `rgba(70,64,56,${0.04 + r() * 0.09})`);
+    grad.addColorStop(1, 'rgba(70,64,56,0)');
+    g.fillStyle = grad;
+    g.fillRect(x, 0, w, Hh);
+  }
+  grain(g, W, Hh, 0.14, r);
+  grain(gb, W, Hh, 0.2, r);
+  // the window band, set back in the wall
+  const x0 = 34, x1 = W - 34, y0 = 70, y1 = 342;
+  g.fillStyle = '#2b3a45';
+  g.fillRect(x0, y0, x1 - x0, y1 - y0);
+  const sky = g.createLinearGradient(0, y0, 0, y1);
+  sky.addColorStop(0, 'rgba(160,190,215,0.55)');
+  sky.addColorStop(0.55, 'rgba(90,120,145,0.2)');
+  sky.addColorStop(1, 'rgba(20,28,34,0.35)');
+  g.fillStyle = sky;
+  g.fillRect(x0, y0, x1 - x0, y1 - y0);
+  g.fillStyle = '#9a968c'; // the frames
+  for (const x of [x0, x0 + (x1 - x0) / 3 - 3, x0 + ((x1 - x0) * 2) / 3 - 3, x1 - 6]) g.fillRect(x, y0, 6, y1 - y0);
+  g.fillRect(x0, y0 + 110, x1 - x0, 6);
+  g.fillStyle = 'rgba(0,0,0,0.35)'; // the shadow under the lintel
+  g.fillRect(x0, y0, x1 - x0, 18);
+  gb.fillStyle = '#202020'; // (in the relief map the glass is far back, its frames part-way)
+  gb.fillRect(x0, y0, x1 - x0, y1 - y0);
+  gb.fillStyle = '#606060';
+  for (const x of [x0, x0 + (x1 - x0) / 3 - 3, x0 + ((x1 - x0) * 2) / 3 - 3, x1 - 6]) gb.fillRect(x, y0, 6, y1 - y0);
+  gb.fillRect(x0, y0 + 110, x1 - x0, 6);
+  g.fillStyle = '#d6d1c6'; // the sill
+  g.fillRect(x0 - 6, y1, x1 - x0 + 12, 10);
+  gb.fillStyle = '#c0c0c0';
+  gb.fillRect(x0 - 6, y1, x1 - x0 + 12, 10);
+  return { map: tex(c, { repeat: true }), bump: tex(cb, { repeat: true, srgb: false }) };
+}
+
+/** The words on the Cenotaph's stone chest, in two lines carved into grey granite. */
+export function inscriptionTexture() {
+  const [c, g] = canvas(512, 256);
+  const r = rng(88);
+  g.fillStyle = '#8f8a82';
+  g.fillRect(0, 0, 512, 256);
+  grain(g, 512, 256, 0.22, r);
+  g.fillStyle = '#2a2723';
+  g.font = '600 43px "Yu Mincho", "MS Mincho", "Noto Serif JP", serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('安らかに眠って下さい', 256, 82);
+  g.fillText('過ちは繰返しませぬから', 256, 172);
+  return tex(c);
 }
