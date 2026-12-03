@@ -844,18 +844,32 @@ export class City {
     const steps = [];
     this.landings = []; // (where boats are moored: see moor)
     const bollards = [];
-    const landing = (x, z, away) => {
-      for (const dz of [-2.1, 2.1]) bollards.push(bollardGeometry().translate(x - away * 0.7, 0, z + dz)); // mooring bollards on the bank beside the steps
-      this.landings.push({ x, z, away }); // away: +1 if the water lies to the east of the wall at x, -1 if to the west
+    const landing = (x, z, away, width = 3, boats = true) => {
+      if (boats) for (const dz of [-2.1, 2.1]) bollards.push(bollardGeometry().translate(x - away * 0.7, 0, z + dz)); // mooring bollards on the bank beside the steps
+      if (boats) this.landings.push({ x, z, away }); // away: +1 if the water lies to the east of the wall at x, -1 if to the west
       for (let i = 0; i < 10; i++) {
         const top = -i * 0.25, hgt = top - (WATER_Y - 1.2);
-        steps.push(new THREE.BoxGeometry(0.32, hgt, 3).translate(x + away * (0.16 + i * 0.32), top - hgt / 2, z));
+        steps.push(new THREE.BoxGeometry(0.32, hgt, width).translate(x + away * (0.16 + i * 0.32), top - hgt / 2, z));
       }
     };
     for (const z of [-170, -120, 10, 100, 190, 280, 370]) landing(OTA.x1, z, -1); // east bank
     for (const z of [30, 130, 230, 330]) landing(MOTOYASU.x0, z, 1); // the island, east side
     for (const z of [40, 160, 280]) landing(HONKAWA.x1, z, -1); // the island, west side
     for (const z of [90, 220]) landing(HONKAWA.x0, z, 1); // west bank
+    // and many more flights of steps between them, every 30 m or so along every bank: mostly narrow, now and then a wide stepped
+    // stair (the "gangi" of Hiroshima's river banks, where people sat, washed vegetables and waited for the ferry). No boats moor at these.
+    {
+      const sr = rng(88), taken = this.landings.map((L) => [L.x, L.z]);
+      const banks = [[OTA.x1, -1, -420, 420], [MOTOYASU.x0, 1, FORK_Z, 420], [HONKAWA.x1, -1, FORK_Z, 420], [HONKAWA.x0, 1, FORK_Z, 420], [OTA.x0, 1, -420, FORK_Z]];
+      for (const [x, away, z0, z1] of banks) {
+        for (let z = z0 + 14 + sr() * 16; z < z1 - 10; z += 24 + sr() * 14) {
+          if (Math.abs(z - FORK_Z) < 24 || Math.abs(z - BRIDGE.z) < 28) continue;
+          if (taken.some(([tx, tz]) => Math.abs(tx - x) < 1 && Math.abs(tz - z) < 12)) continue;
+          landing(x, z, away, sr() < 0.22 ? 8 + sr() * 5 : 2.6 + sr() * 1.6, false);
+          taken.push([x, z]);
+        }
+      }
+    }
     g.add(new THREE.Mesh(mergeGeometries(steps, false), M.stone), new THREE.Mesh(mergeGeometries(bollards, false), M.iron));
     // the mountains round the city (Hiroshima sits in a bowl of hills, open to the sea in the south)
     g.add(hills());
