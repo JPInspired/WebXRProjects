@@ -761,7 +761,7 @@ class App extends LessonApp {
     const head = this.viewerHead();
     {
       const [ax, , az] = this.viewerFeet();
-      this.audio.place(ax, az, !this.presenting && !this.blast.running);
+      this.audio.place(ax, az, !this.presenting && !this.blast.running, this.city.current?.fires);
     }
     this.atmos.update(head);
     this.fires.update(dt, this.scene.fog);

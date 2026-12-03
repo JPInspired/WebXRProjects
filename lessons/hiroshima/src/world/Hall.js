@@ -165,7 +165,8 @@ function materials() {
     trim: new THREE.MeshLambertMaterial({ color: 0xddd4bf }),
     trimRuin: new THREE.MeshLambertMaterial({ color: 0x4e4841 }),
     door: new THREE.MeshLambertMaterial({ color: 0x3a2a1d }),
-    steel: new THREE.MeshStandardMaterial({ color: 0x3a3530, roughness: 0.7, metalness: 0.5 }),
+    steel: new THREE.MeshStandardMaterial({ color: 0x4f3f33, roughness: 0.85, metalness: 0.25 }), // (rusted)
+    moss: new THREE.MeshLambertMaterial({ color: 0x4f6034 }),
     rubble: new THREE.MeshLambertMaterial({ color: 0x6e655c, map: stone }),
     fence: new THREE.MeshLambertMaterial({ color: 0x2f3236 }),
   };
@@ -274,6 +275,46 @@ export function hallRuin(kept = false) {
     heaps.push(geo);
   }
   g.add(new THREE.Mesh(mergeGeometries(heaps.map((w) => w.toNonIndexed()), false), M.rubble));
+  // fallen brick and stone round the foot of the standing walls (a great deal in the afternoon of 1945, a little in the kept ruin)
+  const wr = mulberry(kept ? 14 : 13);
+  const alongWalls = (n, make) => {
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const [ax, az, bx, bz] = runs[Math.floor(wr() * runs.length)], t = wr(), side = wr() < 0.5 ? -1 : 1;
+      const len = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / len, nz = (bx - ax) / len, off = side * (0.2 + wr() * 1.8);
+      out.push(make(ax + (bx - ax) * t + nx * off, az + (bz - az) * t + nz * off));
+    }
+    return out;
+  };
+  const fallen = alongWalls(kept ? 36 : 110, (x, z) => {
+    const s = 0.12 + wr() * wr() * 0.6;
+    return new THREE.DodecahedronGeometry(s, 0).scale(1 + wr() * 0.6, 0.55, 1 + wr() * 0.6).rotateY(wr() * 6).translate(x, s * 0.25, z);
+  });
+  g.add(new THREE.Mesh(mergeGeometries(fallen.map((w) => w.toNonIndexed()), false), M.rubble));
+  if (kept) {
+    // moss and weeds in the cracks at the foot of the walls, and the steel braces that have held the ruin up since 1967
+    const moss = alongWalls(48, (x, z) => {
+      const s = 0.25 + wr() * 0.7;
+      return new THREE.IcosahedronGeometry(1, 0).scale(s, 0.1 + wr() * 0.1, s * (0.6 + wr() * 0.6)).rotateY(wr() * 6).translate(x, 0.08, z);
+    });
+    g.add(new THREE.Mesh(mergeGeometries(moss.map((w) => w.toNonIndexed()), false), M.moss));
+    const up = new THREE.Vector3(0, 1, 0);
+    const strut = (a, b, r) => {
+      const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), len = d.length();
+      return new THREE.CylinderGeometry(r, r, len, 6).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, d.normalize())).translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+    };
+    const braces = [];
+    const prop = (top, foot) => { // a steel prop from the wall down to a footing, with a base plate and a collar where it meets the wall
+      braces.push(strut(top, foot, 0.1), box(0.9, 0.18, 0.9, foot[0], 0, foot[2]), box(0.5, 0.5, 0.35, top[0], top[1] - 0.25, top[2]));
+    };
+    for (const z of [-4, -8]) prop([FRONT_X + 0.55, 8, z], [FRONT_X + 4.6, 0.18, z]);
+    for (const z of [12.5, 16.5]) prop([FRONT_X + 0.55, 6.5, z], [FRONT_X + 4.3, 0.18, z]);
+    for (let k = 0; k < 5; k++) { // round the tower, on its landward side
+      const a = -1.6 + k * 0.8, c = Math.cos(a), s = Math.sin(a);
+      prop([TOWER.x + c * TOWER.rx * 0.9, 11, TOWER.z + s * TOWER.rz * 0.9], [TOWER.x + c * (TOWER.rx + 4.3), 0.18, TOWER.z + s * (TOWER.rz + 4.3)]);
+    }
+    g.add(new THREE.Mesh(mergeGeometries(braces.map((w) => w.toNonIndexed()), false), M.steel));
+  }
   if (kept) {
     // a low iron fence round the ruin
     const fence = [];
