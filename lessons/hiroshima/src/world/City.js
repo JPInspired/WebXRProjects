@@ -33,6 +33,8 @@ function mats() {
     plinth: new THREE.MeshLambertMaterial({ color: 0x77716a, normalMap: wall, ...relief(1) }), // the stone footing of a house
     ridge: new THREE.MeshLambertMaterial({ color: 0xffffff, normalMap: detail('roof_n', 4, 1), ...relief(0.8) }), // the tiles along a roof's ridge
     fence: new THREE.MeshLambertMaterial({ map: fenceTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // the plank fences in front of the houses
+    paving: new THREE.MeshLambertMaterial({ color: 0x544f49, normalMap: wall, ...relief(1) }), // the flat stone at a gate
+    lantern: new THREE.MeshBasicMaterial({ color: 0xe2552b, side: THREE.DoubleSide }), // glowing paper (not lit: it makes its own light)
     contact: new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: null, map: contactTexture(), transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: THREE.DoubleSide }), // the dark ground round a house's foot
     fascia: new THREE.MeshLambertMaterial({ color: 0x3d3027, side: THREE.DoubleSide }), // the boards along the eaves (and the underside of the roof)
     eave: new THREE.MeshLambertMaterial({ map: roof, normalMap: detail('roof_n', 5, 3), ...relief(1), side: THREE.DoubleSide }), // the little eave over a shop front, seen from below too
@@ -331,6 +333,7 @@ export class City {
       soffit: soffit(),
       contact: contact(),
       fence: fence(),
+      lantern: new THREE.CylinderGeometry(0.5, 0.42, 1, 6, 1, true), // (a paper lantern: six sides, open ends, 1 m tall at scale 1)
       heap: rubbleHeap(),
       trunk: new THREE.CylinderGeometry(0.6, 1, 1, 7, 1).translate(0, 0.5, 0),
       canopy: leafCluster(),
@@ -466,7 +469,7 @@ export class City {
     bodies.forEach((b, i) => { if (b.length) houses.push({ mesh: instanced(this.geo.body[i], M.house, b), list: b }); });
     houses.push({ mesh: instanced(this.geo.roof, M.roof, roofs), list: roofs, roof: true });
     houses.push({ mesh: instanced(this.geo.eave, M.eave, eaves), list: eaves, roof: true });
-    houses.push(...this.houseTrim(bodies, roofs, walk));
+    houses.push(...this.houseTrim(bodies, roofs, walk, true));
     houses.push({ mesh: instanced(this.geo.box, M.concrete, concrete), list: concrete, concrete: true });
     houses.push({ mesh: instanced(this.geo.box, M.flatRoof, flat), list: flat, concrete: true });
     for (const h of houses) group.add(h.mesh);
@@ -480,14 +483,21 @@ export class City {
    * The finishing touches on every near (small) wooden house: its stone footing, the ridge tiles along the top of the roof and the boards
    * along the eaves. They share each house's place and turn, so they fall with it when the blast wave reaches it (Blast.js).
    */
-  houseTrim(bodies, roofs, walk) {
-    const plinths = [], ridges = [], fascias = [], soffits = [], contacts = [], fences = [];
+  houseTrim(bodies, roofs, walk, lanterns = false) {
+    const plinths = [], ridges = [], fascias = [], soffits = [], contacts = [], fences = [], paving = [], lamps = [];
     for (const b of bodies.flat()) if (b.sx < 10) contacts.push({ x: b.x, z: b.z, y: 0.04, sx: (b.sx + 2.4) * 2, sy: 1, sz: (b.sz + 2.4) * 2, ry: b.ry, dist: b.dist });
     // a low plank fence across the front of each house, with a gap in the middle for the gate: walkers go through the gate, not the fence
     for (const b of bodies.flat()) {
       if (b.sx >= 10) continue;
       const GATE = 2.4, W = b.sx + 0.6, L = (W - GATE) / 2, out = b.sz / 2 + 1;
       const ax = Math.cos(b.ry), az = -Math.sin(b.ry), fx = Math.sin(b.ry), fz = Math.cos(b.ry); // the house's own x and front directions
+      // a flat stone slab at the gate, and (in 1945) a paper lantern hanging under the eave by the front corner
+      paving.push({ x: b.x + fx * (out + 0.2), z: b.z + fz * (out + 0.2), y: 0.07, sx: GATE, sy: 1, sz: 1.5, ry: b.ry, dist: b.dist });
+      if (lanterns && (Math.abs(b.x * 7 + b.z * 13) | 0) % 4 !== 0) {
+        const lx = b.x + ax * (b.sx / 2 - 0.55) + fx * (b.sz / 2 + 0.16);
+        const lz = b.z + az * (b.sx / 2 - 0.55) + fz * (b.sz / 2 + 0.16);
+        lamps.push({ x: lx, z: lz, y: b.sy - 1.05, sx: 0.36, sy: 0.42, sz: 0.36, ry: b.ry, dist: b.dist });
+      }
       for (const side of [-1, 1]) {
         const along = side * (GATE / 2 + L / 2);
         const x = b.x + ax * along + fx * out, z = b.z + az * along + fz * out;
@@ -506,6 +516,8 @@ export class City {
     return [
       { mesh: instanced(this.geo.contact, M.contact, contacts), list: contacts, roof: true },
       { mesh: instanced(this.geo.fence, M.fence, fences), list: fences, roof: true },
+      { mesh: instanced(this.geo.contact, M.paving, paving), list: paving, roof: true },
+      { mesh: instanced(this.geo.lantern, M.lantern, lamps), list: lamps, roof: true },
       { mesh: instanced(this.geo.plinth, M.plinth, plinths), list: plinths, roof: true },
       { mesh: instanced(this.geo.ridge, M.ridge, ridges), list: ridges, roof: true },
       { mesh: instanced(this.geo.fascia, M.fascia, fascias), list: fascias, roof: true },
