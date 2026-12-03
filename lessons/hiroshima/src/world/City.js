@@ -11,6 +11,7 @@ import { NOM } from './openings.js';
 
 const DETAIL_CELL = 64; // the solid parts of the houses (frames, sills, lattices) are grouped in squares this wide...
 const DETAIL_RADIUS = 130; // ...and only the squares this near the viewer are drawn (the painted front does the rest at a distance)
+const ROOF_RADIUS = 90; // (the tile columns on the roofs only show fairly close up)
 
 // The city around the hall, built in code, once per moment:
 //   before   the wooden city of 1945: about 2,700 houses and shops near you, thousands more further out
@@ -141,6 +142,27 @@ function gableRoof() {
     return g;
   };
   qs.push(tri([0.5, 0, 0.5], [0.5, 0, -0.5], [0.5, 1, 0]), tri([-0.5, 0, -0.5], [-0.5, 0, 0.5], [-0.5, 1, 0]));
+  return mergeGeometries(qs, false);
+}
+
+/**
+ * The tile columns of a gable roof, laid just over the flat roof near the viewer: the same two slopes as gableRoof (ridge along x, 1 m wide,
+ * 1 m deep, 1 m high), but each slope runs in `columns` rounded ridges from eave to ridge, so the lower edge is scalloped like a real tiled
+ * roof and the light catches every column. The humps are 2 cm high on the unit roof (about 5 cm on a real one).
+ */
+function roofTiles(columns = 18) {
+  const qs = [];
+  const amp = 0.02;
+  for (const side of [1, -1]) {
+    for (let i = 0; i < columns; i++) {
+      const x0 = -0.5 + i / columns, x1 = -0.5 + (i + 1) / columns, xm = (x0 + x1) / 2;
+      const strip = (a, b, ya, yb) => qs.push(side > 0
+        ? quad([a, ya, 0.5], [b, yb, 0.5], [b, yb + 1, 0], [a, ya + 1, 0], i / columns, 0, (i + 1) / columns, 1)
+        : quad([b, yb, -0.5], [a, ya, -0.5], [a, ya + 1, 0], [b, yb + 1, 0], i / columns, 0, (i + 1) / columns, 1));
+      strip(x0, xm, 0, amp);
+      strip(xm, x1, amp, 0);
+    }
+  }
   return mergeGeometries(qs, false);
 }
 
@@ -571,6 +593,7 @@ export class City {
     this.geo = {
       body: [[0, 0.25], [0.25, 0.5]].flatMap((front) => [1, 2].map((st) => houseBody(front, st))), // shop 1F, shop 2F, home 1F, home 2F
       roof: gableRoof(),
+      roofTiles: roofTiles(),
       eave: eave(),
       box: new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0),
       plinth: plinth(),
@@ -980,7 +1003,7 @@ export class City {
     houses.push({ mesh: instanced(this.geo.roof, M.roof, roofs), list: roofs, roof: true });
     houses.push({ mesh: instanced(this.geo.eave, M.eave, eaves), list: eaves, roof: true });
     houses.push(...this.houseTrim(bodies, roofs, walk, true));
-    e.details = this.houseDetail('old', bodies);
+    e.details = this.houseDetail('old', bodies, roofs);
     houses.push(...e.details);
     houses.push({ mesh: instanced(this.geo.box, M.concrete, concrete), list: concrete, concrete: true });
     houses.push({ mesh: instanced(this.geo.box, M.flatRoof, flat), list: flat, concrete: true });
@@ -1082,8 +1105,22 @@ export class City {
    * are the costly part of a house (a few hundred triangles each), so they are grouped in squares of the city and only the squares near the
    * viewer are drawn (see update). Each stands on its house's place and size, so in 1945 it falls with the house when the blast reaches it.
    */
-  houseDetail(style, bodies) {
+  houseDetail(style, bodies, roofs) {
     const sets = [], materials = detailMaterials(style), white = new THREE.Color(0xffffff);
+    // the tile columns on the roofs, a little way over the flat roof (they show only close up, so they have a nearer limit)
+    const cells = new Map();
+    for (const rf of roofs) {
+      if (rf.sx >= 10) continue;
+      const key = `${Math.floor(rf.x / DETAIL_CELL)},${Math.floor(rf.z / DETAIL_CELL)}`;
+      if (!cells.has(key)) cells.set(key, []);
+      cells.get(key).push({ ...rf, y: rf.y + 0.04 });
+    }
+    for (const items of cells.values()) {
+      const mesh = instanced(this.geo.roofTiles, M.roof, items);
+      mesh.receiveShadow = true;
+      const cx = items.reduce((s, it) => s + it.x, 0) / items.length, cz = items.reduce((s, it) => s + it.z, 0) / items.length;
+      sets.push({ mesh, list: items, roof: true, cx, cz, radius: ROOF_RADIUS });
+    }
     bodies.forEach((list, kind) => {
       const cells = new Map();
       for (const b of list) {
@@ -1202,7 +1239,7 @@ export class City {
     bodies.forEach((b, i) => { if (b.length) group.add(instanced(this.geo.body[i], front, b)); });
     group.add(instanced(this.geo.roof, M.roof, roofs));
     for (const s of this.houseTrim(bodies, roofs, walk, false, today ? M.blockWall : M.fence)) group.add(s.mesh);
-    e.details = this.houseDetail(today ? 'modern' : 'new', bodies);
+    e.details = this.houseDetail(today ? 'modern' : 'new', bodies, roofs);
     for (const s of e.details) group.add(s.mesh);
     // the shops (the first two kinds of house) hang a projecting sign over the street at the front corner
     const signs = [], sr = rng(today ? 41 : 42);
@@ -1590,7 +1627,7 @@ export class City {
       this.cullTimer = 0.2;
       this.culled = e;
       const p = this.app.viewerHead();
-      for (const s of e.details ?? []) s.mesh.visible = Math.hypot(s.cx - p.x, s.cz - p.z) < DETAIL_RADIUS;
+      for (const s of e.details ?? []) s.mesh.visible = Math.hypot(s.cx - p.x, s.cz - p.z) < (s.radius ?? DETAIL_RADIUS);
     }
     for (const b of e.boats ?? []) { // the boats ride the water
       b.position.y = WATER_Y - 0.12 + Math.sin(t * 0.9 + b.userData.phase) * 0.035;
