@@ -59,6 +59,9 @@ function mats() {
     pavement: { before: pavementMaterial('#c9c2b2', 12), rebuilt: pavementMaterial('#bdbab1', 5), today: pavementMaterial('#b3b2ad', 7) }, // the raised pavements: paving flags, one look for all of them
     stopSign: new THREE.MeshLambertMaterial({ color: 0x1f4e8c }), // the tram stop signs
     tuft: new THREE.MeshLambertMaterial({ map: tuftTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // grass against the walls
+    tallGrass: new THREE.MeshLambertMaterial({ map: tallTexture(false), alphaTest: 0.5, side: THREE.DoubleSide }), // tall grass along fences and walls
+    reed: new THREE.MeshLambertMaterial({ map: tallTexture(true), alphaTest: 0.5, side: THREE.DoubleSide }), // reeds along the river banks
+    flowers: new THREE.MeshLambertMaterial({ map: flowerTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // wild flowers in the grass
     pebble: new THREE.MeshLambertMaterial({ color: 0x8d877d, flatShading: true }), // loose stones
     puddle: new THREE.MeshLambertMaterial({ color: 0x222d34, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), // wet patches in the road
     fence: new THREE.MeshLambertMaterial({ map: fenceTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // the plank fences in front of the houses
@@ -272,6 +275,71 @@ function tuftTexture() {
     g.moveTo(x - 3, 64);
     g.lineTo(x + lean, 64 - h);
     g.lineTo(x + 3, 64);
+    g.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** A clump of tall grass: three crossed cards (6 triangles), 1 m tall, base at 0. */
+function clump() {
+  const card = (a) => {
+    const c = Math.cos(a) * 0.45, s = Math.sin(a) * 0.45;
+    return quad([-c, 0, -s], [c, 0, s], [c, 1, s], [-c, 1, -s], 0, 0, 1, 1);
+  };
+  return mergeGeometries([card(0), card(Math.PI / 3), card(-Math.PI / 3)], false);
+}
+
+/** The picture of tall grass and reeds: long, narrow blades bending over, some with a seed head. */
+function tallTexture(reed) {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 128;
+  const g = c.getContext('2d');
+  const rand = rng(reed ? 47 : 43);
+  for (let i = 0; i < (reed ? 14 : 18); i++) {
+    const x = 6 + rand() * 52, lean = (rand() - 0.5) * (reed ? 14 : 30), h = (reed ? 80 : 56) + rand() * (reed ? 44 : 60);
+    g.fillStyle = reed ? `hsl(${58 + rand() * 24}, ${24 + rand() * 16}%, ${30 + rand() * 22}%)` : `hsl(${70 + rand() * 32}, ${30 + rand() * 22}%, ${30 + rand() * 26}%)`;
+    g.beginPath();
+    g.moveTo(x - 2.5, 128);
+    g.quadraticCurveTo(x + lean * 0.3, 128 - h * 0.6, x + lean, 128 - h);
+    g.quadraticCurveTo(x + lean * 0.3 + 1, 128 - h * 0.6, x + 2.5, 128);
+    g.fill();
+    if (rand() < (reed ? 0.5 : 0.35)) { // a seed head
+      g.fillStyle = reed ? `hsl(${34 + rand() * 12}, 38%, ${34 + rand() * 18}%)` : `hsl(${48 + rand() * 14}, 34%, ${46 + rand() * 18}%)`;
+      g.beginPath();
+      g.ellipse(x + lean, 128 - h - 6, 2.4, 8, lean * 0.02, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** The picture of a few wild flowers (clover, daisies, buttercups) on short stems in the grass. */
+function flowerTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const rand = rng(53);
+  const colours = ['#f6f2e6', '#f3d23b', '#c9a1e8', '#ee8fb0', '#ffffff'];
+  for (let i = 0; i < 9; i++) {
+    const x = 6 + rand() * 52, h = 22 + rand() * 30, lean = (rand() - 0.5) * 8;
+    g.strokeStyle = `hsl(${85 + rand() * 25}, 40%, ${30 + rand() * 14}%)`;
+    g.lineWidth = 1.6;
+    g.beginPath();
+    g.moveTo(x, 64);
+    g.quadraticCurveTo(x + lean * 0.5, 64 - h * 0.5, x + lean, 64 - h);
+    g.stroke();
+    g.fillStyle = colours[Math.floor(rand() * colours.length)];
+    g.beginPath();
+    g.arc(x + lean, 64 - h, 3 + rand() * 2.2, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = 'rgba(255, 200, 40, 0.9)';
+    g.beginPath();
+    g.arc(x + lean, 64 - h, 1.2, 0, Math.PI * 2);
     g.fill();
   }
   const t = new THREE.CanvasTexture(c);
@@ -647,6 +715,7 @@ export class City {
       contact: contact(),
       fence: fence(),
       tuft: tuft(),
+      clump: clump(),
       utilityPole: utilityPoleGeometry(), // (a pole with two cross-arms, braces, insulators and step bolts, the top arm along x)
       postBox: postBoxGeometry(), // (a red pillar post box)
       bin: binGeometry(),
@@ -1017,7 +1086,8 @@ export class City {
    */
   clutter(walk, era) {
     const r = rng(era === 'before' ? 91 : era === 'rebuilt' ? 92 : 93);
-    const tufts = [], stones = [], puddles = [];
+    const tufts = [], stones = [], puddles = [], clumps = [], reeds = [], flowers = [];
+    const wild = era === 'today' ? 0.35 : 1; // (kept tidy today)
     const open = (i, j) => i >= 0 && j >= 0 && i < walk.w && j < walk.h && walk.cells[j * walk.w + i] === 1;
     for (let j = 1; j < walk.h - 1; j++) {
       for (let i = 1; i < walk.w - 1; i++) {
@@ -1025,6 +1095,11 @@ export class City {
         const x = BOUNDS.x0 + i + r(), z = BOUNDS.z0 + j + r();
         if (onDeck(x, z)) continue; // nothing grows or pools on the bridge's concrete
         const byWall = !open(i + 1, j) || !open(i - 1, j) || !open(i, j + 1) || !open(i, j - 1);
+        if (byWall) {
+          const wet = inWater(x + 1.6, z) || inWater(x - 1.6, z) || inWater(x, z + 1.6) || inWater(x, z - 1.6);
+          if (wet && r() < 0.3) reeds.push({ x, z, y: 0, sx: 1.6 + r(), sy: 1.4 + r() * 1.1, sz: 1, ry: r() * Math.PI, c: new THREE.Color().setHSL(0.15 + r() * 0.05, 0.2, 0.7 + r() * 0.3) });
+          else if (!wet && r() < 0.03 * wild) clumps.push({ x, z, y: 0, sx: 0.9 + r() * 0.7, sy: 0.6 + r() * 0.8, sz: 1, ry: r() * Math.PI, c: new THREE.Color().setHSL(0.2 + r() * 0.06, 0.25, 0.7 + r() * 0.3) });
+        } else if (r() < 0.0022 * wild) flowers.push({ x, z, y: 0, sx: 0.8 + r() * 0.8, sy: 0.7 + r() * 0.8, sz: 1, ry: r() * Math.PI });
         if (byWall && r() < 0.08) tufts.push({ x, z, y: 0, sx: 1.3 + r() * 1.1, sy: 1 + r() * 1.1, sz: 1, ry: r() * Math.PI, c: new THREE.Color().setHSL(0.2 + r() * 0.06, 0.3, 0.42 + r() * 0.25) });
         else if (r() < 0.005) stones.push({ x, z, y: 0.02, sx: 0.12 + r() * 0.26, sy: 0.07 + r() * 0.12, sz: 0.12 + r() * 0.26, ry: r() * Math.PI, c: new THREE.Color().setHSL(0.09, 0.07, 0.4 + r() * 0.25) });
         else if (!byWall && r() < 0.0006) puddles.push({ x, z, y: 0.03, sx: 1.2 + r() * 2.4, sy: 1, sz: 0.9 + r() * 1.6, ry: r() * Math.PI });
@@ -1032,6 +1107,9 @@ export class City {
     }
     return [
       instanced(this.geo.tuft, M.tuft, tufts),
+      instanced(this.geo.clump, M.tallGrass, clumps),
+      instanced(this.geo.clump, M.reed, reeds),
+      instanced(this.geo.tuft, M.flowers, flowers),
       instanced(this.geo.stone, M.pebble, stones),
       instanced(this.geo.puddle, M.puddle, puddles),
     ];
@@ -1228,6 +1306,35 @@ export class City {
    * Cars parked along the kerbs (1958: a few small ones; today: many), all standing in the road's parking lane beside the pavement, along
    * the street. Grouped in squares like the house detail, so only the near ones are drawn.
    */
+  /** A few cars driving along Aioi-dori (on the left, as in Japan), outside the tram lanes: they go round and round from the bridge to the far end. */
+  traffic(e, era) {
+    const today = era === 'today', style = today ? 'modern' : 'classic';
+    (this.geo.car ??= {})[style] ??= carParts(style);
+    const parts = this.geo.car[style];
+    const mats = [['body', M.carBody], ['glass', M.carGlass], ['dark', M.carDark], ['chrome', M.carChrome], ['front', M.carFront], ['rear', M.carRear]];
+    const palette = today ? [0xf2f2f0, 0xd7d9dc, 0x2a2c30, 0xb3262a, 0x2f5f9a, 0x7c8087, 0xe8e2cf] : [0x2b2b2b, 0x77746d, 0xd9d0b4, 0x3f6a4c, 0x7a2c2c, 0x5c6f86];
+    const r = rng(today ? 81 : 82);
+    const n = today ? 5 : 2;
+    const span = 520 - (BRIDGE.x0 - 20);
+    e.traffic = [];
+    for (const dir of [1, -1]) {
+      const speed = (today ? 10.5 : 7.5) * (dir > 0 ? 1 : 1.06);
+      for (let k = 0; k < n; k++) {
+        const g = new THREE.Group();
+        for (const [name, mat] of mats) {
+          const m = new THREE.Mesh(parts[name], name === 'body' ? mat.clone() : mat);
+          if (name === 'body') m.material.color.setHex(palette[Math.floor(r() * palette.length)]);
+          g.add(m);
+        }
+        g.scale.setScalar((today ? 3.6 + r() * 0.9 : 3.7 + r() * 0.5) / 4.2);
+        g.position.set(BRIDGE.x0 - 20 + ((k + r() * 0.4) / n) * span, 0, AIOI_ST.z + (dir > 0 ? -1 : 1) * 5.2); // (eastbound on the north side: they drive on the left)
+        g.rotation.y = dir > 0 ? 0 : Math.PI;
+        e.group.add(g);
+        e.traffic.push({ mesh: g, dir, speed });
+      }
+    }
+  }
+
   cars(e, era) {
     const { walk, group } = e;
     const today = era === 'today', r = rng(today ? 71 : 72);
@@ -1443,6 +1550,7 @@ export class City {
     e.trees = this.trees(e, era);
     this.trams(e, era);
     this.cars(e, era);
+    this.traffic(e, era);
     this.wires(e);
   }
 
@@ -1899,6 +2007,12 @@ export class City {
     for (const b of e.boats ?? []) { // the boats ride the water
       b.position.y = WATER_Y - 0.12 + Math.sin(t * 0.9 + b.userData.phase) * 0.035;
       b.rotation.z = Math.sin(t * 0.7 + b.userData.phase * 2) * 0.02;
+    }
+    for (const c of e.traffic ?? []) {
+      const m = c.mesh;
+      m.position.x += c.dir * c.speed * dt;
+      if (m.position.x > 520) m.position.x = BRIDGE.x0 - 20;
+      if (m.position.x < BRIDGE.x0 - 20) m.position.x = 520;
     }
     for (const tr of e.trams) {
       if (tr.wait > 0) { tr.wait -= dt; continue; }
