@@ -1289,6 +1289,24 @@ export class City {
     }
   }
 
+  /** Small pieces in squares, each drawn only when the viewer is within `radius` of it: sets is [[geometry, material, items]]. */
+  nearSets(e, sets, radius) {
+    for (const [geo, mat, items] of sets) {
+      const cells = new Map();
+      for (const it of items) {
+        const key = `${Math.floor(it.x / DETAIL_CELL)},${Math.floor(it.z / DETAIL_CELL)}`;
+        if (!cells.has(key)) cells.set(key, []);
+        cells.get(key).push(it);
+      }
+      for (const list of cells.values()) {
+        const cx = list.reduce((a, it) => a + it.x, 0) / list.length, cz = list.reduce((a, it) => a + it.z, 0) / list.length;
+        const mesh = instanced(geo, mat, list);
+        e.group.add(mesh);
+        (e.details ??= []).push({ mesh, list, cx, cz, radius });
+      }
+    }
+  }
+
   // ───────────── 1945, the afternoon ─────────────
 
   buildAfter(e) {
@@ -1296,7 +1314,7 @@ export class City {
     group.add(hallRuin(false));
     hallFootprint(walk, true);
     const list = plots(1, (x, z) => inRect(x, z, HALL_AREA) || inRect(x, z, HYPO_SITE, 4));
-    const heaps = [], farHeaps = [], posts = [], shells = [], tiles = [], sheets = [], beams = [], stumps = [];
+    const heaps = [], farHeaps = [], posts = [], shells = [], tiles = [], sheets = [], beams = [], stumps = [], chunks = [], footings = [], laths = [];
     const r = rng(2), sr = rng(5);
     for (const p of list) {
       const conc = !p.far && (Math.abs(p.z - AIOI_ST.z) < 30 || (p.x > 60 && p.x < 180 && p.z > 20 && p.z < 140)) && p.r < 0.12;
@@ -1328,6 +1346,24 @@ export class City {
           const s = spot();
           sheets.push({ ...s, y: s.y + 0.05, sx: 1.4 + sr(), sy: 1, sz: 0.9 + sr() * 0.5, ry: sr() * 3, tilt: [(sr() - 0.5) * 1.2, (sr() - 0.5) * 1.2], c: new THREE.Color().setHSL(0.05 + sr() * 0.03, 0.4, 0.08 + sr() * 0.08) });
         }
+        // broken brick, stone and concrete lying in the heap, in the colours of what burnt and what did not
+        for (let k = 0; k < 16; k++) {
+          const s = spot(), q = 0.12 + sr() * sr() * 0.55;
+          const kind = sr();
+          chunks.push({ ...s, y: s.y - q * 0.1, sx: q * (0.8 + sr() * 0.9), sy: q * (0.5 + sr() * 0.6), sz: q * (0.8 + sr() * 0.9), ry: sr() * 6, tilt: [(sr() - 0.5) * 1.4, (sr() - 0.5) * 1.4], c: kind < 0.35 ? new THREE.Color().setHSL(0.03 + sr() * 0.03, 0.4, 0.2 + sr() * 0.12) : kind < 0.75 ? new THREE.Color().setHSL(0.09, 0.05, 0.28 + sr() * 0.2) : new THREE.Color().setHSL(0.07, 0.1, 0.08 + sr() * 0.07) });
+        }
+        // what is left of the house's stone footing: a few low wall stubs along its edges, broken off at different heights
+        {
+          const c = Math.cos(heap.ry), n = Math.sin(heap.ry);
+          for (const [u, v, len, along] of [[0, -0.5, heap.sx * 0.9, 0], [0, 0.5, heap.sx * 0.9, 0], [-0.5, 0, heap.sz * 0.9, 1], [0.5, 0, heap.sz * 0.9, 1]]) {
+            if (sr() < 0.3) continue;
+            const l = len * (0.25 + sr() * 0.5), off = (sr() - 0.5) * (len - l);
+            const lx = u * heap.sx + (along ? 0 : off), lz = v * heap.sz + (along ? off : 0);
+            footings.push({ x: heap.x + c * lx + n * lz, z: heap.z - n * lx + c * lz, sx: along ? 0.32 : l, sy: 0.15 + sr() * 0.45, sz: along ? l : 0.32, ry: heap.ry, c: new THREE.Color().setHSL(0.1, 0.05, 0.22 + sr() * 0.1) });
+          }
+        }
+        // charred timbers, a few leaning on one another
+        for (let k = 0; k < 3; k++) { if (sr() < 0.35) continue; const s = spot(); laths.push({ ...s, sx: 1.2 + sr() * 2.4, sy: 0.1, sz: 0.1, ry: sr() * 3, tilt: [(sr() - 0.5) * 1.1, (sr() - 0.5) * 1.1] }); }
         if (sr() < 0.55) { const s = spot(); beams.push({ ...s, sx: 2.5 + sr() * 3, sy: 0.17, sz: 0.2, ry: sr() * 3, tilt: [(sr() - 0.5) * 0.7, (sr() - 0.5) * 0.7] }); }
         if (sr() < 0.07) { const s = spot(); stumps.push({ ...s, y: 0, sx: 1, sy: 2.2 + sr() * 2.5, sz: 1, ry: sr() * 3, tilt: [(sr() - 0.5) * 0.12, (sr() - 0.5) * 0.12] }); }
       }
@@ -1342,6 +1378,8 @@ export class City {
     group.add(instanced(this.geo.box, M.char, posts));
     group.add(instanced(this.geo.contact, M.tileScrap, tiles), instanced(this.geo.contact, M.sheetScrap, sheets), instanced(this.geo.box, M.char, beams), instanced(this.geo.stump, M.char, stumps));
     group.add(instanced(this.geo.box, M.concreteBurnt, shells));
+    // the small pieces are drawn only near the viewer (in squares, like the houses' solid parts)
+    this.nearSets(e, [[this.geo.stone, M.rubble, chunks], [this.geo.box, M.darkStone, footings], [this.geo.box, M.char, laths]], 90);
     e.trees = this.trees(e, 'after');
     this.trams(e, 'after');
     // fires still burning here and there, and their smoke (drawn by Smoke.js, placed here)

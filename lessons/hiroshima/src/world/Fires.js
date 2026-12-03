@@ -5,7 +5,7 @@ import { HYPO } from './layout.js';
 // Fires burning in the ruins (flames that flicker, smoke that rises and drifts), and the mushroom cloud seen from
 // the hills. Both are made of puffs (see Puffs.js), so they cost one or two draw calls each.
 
-const SMOKE_PER_FIRE = 9;
+const SMOKE_PER_FIRE = 22;
 
 export class Fires {
   constructor(scene) {
@@ -38,13 +38,13 @@ export class Fires {
         p.age += dt;
         if (p.age > p.life) p.age = 0;
         const k = p.age / p.life;
-        const rise = 4 + p.s.size * 3;
+        const rise = (4 + p.s.size * 3) * 0.45; // (a slow column: the puffs overlap)
         const x = p.s.x + p.dx + wind.x * p.age * 1.6;
         const z = p.s.z + p.dz + wind.y * p.age * 1.6;
         const y = 1 + p.age * rise;
-        const size = (2 + p.s.size * 3) * (0.6 + k * 2.4);
-        const g = 0.12 + k * 0.18;
-        sm.add(x, y, z, size, [g, g * 0.92, g * 0.85], (1 - k) * 0.5 * this.level * Math.min(1, p.age * 2), p.turn + p.age * 0.2);
+        const size = (2.4 + p.s.size * 3) * (0.5 + k * 2.4); // (many smaller puffs, so a fire gives one column and not a string of balls)
+        const g = 0.04 + k * 0.12;
+        sm.add(x, y, z, size, [g, g * 0.92, g * 0.85], (1 - k) * 0.22 * this.level * Math.min(1, p.age * 2), p.turn + p.age * 0.2);
       }
       for (const s of this.spots) {
         for (let k = 0; k < 3; k++) {
