@@ -11,6 +11,7 @@ import { detailGeometry, detailMaterials } from './houseDetail.js';
 import { NOM } from './openings.js';
 import { tramCar } from './tram.js';
 import { carParts } from './car.js';
+import { merge as mergeFlat, utilityPoleGeometry, postBoxGeometry, lampStandard, trafficSignal, shelterGeometries, binGeometry, vendingTexture } from './furniture.js';
 import { parkMaterials, museumParts, cenotaphShell, craneGeometry, figureGeometry, boothFrame, flameStone, flameGeometry, bellGeometry } from './parkDetail.js';
 
 const DETAIL_CELL = 64; // the solid parts of the houses (frames, sills, lattices) are grouped in squares this wide...
@@ -91,6 +92,9 @@ function mats() {
     boatWhite: new THREE.MeshLambertMaterial({ color: 0xe2e2dc }), // and today's, in fibreglass
     signalRed: new THREE.MeshBasicMaterial({ color: 0xc8322a }),
     signalGreen: new THREE.MeshBasicMaterial({ color: 0x2fae6a }),
+    signalAmber: new THREE.MeshBasicMaterial({ color: 0xe8a317 }),
+    vending: new THREE.MeshBasicMaterial({ map: vendingTexture(), color: 0xdcdcdc }), // the lit fronts of vending machines
+    glassPane: new THREE.MeshLambertMaterial({ color: 0xb9d0da, transparent: true, opacity: 0.3, depthWrite: false }), // shelter glass
     wire: new THREE.LineBasicMaterial({ color: 0x222222, transparent: true, opacity: 0.6 }),
     carBody: new THREE.MeshLambertMaterial({ color: 0xffffff }), // car paint (coloured one by one)
     carDark: new THREE.MeshLambertMaterial({ color: 0x16181b }), // car glass, tyres and bumpers
@@ -611,15 +615,10 @@ export class City {
       contact: contact(),
       fence: fence(),
       tuft: tuft(),
-      utilityPole: mergeGeometries([
-        new THREE.CylinderGeometry(0.11, 0.15, 7, 6).translate(0, 3.5, 0),
-        new THREE.BoxGeometry(1.5, 0.12, 0.12).translate(0, 6.5, 0),
-      ], false), // (a pole with its cross-arm: 24 triangles, the arm along x)
-      postBox: mergeGeometries([
-        new THREE.CylinderGeometry(0.27, 0.27, 1.15, 10).translate(0, 0.575, 0),
-        new THREE.CylinderGeometry(0.3, 0.3, 0.1, 10).translate(0, 1.2, 0),
-        new THREE.CylinderGeometry(0.01, 0.3, 0.12, 10).translate(0, 1.31, 0),
-      ], false), // (a red pillar post box: about 60 triangles)
+      utilityPole: utilityPoleGeometry(), // (a pole with two cross-arms, braces, insulators and step bolts, the top arm along x)
+      postBox: postBoxGeometry(), // (a red pillar post box)
+      bin: binGeometry(),
+      panel: new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0),
       stone: new THREE.IcosahedronGeometry(0.5, 0), // (a loose stone: 20 triangles)
       puddle: new THREE.CircleGeometry(0.5, 9).rotateX(-Math.PI / 2), // (flat water: 9 triangles)
       lantern: new THREE.CylinderGeometry(0.5, 0.42, 1, 6, 1, true), // (a paper lantern: six sides, open ends, 1 m tall at scale 1)
@@ -902,38 +901,58 @@ export class City {
         if (!free(x)) continue;
         const side = n % 2 ? 1 : -1;
         const z = edgeZ(side, 0.5), h = era === 'today' ? 7.5 : 6;
-        lampPoles.push(new THREE.CylinderGeometry(0.07, 0.11, h, 8).translate(x, h / 2, z), new THREE.BoxGeometry(0.1, 0.1, 1.8).translate(x, h - 0.1, z - side * 0.9));
-        lampHeads.push(new THREE.BoxGeometry(0.45, 0.16, 0.9).translate(x, h - 0.2, z - side * 1.7));
+        const [pole, head] = lampStandard(x, z, h, side, era === 'today');
+        lampPoles.push(...pole);
+        lampHeads.push(...head);
         walk.block(x - 0.15, z - 0.15, x + 0.15, z + 0.15, 0);
       }
-      if (lampPoles.length) group.add(new THREE.Mesh(mergeGeometries(lampPoles, false), M.pole), new THREE.Mesh(mergeGeometries(lampHeads, false), M.white));
+      if (lampPoles.length) group.add(new THREE.Mesh(mergeFlat(lampPoles), M.pole), new THREE.Mesh(mergeFlat(lampHeads), M.white));
+      // tram-stop shelters with a glass back and a bench
+      const sh = shelterGeometries(), shelterFrame = [], shelterGlass = [];
+      for (const x of stops) for (const side of [-1, 1]) {
+        const z = A.z + side * (A.w / 2 - 1.5);
+        for (const [list, src] of [[shelterFrame, sh.frame], [shelterGlass, sh.glass]]) for (const g of src) { const c = g.clone(); if (side > 0) c.rotateY(Math.PI); c.translate(x - 1, 0.2, z); list.push(c); }
+      }
+      group.add(new THREE.Mesh(mergeFlat(shelterFrame), M.pole), new THREE.Mesh(mergeFlat(shelterGlass), M.glassPane));
     }
     if (era === 'today') {
       // traffic lights at the corners of every crossing, vending machines against the buildings
-      const masts = [], heads = [], reds = [], greens = [];
+      const masts = [], heads = [], reds = [], ambers = [], greens = [];
       for (const [g0, g1] of nsGaps) {
         for (const side of [-1, 1]) {
           const z = edgeZ(side, 0.5);
           for (const x of [g0 - 0.5, g1 + 0.5]) {
             if (x < 0 || x > 410) continue;
-            masts.push(new THREE.CylinderGeometry(0.06, 0.08, 4.2, 6).translate(x, 2.1, z));
-            heads.push(new THREE.BoxGeometry(0.3, 0.95, 0.3).translate(x, 4.4, z));
-            reds.push(new THREE.BoxGeometry(0.32, 0.2, 0.32).translate(x, 4.6, z));
-            greens.push(new THREE.BoxGeometry(0.32, 0.2, 0.32).translate(x, 4.2, z));
+            const t = trafficSignal(x, z, -side);
+            masts.push(...t.mast);
+            heads.push(...t.caseG, ...t.ped);
+            reds.push(...t.red);
+            ambers.push(...t.amber);
+            greens.push(...t.green);
             walk.block(x - 0.1, z - 0.1, x + 0.1, z + 0.1, 0);
           }
         }
       }
-      if (masts.length) group.add(new THREE.Mesh(mergeGeometries(masts, false), M.pole), new THREE.Mesh(mergeGeometries(heads, false), M.iron), new THREE.Mesh(mergeGeometries(reds, false), M.signalRed), new THREE.Mesh(mergeGeometries(greens, false), M.signalGreen));
-      const machines = [];
+      if (masts.length) group.add(new THREE.Mesh(mergeFlat(masts), M.pole), new THREE.Mesh(mergeFlat(heads), M.iron), new THREE.Mesh(mergeFlat(reds), M.signalRed), new THREE.Mesh(mergeFlat(ambers), M.signalAmber), new THREE.Mesh(mergeFlat(greens), M.signalGreen));
+      // litter bins along the pavements
+      const bins = [];
+      for (const [x, side] of [[55, -1], [118, 1], [185, -1], [255, 1], [325, -1], [392, 1]]) {
+        if (!free(x)) continue;
+        const z = edgeZ(side, 0.9);
+        bins.push({ x, z, y: 0, sx: 1, sy: 1, sz: 1, ry: 0, c: new THREE.Color(0x3b4a40) });
+        walk.block(x - 0.3, z - 0.3, x + 0.3, z + 0.3, 0);
+      }
+      if (bins.length) group.add(instanced(this.geo.bin, M.tinted, bins));
+      const machines = [], panels = [];
       const hues = [0xc8322a, 0x2d68b0, 0xe8e6df, 0x2e8b57];
       for (const [x, side] of [[70, -1], [71, -1], [130, 1], [131, 1], [132, 1], [240, -1], [241, -1], [305, 1], [306, 1]]) {
         if (!free(x)) continue;
         const z = edgeZ(side, 0.45);
         machines.push({ x: x + 0.45 * (x % 3), z, y: 0, sx: 0.72, sy: 1.8, sz: 0.62, ry: 0, c: new THREE.Color(hues[Math.floor(Math.abs(x * 7)) % hues.length]) });
         walk.block(x - 0.2, z - 0.4, x + 0.9, z + 0.4, 0);
+        panels.push({ x: machines.at(-1).x, z: z - side * 0.32, y: 0.2, sx: 0.6, sy: 1.5, sz: 1, ry: side < 0 ? 0 : Math.PI });
       }
-      if (machines.length) group.add(instanced(this.geo.box, M.tinted, machines));
+      if (machines.length) group.add(instanced(this.geo.box, M.tinted, machines), instanced(this.geo.panel, M.vending, panels));
     }
   }
 

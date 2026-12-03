@@ -35,11 +35,52 @@ export class Blast {
     this.veil.visible = false;
     scene.add(this.veil);
     // the fireball
-    this.fireball = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, fog: false }));
+    // (a glowing ball whose surface boils: noise stirs its brightness, and the rim is redder and thinner than the core)
+    this.fireball = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 20), new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: { color: { value: new THREE.Color(1, 1, 1) }, opacity: { value: 1 }, time: { value: 0 } },
+      vertexShader: 'varying vec3 vN; varying vec3 vP; void main(){ vN = normalize(normalMatrix * normal); vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform vec3 color; uniform float opacity; uniform float time; varying vec3 vN; varying vec3 vP;
+        float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+        float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
+                     mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+        void main(){
+          float n = n3(vP * 3.0 + vec3(0.0, time * 0.9, 0.0)) * 0.6 + n3(vP * 7.0 - vec3(time * 0.6)) * 0.4;
+          float rim = 1.0 - abs(normalize(vN).z);
+          vec3 col = color * (0.35 + 0.9 * n);
+          col = mix(col, col * vec3(1.0, 0.5, 0.25), rim * 0.8);
+          col = mix(col, vec3(1.0, 0.97, 0.9), (1.0 - rim) * (1.0 - rim) * 0.35);
+          gl_FragColor = vec4(col, opacity * (1.0 - rim * rim * 0.45));
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+    }));
     this.fireball.visible = false;
     scene.add(this.fireball);
-    // the blast wave's dust, and the bomber's trail
-    this.dust = new Puffs(320);
+    // the pressure front: a faint bright shell over the ground, spreading with the blast wave
+    this.shock = new THREE.Mesh(new THREE.SphereGeometry(1, 56, 14, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      uniforms: { fade: { value: 1 } },
+      vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+      fragmentShader: `uniform float fade; varying vec3 vN; varying vec3 vV;
+        void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.2); gl_FragColor = vec4(vec3(1.0, 0.88, 0.7) * f * 0.5 * fade, f * 0.5 * fade); }`,
+    }));
+    this.shock.visible = false;
+    this.shock.renderOrder = 4;
+    scene.add(this.shock);
+    // roof tiles, boards and bits of timber flung ahead of the wave
+    this.debris = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0x4a3b30 }), 170);
+    this.debris.frustumCulled = false;
+    this.debris.visible = false;
+    scene.add(this.debris);
+    this.debrisBits = Array.from({ length: 170 }, () => ({ a: Math.random() * Math.PI * 2, lag: Math.random() * 120, y: 1 + Math.random() * 10, w: 0.3 + Math.random() * 1.1, h: 0.05 + Math.random() * 0.25, ph: Math.random() * 6, spin: 2 + Math.random() * 5 }));
+    // the blast wave's dust (lobed puffs), and the bomber's trail
+    this.dust = new Puffs(320, { billow: true });
     this.trail = new Puffs(70, { fog: false });
     scene.add(this.dust.mesh, this.trail.mesh);
     this.cloud = new MushroomCloud(scene);
@@ -93,6 +134,8 @@ export class Blast {
     this.running = false;
     this.veil.visible = false;
     this.fireball.visible = false;
+    this.shock.visible = false;
+    this.debris.visible = false;
     this.cloud.visible = false;
     this.hill.visible = false;
     this.dust.clear();
@@ -211,11 +254,12 @@ export class Blast {
     const fbR = 150 * (1 - Math.exp(-s / 0.3)) + s * 4;
     this.fireball.position.set(HYPO.x, HYPO.height + s * 35, HYPO.z);
     this.fireball.scale.setScalar(fbR);
-    const fc = this.fireball.material.color;
+    const fc = this.fireball.material.uniforms.color.value;
+    this.fireball.material.uniforms.time.value = s;
     if (s < 0.4) fc.setRGB(1, 1, 1);
     else if (s < 2) fc.setRGB(1, 0.95 - (s - 0.4) * 0.25, 0.8 - (s - 0.4) * 0.45);
     else fc.setRGB(Math.max(0.45, 1 - (s - 2) * 0.08), Math.max(0.12, 0.55 - (s - 2) * 0.06), Math.max(0.05, 0.08));
-    this.fireball.material.opacity = s < 6 ? 1 : Math.max(0, 1 - (s - 6) / 3);
+    this.fireball.material.uniforms.opacity.value = s < 6 ? 1 : Math.max(0, 1 - (s - 6) / 3);
     if (s > 9.5) this.fireball.visible = false;
 
     // the heat: everything near scorched dark in the first moments
@@ -258,6 +302,24 @@ export class Blast {
       f.hall = true;
       this.e.hall.visible = false;
       this.e.hallRuin.visible = true;
+    }
+
+    // the pressure front and the flung debris
+    const front = s < 16 && R < 1900;
+    this.shock.visible = this.debris.visible = front;
+    if (front) {
+      this.shock.position.set(HYPO.x, 0, HYPO.z);
+      this.shock.scale.set(Math.max(R, 1), Math.max(R, 1) * 0.35, Math.max(R, 1));
+      this.shock.material.uniforms.fade.value = Math.min(1, s / 0.5) * Math.max(0, 1 - R / 1900);
+      this.debrisBits.forEach((p, i) => {
+        const r = R - p.lag;
+        if (r < 5) { _s.setScalar(0); this.debris.setMatrixAt(i, _m.compose(_p.set(0, -50, 0), _q.identity(), _s)); return; }
+        _q.setFromEuler(_e.set(s * p.spin, p.ph + s * p.spin * 0.5, 0));
+        _p.set(HYPO.x + Math.cos(p.a) * r, p.y * (1 + r / 500) + Math.abs(Math.sin(r * 0.015 + p.ph)) * 7, HYPO.z + Math.sin(p.a) * r);
+        _s.set(p.w, p.h, p.w * 0.6);
+        this.debris.setMatrixAt(i, _m.compose(_p, _q, _s));
+      });
+      this.debris.instanceMatrix.needsUpdate = true;
     }
 
     // the dust: a wall rolling outwards, then all round you once it has passed
