@@ -129,6 +129,7 @@ export class Blast {
       s.mesh.instanceMatrix.needsUpdate = true;
       if (s.mesh.instanceColor) s.mesh.instanceColor.needsUpdate = true;
     }
+    for (const w of e.wireSets ?? []) { w.geo.setDrawRange(0, Infinity); w.cut = w.dists.length; }
     if (e.hall) e.hall.visible = true;
     if (e.hallRuin) e.hallRuin.visible = false;
   }
@@ -245,6 +246,11 @@ export class Blast {
       }
       set.active = keep;
       set.mesh.instanceMatrix.needsUpdate = true;
+    }
+    // the wires snap as the wave reaches them (their segments are stored farthest-first, so the near ones are the last drawn)
+    for (const w of this.e?.wireSets ?? []) {
+      while (w.cut > 0 && w.dists[w.cut - 1] <= R) w.cut--;
+      w.geo.setDrawRange(0, w.cut * 2);
     }
     // the hall: its dome torn away
     const hd = Math.hypot(5 - HYPO.x, 4 - HYPO.z);

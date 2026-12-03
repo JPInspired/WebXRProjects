@@ -33,7 +33,7 @@ function mats() {
     plinth: new THREE.MeshLambertMaterial({ color: 0x77716a, normalMap: wall, ...relief(1) }), // the stone footing of a house
     ridge: new THREE.MeshLambertMaterial({ color: 0xffffff, normalMap: detail('roof_n', 4, 1), ...relief(0.8) }), // the tiles along a roof's ridge
     kerb: new THREE.MeshLambertMaterial({ color: 0x8a867d }), // the stone kerb along every pavement
-    pavement: { before: pavementMaterial('#c9c2b2'), rebuilt: pavementMaterial('#bdbab1'), today: pavementMaterial('#b3b2ad') }, // the raised pavements: paving flags, one look for all of them
+    pavement: { before: pavementMaterial('#c9c2b2', 12), rebuilt: pavementMaterial('#bdbab1', 5), today: pavementMaterial('#b3b2ad', 7) }, // the raised pavements: paving flags, one look for all of them
     stopSign: new THREE.MeshLambertMaterial({ color: 0x1f4e8c }), // the tram stop signs
     tuft: new THREE.MeshLambertMaterial({ map: tuftTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // grass against the walls
     pebble: new THREE.MeshLambertMaterial({ color: 0x8d877d, flatShading: true }), // loose stones
@@ -59,6 +59,11 @@ function mats() {
     deck: new THREE.MeshLambertMaterial({ color: 0x8f8a80 }),
     rail: new THREE.MeshLambertMaterial({ color: 0xbdb7aa }),
     pole: new THREE.MeshLambertMaterial({ color: 0x4a443e }),
+    iron: new THREE.MeshLambertMaterial({ color: 0x2b2b2d }), // drain grates and manhole covers
+    postBox: new THREE.MeshLambertMaterial({ color: 0xa8231c }), // the red pillar post boxes
+    vending: new THREE.MeshLambertMaterial({ color: 0xffffff }), // vending machines (coloured per machine)
+    signalRed: new THREE.MeshBasicMaterial({ color: 0xc8322a }),
+    signalGreen: new THREE.MeshBasicMaterial({ color: 0x2fae6a }),
     wire: new THREE.LineBasicMaterial({ color: 0x222222, transparent: true, opacity: 0.6 }),
     track: new THREE.MeshLambertMaterial({ color: 0x3d3a36 }),
     white: new THREE.MeshLambertMaterial({ color: 0xe6e2d8 }),
@@ -181,23 +186,37 @@ function tuftTexture() {
   return t;
 }
 
-/** Paving flags, one metre each: pale stone or concrete with thin joints and a slight difference between flags. */
-function pavementMaterial(base) {
-  const S = 256, c = document.createElement('canvas');
+/** Paving flags, one metre each, in a 4 m square tile: pale stone or concrete with thin joints and a slight difference between flags. */
+function pavementMaterial(base, wear) {
+  const S = 512, c = document.createElement('canvas');
   c.width = c.height = S;
   const g = c.getContext('2d');
   const rgb = base.match(/\w\w/g).map((h) => parseInt(h, 16));
-  const half = S / 2;
-  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+  const flag = S / 4;
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
     const d = (Math.random() - 0.5) * 16;
     g.fillStyle = `rgb(${rgb.map((v) => Math.max(0, Math.min(255, v + d))).join(',')})`;
-    g.fillRect(i * half, j * half, half, half);
+    g.fillRect(i * flag, j * flag, flag, flag);
   }
   const img = g.getImageData(0, 0, S, S);
   for (let n = 0; n < img.data.length; n += 4) { const d = (Math.random() - 0.5) * 14; img.data[n] += d; img.data[n + 1] += d; img.data[n + 2] += d; }
   g.putImageData(img, 0, 0);
   g.fillStyle = 'rgba(60,56,50,0.55)'; // the joints
-  g.fillRect(0, 0, S, 3); g.fillRect(0, half, S, 3); g.fillRect(0, 0, 3, S); g.fillRect(half, 0, 3, S);
+  for (let k = 0; k < 4; k++) { g.fillRect(0, k * flag, S, 3); g.fillRect(k * flag, 0, 3, S); }
+  // wear: stains where water and mud have lain, and cracks that wander across a flag (`wear` is how many of each)
+  for (let n = 0; n < wear; n++) {
+    const x = Math.random() * S, y = Math.random() * S, r = 18 + Math.random() * 30;
+    const grad = g.createRadialGradient(x, y, 0, x, y, r);
+    grad.addColorStop(0, 'rgba(70,62,52,0.22)'); grad.addColorStop(1, 'rgba(70,62,52,0)');
+    g.fillStyle = grad; g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  g.strokeStyle = 'rgba(52,47,41,0.6)'; g.lineWidth = 1.4; g.lineCap = 'round';
+  for (let n = 0; n < wear; n++) {
+    let x = Math.random() * S, y = Math.random() * S, a = Math.random() * Math.PI * 2;
+    g.beginPath(); g.moveTo(x, y);
+    for (let k = 0; k < 6; k++) { a += (Math.random() - 0.5) * 1.2; x += Math.cos(a) * 12; y += Math.sin(a) * 12; g.lineTo(x, y); }
+    g.stroke();
+  }
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -205,12 +224,12 @@ function pavementMaterial(base) {
   return new THREE.MeshLambertMaterial({ map: tex });
 }
 
-/** Lays the paving out in real metres (a flag is 1 m, a texture tile 2 m), whatever size the slab is. */
+/** Lays the paving out in real metres (a flag is 1 m, a texture tile 4 m), whatever size the slab is. */
 function pavingUV(geo) {
   const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv;
   for (let i = 0; i < p.count; i++) {
-    if (Math.abs(n.getY(i)) > 0.5) uv.setXY(i, p.getX(i) / 2, p.getZ(i) / 2);
-    else uv.setXY(i, (p.getX(i) + p.getZ(i)) / 2, p.getY(i) / 2);
+    if (Math.abs(n.getY(i)) > 0.5) uv.setXY(i, p.getX(i) / 4, p.getZ(i) / 4);
+    else uv.setXY(i, (p.getX(i) + p.getZ(i)) / 4, p.getY(i) / 4);
   }
   return geo;
 }
@@ -273,8 +292,8 @@ function eave() {
 }
 
 /** A rubble heap: a lumpy low mound, 1 m across, 1 m high at most. */
-function rubbleHeap() {
-  const g = new THREE.SphereGeometry(0.5, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2);
+function rubbleHeap(across = 8, rings = 3) {
+  const g = new THREE.SphereGeometry(0.5, across, rings, 0, Math.PI * 2, 0, Math.PI / 2);
   const p = g.attributes.position;
   const r = rng(77);
   for (let i = 0; i < p.count; i++) {
@@ -406,10 +425,16 @@ export class City {
         new THREE.CylinderGeometry(0.11, 0.15, 7, 6).translate(0, 3.5, 0),
         new THREE.BoxGeometry(1.5, 0.12, 0.12).translate(0, 6.5, 0),
       ], false), // (a pole with its cross-arm: 24 triangles, the arm along x)
+      postBox: mergeGeometries([
+        new THREE.CylinderGeometry(0.27, 0.27, 1.15, 10).translate(0, 0.575, 0),
+        new THREE.CylinderGeometry(0.3, 0.3, 0.1, 10).translate(0, 1.2, 0),
+        new THREE.CylinderGeometry(0.01, 0.3, 0.12, 10).translate(0, 1.31, 0),
+      ], false), // (a red pillar post box: about 60 triangles)
       stone: new THREE.IcosahedronGeometry(0.5, 0), // (a loose stone: 20 triangles)
       puddle: new THREE.CircleGeometry(0.5, 9).rotateX(-Math.PI / 2), // (flat water: 9 triangles)
       lantern: new THREE.CylinderGeometry(0.5, 0.42, 1, 6, 1, true), // (a paper lantern: six sides, open ends, 1 m tall at scale 1)
       heap: rubbleHeap(),
+      heapFar: rubbleHeap(6, 1), // the far city's mounds: seen from hundreds of metres, so a six-sided cone (6 triangles)
       trunk: new THREE.CylinderGeometry(0.6, 1, 1, 7, 1).translate(0, 0.5, 0),
       canopy: leafCluster(),
     };
@@ -517,7 +542,7 @@ export class City {
   /**
    * The street furniture: a pole with a cross-arm every 26 m along the side streets (on alternate sides, with wires between them, as the
    * city's electric and telephone lines ran), and the tram stops along Aioi-dori (a raised platform on each pavement and a sign).
-   * The poles fall with the blast like the houses (the wires stay until the next moment is shown).
+   * The poles fall with the blast like the houses, and the wires snap as the wave reaches them (see addWires).
    */
   furniture(e, era) {
     const { walk, group } = e;
@@ -553,11 +578,7 @@ export class City {
     const set = { mesh: instanced(this.geo.utilityPole, M.pole, poles), list: poles, roof: true };
     group.add(set.mesh);
     e.houses?.push(set);
-    if (wires.length) {
-      const wg = new THREE.BufferGeometry();
-      wg.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3));
-      group.add(new THREE.LineSegments(wg, M.wire));
-    }
+    this.addWires(e, wires);
     // the pavements stand a step above the road: Aioi-dori in every moment, the side streets too in 1958 and today
     // every pavement is one continuous strip with the same paving and a stone kerb along the road edge, so they all match
     const KB = 0.14, FA = 3, FW = 2, KW = 0.2;
@@ -578,31 +599,44 @@ export class City {
       if (at < to) out.push([at, to]);
       return out.filter(([a, b]) => b > a);
     };
+    // a dropped kerb at each place a street crosses: a short slope from the pavement down to the road (RL long), across the pavement's width
+    const RL = 0.7;
+    const wedge = new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(RL, 0), new THREE.Vector2(0, KB)]), { depth: 1, bevelEnabled: false });
+    const ramp = (axis, at, dir, across0, across1) => {
+      const g = wedge.clone().translate(0, 0, -0.5).scale(1, 1, across1 - across0); // x: away from the pavement end, y: height, z: across
+      g.computeVertexNormals();
+      if (axis === 'x') { if (dir < 0) g.rotateY(Math.PI); g.translate(at, 0, (across0 + across1) / 2); }
+      else { g.rotateY(dir > 0 ? -Math.PI / 2 : Math.PI / 2); g.translate((across0 + across1) / 2, 0, at); }
+      slabs.push(pavingUV(g));
+    };
     const nsGaps = EAST_STREETS.ns.map((sx) => [sx - W / 2, sx + W / 2]);
     const ewGaps = EAST_STREETS.ew.map((sz) => [sz - W / 2, sz + W / 2]).concat([[A.z - A.w / 2, A.z + A.w / 2]]);
-    for (const [x0, x1] of pieces(-4, 420, nsGaps)) {
-      slab(x0, x1, A.z - A.w / 2, A.z - A.w / 2 + FA, 1);
-      slab(x0, x1, A.z + A.w / 2 - FA, A.z + A.w / 2, -1);
-    }
+    // a strip of pavement along x (or z) from `from` to `to`, minus the crossings, each end that meets a crossing getting a ramp
+    const strips = (axis, from, to, gaps, across0, across1, roadSide) => {
+      for (const [a, b] of pieces(from, to, gaps)) {
+        if (axis === 'x') slab(a, b, across0, across1, roadSide); else slab(across0, across1, a, b, roadSide);
+        if (a > from + 0.5) ramp(axis, a, -1, across0, across1);
+        if (b < to - 0.5) ramp(axis, b, 1, across0, across1);
+      }
+    };
+    strips('x', -4, 420, nsGaps, A.z - A.w / 2, A.z - A.w / 2 + FA, 1);
+    strips('x', -4, 420, nsGaps, A.z + A.w / 2 - FA, A.z + A.w / 2, -1);
     if (era === 'rebuilt' || era === 'today') {
       for (const sx of EAST_STREETS.ns) {
         if (sx < 0) continue;
-        for (const [z0, z1] of pieces(-120, 330, ewGaps)) {
-          slab(sx - W / 2, sx - W / 2 + FW, z0, z1, 1);
-          slab(sx + W / 2 - FW, sx + W / 2, z0, z1, -1);
-        }
+        strips('z', -120, 330, ewGaps, sx - W / 2, sx - W / 2 + FW, 1);
+        strips('z', -120, 330, ewGaps, sx + W / 2 - FW, sx + W / 2, -1);
       }
       for (const sz of EAST_STREETS.ew) {
         if (Math.abs(sz - A.z) < 1) continue;
-        for (const [x0, x1] of pieces(-4, 420, nsGaps)) {
-          slab(x0, x1, sz - W / 2, sz - W / 2 + FW, 1);
-          slab(x0, x1, sz + W / 2 - FW, sz + W / 2, -1);
-        }
+        strips('x', -4, 420, nsGaps, sz - W / 2, sz - W / 2 + FW, 1);
+        strips('x', -4, 420, nsGaps, sz + W / 2 - FW, sz + W / 2, -1);
       }
     }
     if (slabs.length) {
-      const top = new THREE.Mesh(mergeGeometries(slabs, false), M.pavement[era]);
-      const kerb = new THREE.Mesh(mergeGeometries(edges, false), M.kerb);
+      const flat = (list) => mergeGeometries(list.map((g) => (g.index ? g.toNonIndexed() : g)), false); // (boxes and ramps are built differently: make them alike to join them)
+      const top = new THREE.Mesh(flat(slabs), M.pavement[era]);
+      const kerb = new THREE.Mesh(flat(edges), M.kerb);
       top.receiveShadow = kerb.receiveShadow = true;
       group.add(top, kerb);
     }
@@ -617,6 +651,73 @@ export class City {
       }
     }
     group.add(new THREE.Mesh(mergeGeometries(platforms, false), M.deck), new THREE.Mesh(mergeGeometries(masts, false), M.pole), new THREE.Mesh(mergeGeometries(signs, false), M.stopSign));
+
+    // ───── the small things along Aioi-dori's pavements ─────
+    const stops = [40, 200, 360];
+    const inGap = (x) => nsGaps.some(([g0, g1]) => x > g0 - 1 && x < g1 + 1);
+    const free = (x) => x > 0 && x < 410 && !inGap(x) && !stops.some((s) => Math.abs(x - s) < 9); // not at a crossing, not at a tram stop
+    const edgeZ = (side, out) => A.z + side * (A.w / 2 - out); // out = how far in from the building side of the pavement
+    // drain grates by the kerb and manhole covers in the road, all along the street
+    const irons = [];
+    for (let x = 14; x < 410; x += 30) {
+      if (inGap(x)) continue;
+      for (const side of [-1, 1]) irons.push(new THREE.BoxGeometry(0.8, 0.03, 0.34).translate(x, 0.015, A.z + side * (A.w / 2 - FA - 0.3)));
+    }
+    for (let x = 60; x < 410; x += 90) irons.push(new THREE.CylinderGeometry(0.42, 0.42, 0.03, 12).translate(x, 0.015, A.z + (x % 180 === 60 ? -4.2 : 4.2)));
+    group.add(new THREE.Mesh(mergeGeometries(irons, false), M.iron));
+    // pillar post boxes: they fall with the blast like the houses
+    const boxes = [];
+    for (const [x, side] of [[96, -1], [150, 1], [278, -1], [330, 1]]) {
+      if (!free(x)) continue;
+      const z = edgeZ(side, 0.7);
+      walk.block(x - 0.3, z - 0.3, x + 0.3, z + 0.3, 0);
+      boxes.push({ x, z, y: 0, sx: 1, sy: 1, sz: 1, ry: 0, dist: Math.hypot(x - HYPO.x, z - HYPO.z) });
+    }
+    if (boxes.length) {
+      const set = { mesh: instanced(this.geo.postBox, M.postBox, boxes), list: boxes, roof: true };
+      group.add(set.mesh);
+      e.houses?.push(set);
+    }
+    if (era === 'rebuilt' || era === 'today') {
+      // street lamps on alternate sides every 40 m: a pole, an arm over the road and a lamp head
+      const lampPoles = [], lampHeads = [];
+      for (let x = 20, n = 0; x < 410; x += 40, n++) {
+        if (!free(x)) continue;
+        const side = n % 2 ? 1 : -1;
+        const z = edgeZ(side, 0.5), h = era === 'today' ? 7.5 : 6;
+        lampPoles.push(new THREE.CylinderGeometry(0.07, 0.11, h, 8).translate(x, h / 2, z), new THREE.BoxGeometry(0.1, 0.1, 1.8).translate(x, h - 0.1, z - side * 0.9));
+        lampHeads.push(new THREE.BoxGeometry(0.45, 0.16, 0.9).translate(x, h - 0.2, z - side * 1.7));
+        walk.block(x - 0.15, z - 0.15, x + 0.15, z + 0.15, 0);
+      }
+      if (lampPoles.length) group.add(new THREE.Mesh(mergeGeometries(lampPoles, false), M.pole), new THREE.Mesh(mergeGeometries(lampHeads, false), M.white));
+    }
+    if (era === 'today') {
+      // traffic lights at the corners of every crossing, vending machines against the buildings
+      const masts = [], heads = [], reds = [], greens = [];
+      for (const [g0, g1] of nsGaps) {
+        for (const side of [-1, 1]) {
+          const z = edgeZ(side, 0.5);
+          for (const x of [g0 - 0.5, g1 + 0.5]) {
+            if (x < 0 || x > 410) continue;
+            masts.push(new THREE.CylinderGeometry(0.06, 0.08, 4.2, 6).translate(x, 2.1, z));
+            heads.push(new THREE.BoxGeometry(0.3, 0.95, 0.3).translate(x, 4.4, z));
+            reds.push(new THREE.BoxGeometry(0.32, 0.2, 0.32).translate(x, 4.6, z));
+            greens.push(new THREE.BoxGeometry(0.32, 0.2, 0.32).translate(x, 4.2, z));
+            walk.block(x - 0.1, z - 0.1, x + 0.1, z + 0.1, 0);
+          }
+        }
+      }
+      if (masts.length) group.add(new THREE.Mesh(mergeGeometries(masts, false), M.pole), new THREE.Mesh(mergeGeometries(heads, false), M.iron), new THREE.Mesh(mergeGeometries(reds, false), M.signalRed), new THREE.Mesh(mergeGeometries(greens, false), M.signalGreen));
+      const machines = [];
+      const hues = [0xc8322a, 0x2d68b0, 0xe8e6df, 0x2e8b57];
+      for (const [x, side] of [[70, -1], [71, -1], [130, 1], [131, 1], [132, 1], [240, -1], [241, -1], [305, 1], [306, 1]]) {
+        if (!free(x)) continue;
+        const z = edgeZ(side, 0.45);
+        machines.push({ x: x + 0.45 * (x % 3), z, y: 0, sx: 0.72, sy: 1.8, sz: 0.62, ry: 0, c: new THREE.Color(hues[Math.floor(Math.abs(x * 7)) % hues.length]) });
+        walk.block(x - 0.2, z - 0.4, x + 0.9, z + 0.4, 0);
+      }
+      if (machines.length) group.add(instanced(this.geo.box, M.vending, machines));
+    }
   }
 
   /**
@@ -755,7 +856,7 @@ export class City {
     group.add(hallRuin(false));
     hallFootprint(walk, true);
     const list = plots(1, (x, z) => inRect(x, z, HALL_AREA) || inRect(x, z, HYPO_SITE, 4));
-    const heaps = [], posts = [], shells = [];
+    const heaps = [], farHeaps = [], posts = [], shells = [];
     const r = rng(2);
     for (const p of list) {
       const conc = !p.far && (Math.abs(p.z - AIOI_ST.z) < 30 || (p.x > 60 && p.x < 180 && p.z > 20 && p.z < 140)) && p.r < 0.12;
@@ -770,7 +871,7 @@ export class City {
       const w = p.far ? 15 + r() * 3 : 5.6 + r() * 1.6;
       const d = p.far ? 18 + r() * 4 : 7 + r() * 1.6;
       const tone = new THREE.Color().setHSL(0.06, 0.08 + r() * 0.1, 0.18 + r() * 0.22);
-      heaps.push({ x: p.x, z: p.z, sx: w * 1.1, sy: 0.6 + r() * 1.1, sz: d * 1.05, ry: p.facing + (r() - 0.5) * 0.4, c: tone });
+      (p.far ? farHeaps : heaps).push({ x: p.x, z: p.z, sx: w * 1.1, sy: 0.6 + r() * 1.1, sz: d * 1.05, ry: p.facing + (r() - 0.5) * 0.4, c: tone });
       if (!p.far && r() < 0.35) {
         for (let k = 0; k < 2; k++) posts.push({ x: p.x + (r() - 0.5) * w * 0.7, z: p.z + (r() - 0.5) * d * 0.7, sx: 0.16, sy: 1.5 + r() * 2.2, sz: 0.16, ry: r() * 3, tilt: [(r() - 0.5) * 0.7, (r() - 0.5) * 0.7] });
       }
@@ -778,7 +879,7 @@ export class City {
     }
     shells.push({ x: 112, z: 106, sx: 22, sy: 4.5, sz: 16, ry: 0 });
     walk.block(101, 98, 123, 114);
-    group.add(instanced(this.geo.heap, M.rubble, heaps));
+    group.add(instanced(this.geo.heap, M.rubble, heaps), instanced(this.geo.heapFar, M.rubble, farHeaps));
     group.add(instanced(this.geo.box, M.char, posts));
     group.add(instanced(this.geo.box, M.concreteBurnt, shells));
     e.trees = this.trees(e, 'after');
@@ -1082,9 +1183,25 @@ export class City {
       pts.push(x, 6.9, BRIDGE.z - BRIDGE.w / 2 + 0.6, x, 6.9, BRIDGE.z + BRIDGE.w / 2 - 0.6);
     }
     e.group.add(new THREE.Mesh(mergeGeometries(poles, false), M.pole));
-    const lg = new THREE.BufferGeometry();
-    lg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    e.group.add(new THREE.LineSegments(lg, M.wire));
+    this.addWires(e, pts);
+  }
+
+  /**
+   * Overhead wires (pairs of points: x, y, z, x, y, z). The segments are stored farthest-first from the explosion, with their
+   * distances, so the blast (Blast.js) can snap each wire as the wave reaches it by drawing fewer segments.
+   */
+  addWires(e, pts) {
+    if (!pts.length) return;
+    const segs = [];
+    for (let i = 0; i < pts.length; i += 6) {
+      const mx = (pts[i] + pts[i + 3]) / 2, mz = (pts[i + 2] + pts[i + 5]) / 2;
+      segs.push({ at: pts.slice(i, i + 6), dist: Math.hypot(mx - HYPO.x, mz - HYPO.z) });
+    }
+    segs.sort((a, b) => b.dist - a.dist);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(segs.flatMap((s) => s.at), 3));
+    e.group.add(new THREE.LineSegments(geo, M.wire));
+    (e.wireSets ??= []).push({ geo, dists: segs.map((s) => s.dist) });
   }
 
   /** Every frame: the water moves, the trams run. */
