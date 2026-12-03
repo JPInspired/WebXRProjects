@@ -32,7 +32,8 @@ function mats() {
     house: new THREE.MeshLambertMaterial({ map: fronts.map, bumpMap: fronts.bump, bumpScale: 1.4 }),
     plinth: new THREE.MeshLambertMaterial({ color: 0x77716a, normalMap: wall, ...relief(1) }), // the stone footing of a house
     ridge: new THREE.MeshLambertMaterial({ color: 0xffffff, normalMap: detail('roof_n', 4, 1), ...relief(0.8) }), // the tiles along a roof's ridge
-    kerb: new THREE.MeshLambertMaterial({ color: 0xa9a69e }), // the raised pavements
+    kerb: new THREE.MeshLambertMaterial({ color: 0x8a867d }), // the stone kerb along every pavement
+    pavement: { before: pavementMaterial('#c9c2b2'), rebuilt: pavementMaterial('#bdbab1'), today: pavementMaterial('#b3b2ad') }, // the raised pavements: paving flags, one look for all of them
     stopSign: new THREE.MeshLambertMaterial({ color: 0x1f4e8c }), // the tram stop signs
     tuft: new THREE.MeshLambertMaterial({ map: tuftTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // grass against the walls
     pebble: new THREE.MeshLambertMaterial({ color: 0x8d877d, flatShading: true }), // loose stones
@@ -178,6 +179,40 @@ function tuftTexture() {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
+}
+
+/** Paving flags, one metre each: pale stone or concrete with thin joints and a slight difference between flags. */
+function pavementMaterial(base) {
+  const S = 256, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  const rgb = base.match(/\w\w/g).map((h) => parseInt(h, 16));
+  const half = S / 2;
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+    const d = (Math.random() - 0.5) * 16;
+    g.fillStyle = `rgb(${rgb.map((v) => Math.max(0, Math.min(255, v + d))).join(',')})`;
+    g.fillRect(i * half, j * half, half, half);
+  }
+  const img = g.getImageData(0, 0, S, S);
+  for (let n = 0; n < img.data.length; n += 4) { const d = (Math.random() - 0.5) * 14; img.data[n] += d; img.data[n + 1] += d; img.data[n + 2] += d; }
+  g.putImageData(img, 0, 0);
+  g.fillStyle = 'rgba(60,56,50,0.55)'; // the joints
+  g.fillRect(0, 0, S, 3); g.fillRect(0, half, S, 3); g.fillRect(0, 0, 3, S); g.fillRect(half, 0, 3, S);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return new THREE.MeshLambertMaterial({ map: tex });
+}
+
+/** Lays the paving out in real metres (a flag is 1 m, a texture tile 2 m), whatever size the slab is. */
+function pavingUV(geo) {
+  const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv;
+  for (let i = 0; i < p.count; i++) {
+    if (Math.abs(n.getY(i)) > 0.5) uv.setXY(i, p.getX(i) / 2, p.getZ(i) / 2);
+    else uv.setXY(i, (p.getX(i) + p.getZ(i)) / 2, p.getY(i) / 2);
+  }
+  return geo;
 }
 
 /** A fence panel: a 1 m wide, 1 m high flat sheet, front facing +z (the picture has the slats and gaps: see fenceTexture). */
@@ -524,9 +559,17 @@ export class City {
       group.add(new THREE.LineSegments(wg, M.wire));
     }
     // the pavements stand a step above the road: Aioi-dori in every moment, the side streets too in 1958 and today
-    const KB = 0.14, FA = 3, FW = 2;
-    const slabs = [];
-    const slab = (x0, x1, z0, z1) => { if (x1 - x0 > 0.5 && z1 - z0 > 0.5) slabs.push(new THREE.BoxGeometry(x1 - x0, KB, z1 - z0).translate((x0 + x1) / 2, KB / 2, (z0 + z1) / 2)); };
+    // every pavement is one continuous strip with the same paving and a stone kerb along the road edge, so they all match
+    const KB = 0.14, FA = 3, FW = 2, KW = 0.2;
+    const slabs = [], edges = [];
+    const slab = (x0, x1, z0, z1, roadSide) => {
+      if (x1 - x0 < 0.5 || z1 - z0 < 0.5) return;
+      slabs.push(pavingUV(new THREE.BoxGeometry(x1 - x0, KB, z1 - z0).translate((x0 + x1) / 2, KB / 2, (z0 + z1) / 2)));
+      // the kerb: a stone strip along the edge facing the road (roadSide is -1 for the low side, 1 for the high side, on the axis across the pavement)
+      const along = x1 - x0 > z1 - z0 ? 'x' : 'z';
+      if (along === 'x') edges.push(pavingUV(new THREE.BoxGeometry(x1 - x0, KB + 0.02, KW).translate((x0 + x1) / 2, (KB + 0.02) / 2, roadSide < 0 ? z0 + KW / 2 : z1 - KW / 2)));
+      else edges.push(pavingUV(new THREE.BoxGeometry(KW, KB + 0.02, z1 - z0).translate(roadSide < 0 ? x0 + KW / 2 : x1 - KW / 2, (KB + 0.02) / 2, (z0 + z1) / 2)));
+    };
     // runs along an axis, minus the places where a street crosses: [from, to] pieces
     const pieces = (from, to, gaps) => {
       const out = [];
@@ -538,28 +581,31 @@ export class City {
     const nsGaps = EAST_STREETS.ns.map((sx) => [sx - W / 2, sx + W / 2]);
     const ewGaps = EAST_STREETS.ew.map((sz) => [sz - W / 2, sz + W / 2]).concat([[A.z - A.w / 2, A.z + A.w / 2]]);
     for (const [x0, x1] of pieces(-4, 420, nsGaps)) {
-      slab(x0, x1, A.z - A.w / 2, A.z - A.w / 2 + FA);
-      slab(x0, x1, A.z + A.w / 2 - FA, A.z + A.w / 2);
+      slab(x0, x1, A.z - A.w / 2, A.z - A.w / 2 + FA, 1);
+      slab(x0, x1, A.z + A.w / 2 - FA, A.z + A.w / 2, -1);
     }
     if (era === 'rebuilt' || era === 'today') {
       for (const sx of EAST_STREETS.ns) {
         if (sx < 0) continue;
         for (const [z0, z1] of pieces(-120, 330, ewGaps)) {
-          if (!walk.ok(sx, (z0 + z1) / 2)) continue;
-          slab(sx - W / 2, sx - W / 2 + FW, z0, z1);
-          slab(sx + W / 2 - FW, sx + W / 2, z0, z1);
+          slab(sx - W / 2, sx - W / 2 + FW, z0, z1, 1);
+          slab(sx + W / 2 - FW, sx + W / 2, z0, z1, -1);
         }
       }
       for (const sz of EAST_STREETS.ew) {
         if (Math.abs(sz - A.z) < 1) continue;
         for (const [x0, x1] of pieces(-4, 420, nsGaps)) {
-          if (!walk.ok((x0 + x1) / 2, sz)) continue;
-          slab(x0, x1, sz - W / 2, sz - W / 2 + FW);
-          slab(x0, x1, sz + W / 2 - FW, sz + W / 2);
+          slab(x0, x1, sz - W / 2, sz - W / 2 + FW, 1);
+          slab(x0, x1, sz + W / 2 - FW, sz + W / 2, -1);
         }
       }
     }
-    if (slabs.length) group.add(new THREE.Mesh(mergeGeometries(slabs, false), M.kerb));
+    if (slabs.length) {
+      const top = new THREE.Mesh(mergeGeometries(slabs, false), M.pavement[era]);
+      const kerb = new THREE.Mesh(mergeGeometries(edges, false), M.kerb);
+      top.receiveShadow = kerb.receiveShadow = true;
+      group.add(top, kerb);
+    }
     // the tram stops (where the trams wait: see update): a platform and a blue sign on each pavement
     const platforms = [], masts = [], signs = [];
     for (const x of [40, 200, 360]) {
@@ -1069,28 +1115,23 @@ function streetDetail(g, X, Z, k, era, road) {
   const W = EAST_STREETS.width, A = AIOI_ST;
   const modern = era === 'rebuilt' || era === 'today';
   const burnt = era === 'after';
-  const pave = burnt ? '#7b7168' : era === 'today' ? '#b3b2ad' : modern ? '#bdbab1' : '#cdc3ad'; // the pavement (stone or concrete)
-  const kerb = burnt ? '#2f2a27' : modern ? '#5f5d58' : '#4a4640';
+  // the raised pavements (paving and kerb) are real geometry in furniture(), so nothing is painted for them, except the rubble-covered ones after the blast
+  const pave = '#7b7168';
+  const kerb = '#2f2a27';
   const drain = burnt ? '#3d342e' : '#645a4a';
   const rut = burnt ? '#5d544c' : '#9a8d78';
   const asphalt = burnt ? '#4a4540' : era === 'today' ? '#4f5156' : era === 'rebuilt' ? '#605f5b' : '#6a665f';
   const v = (x, w, col) => { g.fillStyle = col; g.fillRect(X(x), 0, w * k, g.canvas.height); }; // a strip running north–south
   const h = (z, w, col) => { g.fillStyle = col; g.fillRect(X(-18), Z(z), g.canvas.width, w * k); }; // a strip running east–west
-  const FW = 2, KB = 0.35;
+  const KB = 0.35;
   for (const sx of EAST_STREETS.ns) {
-    if (modern) {
-      v(sx - W / 2, FW, pave); v(sx + W / 2 - FW, FW, pave);
-      v(sx - W / 2 + FW - KB, KB, kerb); v(sx + W / 2 - FW, KB, kerb);
-    } else {
+    if (!modern) {
       v(sx - W / 2, 0.8, drain); v(sx + W / 2 - 0.8, 0.8, drain); // the open drains
       v(sx - 1.7, 0.7, rut); v(sx + 1, 0.7, rut); // the wheel tracks
     }
   }
   for (const sz of EAST_STREETS.ew) {
-    if (modern) {
-      h(sz - W / 2, FW, pave); h(sz + W / 2 - FW, FW, pave);
-      h(sz - W / 2 + FW - KB, KB, kerb); h(sz + W / 2 - FW, KB, kerb);
-    } else {
+    if (!modern) {
       h(sz - W / 2, 0.8, drain); h(sz + W / 2 - 0.8, 0.8, drain);
       h(sz - 1.7, 0.7, rut); h(sz + 1, 0.7, rut);
     }
@@ -1102,8 +1143,10 @@ function streetDetail(g, X, Z, k, era, road) {
   g.fillStyle = asphalt;
   g.fillRect(0, Z(A.z - A.w / 2), g.canvas.width, A.w * k);
   const FA = 3;
-  h(A.z - A.w / 2, FA, pave); h(A.z + A.w / 2 - FA, FA, pave);
-  h(A.z - A.w / 2 + FA - KB, KB, kerb); h(A.z + A.w / 2 - FA, KB, kerb);
+  if (burnt) {
+    h(A.z - A.w / 2, FA, pave); h(A.z + A.w / 2 - FA, FA, pave);
+    h(A.z - A.w / 2 + FA - KB, KB, kerb); h(A.z + A.w / 2 - FA, KB, kerb);
+  }
   g.fillStyle = modern ? asphalt : road;
   for (const sx of EAST_STREETS.ns) g.fillRect(X(sx - W / 2), Z(A.z - A.w / 2), W * k, A.w * k);
   if (era === 'today') { // a dashed white line down each side of the tram lanes
