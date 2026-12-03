@@ -4,6 +4,7 @@ import { sound } from '../../../shared/util/sound.js';
 import { City } from './world/City.js';
 import { Atmosphere } from './world/Atmosphere.js';
 import { Fires } from './world/Fires.js';
+import { Life } from './world/Life.js';
 import { Blast } from './world/Blast.js';
 import { PARK } from './world/layout.js';
 import { Walker } from './Walker.js';
@@ -65,6 +66,7 @@ class App extends LessonApp {
     this.atmos = new Atmosphere(this);
     this.fires = new Fires(this.scene);
     this.avatars = new Avatars(this.scene);
+    this.life = new Life(this.scene);
     this.walker = new Walker(this);
     this.blast = new Blast(this);
     this.buildMarkers();
@@ -763,6 +765,7 @@ class App extends LessonApp {
     }
     this.atmos.update(head);
     this.fires.update(dt, this.scene.fog);
+    this.life.update(dt, head, this.state.era, !this.blast.running); // (birds on the fair days; ash and embers in the afternoon)
     this.avatars.update(dt, this.presence?.peers, !this.blast.running); // (the others in a class session; nobody is drawn during the blast)
     this.updatePanels(dt);
     if (this.state.explain && this.cardAt && !this.blast.running) {
