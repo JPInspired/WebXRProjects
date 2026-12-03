@@ -51,7 +51,8 @@ function mats() {
   const fronts = houseTextures(false);
   const newFronts = townHouseTextures('new'), modernFronts = townHouseTextures('modern');
   const barkLive = barkTextures(false), barkChar = barkTextures(true);
-  const foliage = (kind) => new THREE.MeshLambertMaterial({ color: 0xffffff, map: leafTextures(kind), alphaTest: 0.45, alphaToCoverage: true, side: THREE.DoubleSide });
+  const boatPlanks = boatPlankTexture();
+  const foliage = (kind) => new THREE.MeshLambertMaterial({ color: 0xffffff, map: leafTextures(kind), vertexColors: true, alphaTest: 0.45, alphaToCoverage: true, side: THREE.DoubleSide });
   M = {
     house: new THREE.MeshLambertMaterial({ map: fronts.map, bumpMap: fronts.bump, bumpScale: 1.4 }),
     plinth: new THREE.MeshLambertMaterial({ color: 0x77716a, normalMap: wall, ...relief(1) }), // the stone footing of a house
@@ -106,8 +107,12 @@ function mats() {
     soil: new THREE.MeshLambertMaterial({ color: 0x4a3a2b, flatShading: true }), // tilled ridges in the vegetable plots
     crop: new THREE.MeshLambertMaterial({ map: cropTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // leafy vegetables, sweet potato and pumpkin vines
     brickStack: new THREE.MeshLambertMaterial({ color: 0xa8654a, flatShading: true }), // a bathhouse's brick chimney
-    boatWood: new THREE.MeshLambertMaterial({ color: 0x5b4636 }), // river boats: tarred wood
-    boatWhite: new THREE.MeshLambertMaterial({ color: 0xe2e2dc }), // and today's, in fibreglass
+    boatWood: new THREE.MeshLambertMaterial({ color: 0x5f4a38, map: boatPlanks, side: THREE.DoubleSide }), // river boats: tarred planking
+    boatTan: new THREE.MeshLambertMaterial({ color: 0x9a7b56, map: boatPlanks, side: THREE.DoubleSide }), // and weathered, unpainted planking
+    boatFit: new THREE.MeshLambertMaterial({ color: 0xa88458 }), // their seats, oars and poles: pale wood
+    boatWhite: new THREE.MeshLambertMaterial({ color: 0xe6e6e0, map: boatPlanks, side: THREE.DoubleSide }), // and today's, painted white
+    boatWhiteFit: new THREE.MeshLambertMaterial({ color: 0xd8d8d2 }),
+    boatMotor: new THREE.MeshLambertMaterial({ color: 0x3a3d42 }), // an outboard motor
     signalRed: new THREE.MeshBasicMaterial({ color: 0xc8322a }),
     signalGreen: new THREE.MeshBasicMaterial({ color: 0x2fae6a }),
     signalAmber: new THREE.MeshBasicMaterial({ color: 0xe8a317 }),
@@ -548,17 +553,137 @@ function bicycleTexture() {
   return t;
 }
 
-/** A small flat-bottomed river boat, 4.5 m long, pointed at both ends, with three seats across it; its bottom at y 0, its length along x. */
-function boatHull() {
-  const s = new THREE.Shape();
-  s.moveTo(-2.25, 0);
-  s.quadraticCurveTo(-1.3, -0.66, 0.4, -0.55);
-  s.quadraticCurveTo(1.7, -0.45, 2.3, 0);
-  s.quadraticCurveTo(1.7, 0.45, 0.4, 0.55);
-  s.quadraticCurveTo(-1.3, 0.66, -2.25, 0);
-  const hull = new THREE.ExtrudeGeometry(s, { depth: 0.5, bevelEnabled: false, curveSegments: 5 }).rotateX(-Math.PI / 2);
-  const seats = [-0.9, 0.2, 1.2].map((x) => new THREE.BoxGeometry(0.16, 0.06, 1.0).translate(x, 0.42, 0).toNonIndexed());
-  return mergeGeometries([hull.toNonIndexed(), ...seats], false);
+/** The planks of a river boat: lengthwise boards with dark seams between them, grain and a few nail heads. White, so each material tints it. */
+function boatPlankTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const r = rng(61);
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, 256, 256);
+  const rows = 6, h = 256 / rows;
+  for (let row = 0; row < rows; row++) {
+    const y = row * h;
+    g.fillStyle = `rgba(0,0,0,${0.03 + r() * 0.12})`; // each board a little darker or lighter
+    g.fillRect(0, y, 256, h);
+    for (let k = 0; k < 30; k++) { // grain
+      g.strokeStyle = `rgba(0,0,0,${0.05 + r() * 0.1})`;
+      g.lineWidth = 1;
+      const yy = y + 4 + r() * (h - 7);
+      g.beginPath();
+      g.moveTo(0, yy);
+      g.bezierCurveTo(80, yy + r() * 3 - 1.5, 170, yy + r() * 3 - 1.5, 256, yy + r() * 2 - 1);
+      g.stroke();
+    }
+    g.fillStyle = 'rgba(0,0,0,0.6)'; // the seam
+    g.fillRect(0, y, 256, 3);
+    g.fillStyle = 'rgba(0,0,0,0.35)'; // nail heads along the seam
+    for (let x = 14; x < 256; x += 42) g.fillRect(x + r() * 4, y + 6, 3, 3);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+}
+
+/**
+ * A small river boat, 4.6 m long, 1.2 m across, its bottom at y 0 and its length along x (bow at +x). Built from stations: a flat bottom, flared planked
+ * sides, a lip along the top, a bow that sweeps up (and a pointed stern, or a flat transom when `blunt`). Returns the planked hull, the fittings (thwarts,
+ * floor boards, stem posts), an oar and a pole lying along it (`stow`), a sculling oar to hang over the stern (`scull`, pivot at its inner end) and
+ * an outboard motor (`motor`). About 500 triangles for the hull.
+ */
+function boatParts(blunt) {
+  const N = 18, L = 2.3;
+  const shape = (u) => {
+    const a = Math.abs(u);
+    let gw = u > 0 ? 0.6 * Math.pow(1 - Math.pow(u, 2.2), 0.6) : 0.6 * Math.pow(1 - Math.pow(a, 3), 0.5);
+    if (blunt && u < 0) gw = Math.max(gw, 0.3);
+    const yb = Math.pow(Math.max(0, a - 0.62), 2) * (u > 0 ? 1.5 : 0.8);
+    const top = 0.5 + yb + 0.34 * Math.pow(a, 3) * (u > 0 ? 1.2 : 0.6);
+    return { gw, yb, top };
+  };
+  // one cross-section: seven points (left gunwale to right gunwale) as [z, y]; `inset` gives the inner face of the planking
+  const section = (u, inset) => {
+    const { gw, yb, top } = shape(u);
+    const k = inset ? 0.04 : 0;
+    const up = inset ? 0.035 : 0;
+    const right = [[0, yb + up], [0.5 * gw - k * 0.7, yb + 0.03 + up], [0.82 * gw - k, yb + 0.4 * (top - yb) + up * 0.5], [gw - k, top]];
+    return [...right.slice(1).reverse().map(([z, y]) => [-z, y]), ...right];
+  };
+  const pos = [], uv = [], idx = [];
+  const ring = (inset, vOffset) => {
+    const start = pos.length / 3;
+    for (let i = 0; i <= N; i++) {
+      const x = -L + (2 * L * i) / N;
+      section(x / L, inset).forEach(([z, y], j) => {
+        pos.push(x, y, z);
+        uv.push((i / N) * 2, vOffset + j / 6);
+      });
+    }
+    return start;
+  };
+  const outer = ring(false, 0), inner = ring(true, 0);
+  const W = 7;
+  const face = (base, flip) => {
+    for (let i = 0; i < N; i++) for (let j = 0; j < W - 1; j++) {
+      const a = base + i * W + j, b = a + 1, c = a + W, d = c + 1;
+      if (flip) idx.push(a, b, c, b, d, c); else idx.push(a, c, b, b, c, d);
+    }
+  };
+  face(outer, false);
+  face(inner, true);
+  for (const j of [0, W - 1]) { // the lip along each side's top
+    for (let i = 0; i < N; i++) {
+      const a = outer + i * W + j, b = outer + (i + 1) * W + j, c = inner + i * W + j, d = inner + (i + 1) * W + j;
+      idx.push(a, b, c, b, d, c);
+    }
+  }
+  if (blunt) { // the flat transom: a fan across the stern's cross-section
+    const base = pos.length / 3;
+    const pts = section(-1, false);
+    pts.forEach(([z, y]) => { pos.push(-L, y, z); uv.push(0, 0.5); });
+    pos.push(-L, shape(-1).top, 0);
+    uv.push(0, 0.5);
+    const mid = base + pts.length;
+    for (let j = 0; j < pts.length - 1; j++) idx.push(base + j, base + j + 1, mid);
+  }
+  const hull = new THREE.BufferGeometry();
+  hull.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  hull.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  hull.setIndex(idx);
+  hull.computeVertexNormals();
+  // fittings
+  const box = (w, h, d, x, y, z, ry = 0, rz = 0) => new THREE.BoxGeometry(w, h, d).rotateZ(rz).rotateY(ry).translate(x, y, z).toNonIndexed();
+  const cyl = (r, len, x, y, z, rz = Math.PI / 2, ry = 0) => new THREE.CylinderGeometry(r, r, len, 6).rotateZ(rz).rotateY(ry).translate(x, y, z).toNonIndexed();
+  const fit = [];
+  for (const x of [-0.9, 0.2, 1.2]) { // seats across the boat, under the gunwales
+    const s = shape(x / L);
+    fit.push(box(0.17, 0.05, s.gw * 1.78, x, s.yb + 0.34, 0));
+    for (const side of [-1, 1]) fit.push(box(0.1, 0.12, 0.05, x, s.yb + 0.29, side * (s.gw * 0.84))); // the knees under each end
+  }
+  fit.push(box(3.0, 0.02, 0.4, 0.1, 0.075, 0)); // floor boards
+  fit.push(box(1.2, 0.02, 0.5, -0.7, 0.075, 0.05, 0.1));
+  const bow = shape(0.97);
+  fit.push(box(0.06, 0.36, 0.1, L - 0.07, bow.top + 0.1, 0, 0, -0.35)); // the stem post, leaning forward
+  if (!blunt) fit.push(box(0.06, 0.3, 0.1, -L + 0.08, shape(-0.97).top + 0.08, 0, 0, 0.3));
+  for (let i = 1; i < N; i += 2) { // ribs inside, every 0.5 m, on both sides
+    const u = -1 + (2 * i) / N, s = shape(u);
+    if (s.gw < 0.2) continue;
+    for (const side of [-1, 1]) fit.push(box(0.05, s.top - s.yb - 0.08, 0.03, u * L, (s.top + s.yb) / 2, side * (s.gw * 0.82 - 0.04), 0, 0));
+  }
+  const oarPole = (len, x, y, z, ry) => cyl(0.028, len, x, y, z, Math.PI / 2, ry);
+  const stow = [oarPole(2.8, 0.1, 0.5, 0.2, 0.08), box(0.75, 0.012, 0.16, 1.5, 0.5, 0.3, 0.08), cyl(0.02, 3.3, 0.0, 0.46, -0.22, Math.PI / 2, -0.05)]; // an oar, with its blade, and a bamboo pole
+  const scull = [cyl(0.03, 2.8, -1.0, 0, 0), box(0.9, 0.014, 0.22, -2.55, 0, 0)]; // (hangs from its pivot at the stern; the far end dips into the water)
+  const motor = [box(0.3, 0.42, 0.24, -L - 0.14, 0.62, 0), box(0.07, 0.62, 0.1, -L - 0.12, 0.2, 0), box(0.2, 0.08, 0.05, -L - 0.12, -0.12, 0), box(0.12, 0.06, 0.32, -L - 0.05, 0.5, 0)];
+  return {
+    hull,
+    fit: mergeGeometries(fit, false),
+    stow: mergeGeometries(stow, false),
+    scull: mergeGeometries(scull, false),
+    motor: mergeGeometries(motor, false),
+    sternTop: shape(-0.85).top,
+  };
 }
 
 /** A clipped hedge: dense dark leaves with an uneven top edge, see-through above it (alpha-tested). */
@@ -786,7 +911,6 @@ export class City {
       ], false), // (a park bench, its back to -z: 48 triangles)
       parkLampPole: new THREE.CylinderGeometry(0.06, 0.09, 3.6, 6).translate(0, 1.8, 0),
       parkLampGlobe: new THREE.SphereGeometry(0.28, 8, 6).translate(0, 3.75, 0),
-      boat: boatHull(),
       stump: new THREE.CylinderGeometry(0.4, 0.55, 1, 6).translate(0, 0.5, 0), // (a chimney stump, such as a bathhouse's: 24 triangles)
       heapFar: rubbleHeap(6, 1), // the far city's mounds: seen from hundreds of metres, so a six-sided cone (6 triangles)
       trunk: trunkGeometry(),
@@ -2164,14 +2288,31 @@ export class City {
   }
 
   /** Every frame: the water moves, the trams run. */
+  /** One boat: a planked hull (tarred, weathered or white), its fittings, and an oar and pole lying in it, or a sculling oar over the stern, or today a motor. */
+  makeBoat(era, sculling, k) {
+    const today = era === 'today';
+    const parts = ((this.geo.boatParts ??= {})[today ? 'blunt' : 'sharp'] ??= boatParts(today));
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(parts.hull, today ? M.boatWhite : k % 3 === 0 ? M.boatTan : M.boatWood));
+    g.add(new THREE.Mesh(parts.fit, today ? M.boatWhiteFit : M.boatFit));
+    if (today) g.add(new THREE.Mesh(parts.motor, M.boatMotor));
+    else if (sculling) {
+      const oar = new THREE.Mesh(parts.scull, M.boatFit);
+      oar.position.set(-1.75, parts.sternTop, 0);
+      oar.rotation.z = 0.38;
+      g.add(oar);
+      g.userData.oar = oar;
+    } else g.add(new THREE.Mesh(parts.stow, M.boatFit));
+    return g;
+  }
+
   /** Boats moored by the landing steps (not after the blast), riding the water a little. */
   moor(e) {
-    const mat = e.era === 'today' ? M.boatWhite : M.boatWood;
     e.boats = [];
     this.landings.forEach((L, i) => {
       for (const k of [0, 1]) {
         if ((i + k) % 3 === 2) continue; // not every mooring has a boat
-        const m = new THREE.Mesh(this.geo.boat, mat);
+        const m = this.makeBoat(e.era, false, i + k);
         m.position.set(L.x + L.away * (4.4 + k * 0.5), WATER_Y - 0.12, L.z + (k ? -4.6 : 4.2));
         m.rotation.y = Math.PI / 2 + (((i * 7 + k * 3) % 5) - 2) * 0.05; // lying along the bank
         m.userData.phase = i * 1.7 + k;
@@ -2185,7 +2326,7 @@ export class City {
     const n = e.era === 'before' ? 6 : e.era === 'rebuilt' ? 4 : 5;
     for (let i = 0; i < n; i++) {
       const L = lanes[i % lanes.length];
-      const m = new THREE.Mesh(this.geo.boat, mat);
+      const m = this.makeBoat(e.era, true, i);
       const dir = r() < 0.5 ? 1 : -1;
       m.position.set(L.x + (r() - 0.5) * (L === lanes[2] ? 40 : 14), WATER_Y - 0.12, L.z0 + r() * (L.z1 - L.z0));
       m.rotation.y = Math.PI / 2;
@@ -2211,6 +2352,7 @@ export class City {
     for (const b of e.boats ?? []) { // the boats ride the water
       b.position.y = WATER_Y - 0.12 + Math.sin(t * 0.9 + b.userData.phase) * 0.035;
       b.rotation.z = Math.sin(t * 0.7 + b.userData.phase * 2) * 0.02;
+      if (b.userData.oar) b.userData.oar.rotation.y = Math.sin(t * 1.9 + b.userData.phase) * 0.32; // (the oar sculls from side to side)
       const d = b.userData.drift;
       if (d) {
         b.position.z += d.dir * d.speed * dt;

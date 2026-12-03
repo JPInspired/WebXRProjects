@@ -70,13 +70,15 @@ export function carParts(style = 'modern') {
     dark.push(box(0.14, 0.07, 0.1, 0.7, 1.0, s * 0.83)); // the mirror
     chrome.push(box(0.1, 0.025, 0.03, 0.2, 0.74, s * 0.815)); // the door handle
   }
-  // wheels: a tyre each, a rim, and a dark arch behind it on the side of the body
+  // wheels: a tyre each (a rounded profile, standing a little proud of the body's side), a dark arch behind it, a pressed rim and a hub cap
   for (const x of [-S.wheelX, S.wheelX]) {
     for (const s of [-1, 1]) {
       const r = S.wheel;
-      dark.push(new THREE.CylinderGeometry(r, r, 0.22, 16).rotateX(Math.PI / 2).translate(x, r, s * 0.7));
-      dark.push(new THREE.CylinderGeometry(r + 0.07, r + 0.07, 0.03, 16).rotateX(Math.PI / 2).translate(x, r + 0.02, s * 0.805)); // the arch
-      chrome.push(new THREE.CylinderGeometry(r * 0.66, r * 0.66, 0.03, 12).rotateX(Math.PI / 2).translate(x, r, s * 0.82)); // the rim
+      const profile = [[r * 0.58, -0.11], [r * 0.92, -0.11], [r, -0.07], [r, 0.07], [r * 0.92, 0.11], [r * 0.58, 0.11]].map(([q, h]) => new THREE.Vector2(q, h));
+      dark.push(new THREE.LatheGeometry(profile, 12).rotateX(Math.PI / 2).translate(x, r, s * 0.74));
+      dark.push(new THREE.CylinderGeometry(r + 0.09, r + 0.09, 0.03, 14).rotateX(Math.PI / 2).translate(x, r + 0.03, s * 0.795)); // the arch
+      chrome.push(new THREE.CylinderGeometry(r * 0.56, r * 0.56, 0.02, 12).rotateX(Math.PI / 2).translate(x, r, s * 0.845)); // the rim
+      chrome.push(new THREE.SphereGeometry(r * 0.2, 8, 5).scale(1, 1, 0.45).translate(x, r, s * 0.855)); // the hub cap
     }
   }
   // bumpers, grille, trim

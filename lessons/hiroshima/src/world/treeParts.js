@@ -24,41 +24,56 @@ export function clusterGeometry(kind) {
   const cards = [];
   const normal = { leafy: (v) => v.normalize(), ginkgo: (v) => v.normalize(), cypress: (v) => v.normalize(), pine: (v) => new THREE.Vector3(v.x, 1.2, v.z).normalize(), willow: (v) => new THREE.Vector3(v.x, 0.5, v.z).normalize() }[kind];
   if (kind === 'willow') {
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2 + rand() * 0.4, rad = 0.3 + rand() * 0.45;
-      const card = new THREE.PlaneGeometry(1.0 + rand() * 0.3, 2.6).translate(0, -1.3, 0);
-      card.rotateY(a + Math.PI / 2 + (rand() - 0.5) * 0.6);
-      card.translate(Math.cos(a) * rad, 1.0 + rand() * 0.3, Math.sin(a) * rad);
+    // many thin strands, each bending outward as it hangs (a plane of two segments, its lower half swung out)
+    for (let i = 0; i < 26; i++) {
+      const a = (i / 26) * Math.PI * 2 + rand() * 0.5, rad = 0.2 + rand() * 0.6, len = 2.2 + rand() * 0.9, w = 0.5 + rand() * 0.25;
+      const card = new THREE.PlaneGeometry(w, len, 1, 2).translate(0, -len / 2, 0);
+      const p = card.attributes.position, out = 0.25 + rand() * 0.35, side = (rand() - 0.5) * 0.3;
+      for (let k = 0; k < p.count; k++) {
+        const t = -p.getY(k) / len; // 0 at the top of the strand, 1 at the tip
+        p.setZ(k, out * t * t);
+        p.setX(k, p.getX(k) + side * t * t);
+      }
+      card.rotateY(a + Math.PI / 2 + (rand() - 0.5) * 0.5);
+      card.translate(Math.cos(a) * rad, 1.0 + rand() * 0.35, Math.sin(a) * rad);
       cards.push(card);
     }
   } else if (kind === 'pine') {
-    for (let i = 0; i < 12; i++) {
-      const card = new THREE.PlaneGeometry(1.8, 1.8);
-      card.rotateZ(rand() * Math.PI * 2);
-      card.rotateX(-Math.PI / 2 + (rand() - 0.5) * 0.7);
-      card.rotateY(rand() * Math.PI * 2);
-      const a = rand() * Math.PI * 2, d = rand() * 0.7;
-      card.translate(Math.cos(a) * d, (rand() - 0.5) * 0.35, Math.sin(a) * d);
+    // whorls of drooping sprays, each pivoting at its inner edge and falling away from the middle, like a pine's own branches
+    for (let i = 0; i < 14; i++) {
+      const card = new THREE.PlaneGeometry(1.5 + rand() * 0.4, 1.3 + rand() * 0.3).translate(0, 0, 0.7);
+      card.rotateZ((rand() - 0.5) * 0.5);
+      card.rotateX(-Math.PI / 2 + 0.35 + rand() * 0.45);
+      card.rotateY((i / 14) * Math.PI * 2 + rand() * 0.4);
+      card.translate((rand() - 0.5) * 0.25, (rand() - 0.5) * 0.45, (rand() - 0.5) * 0.25);
       cards.push(card);
     }
   } else {
-    const n = kind === 'leafy' ? 18 : 16, size = kind === 'leafy' ? 1.5 : kind === 'ginkgo' ? 1.4 : 1.25;
+    // a round clump of many small cards, thicker at the middle and loose at the edge
+    const n = kind === 'leafy' ? 30 : kind === 'ginkgo' ? 24 : 20, size = kind === 'leafy' ? 0.95 : kind === 'ginkgo' ? 1.0 : 1.0;
     for (let i = 0; i < n; i++) {
-      const dir = new THREE.Vector3(rand() * 2 - 1, rand() * 1.6 - 0.6, rand() * 2 - 1).normalize();
-      const card = new THREE.PlaneGeometry(size, size);
+      const dir = new THREE.Vector3(rand() * 2 - 1, rand() * 1.5 - 0.5, rand() * 2 - 1).normalize().multiplyScalar(0.25 + Math.sqrt(rand()) * 0.4);
+      const card = new THREE.PlaneGeometry(size * (0.8 + rand() * 0.5), size * (0.8 + rand() * 0.5));
       card.rotateZ(rand() * Math.PI * 2);
       card.rotateX(rand() * Math.PI);
       card.rotateY(rand() * Math.PI * 2);
-      card.translate(dir.x * 0.5, dir.y * 0.5, dir.z * 0.5);
+      card.translate(dir.x, dir.y, dir.z);
       cards.push(card);
     }
   }
   const geo = mergeGeometries(cards, false);
   const p = geo.attributes.position, n = geo.attributes.normal, v = new THREE.Vector3();
+  const col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i);
     const o = normal(v.clone());
     n.setXYZ(i, o.x, o.y, o.z);
+    // the inside of a clump is shaded by the leaves round it, the outside and the top catch the light
+    const shade = kind === 'willow' ? 0.8 + 0.2 * Math.min(1, -v.y * 0.3 + 0.7) : 0.6 + 0.55 * Math.min(1, Math.hypot(v.x, v.y * 0.8, v.z) / 0.7) + 0.12 * v.y;
+    col[i * 3] = shade;
+    col[i * 3 + 1] = shade;
+    col[i * 3 + 2] = shade * 0.96;
   }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return geo;
 }

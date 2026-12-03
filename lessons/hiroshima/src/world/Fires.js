@@ -7,10 +7,100 @@ import { HYPO } from './layout.js';
 
 const SMOKE_PER_FIRE = 22;
 
+/**
+ * Flames: tall tongues that stand on the ground and turn to face you only sideways (so they stay upright), each drawn by a shader as a
+ * licking flame: a shape wobbled by scrolling noise, white-yellow at the heart, orange then deep red toward a ragged tip. Not glowing
+ * balls. One instanced mesh for every fire.
+ */
+class Flames {
+  constructor(max) {
+    const geo = new THREE.InstancedBufferGeometry();
+    const base = new THREE.PlaneGeometry(1, 1);
+    geo.index = base.index;
+    geo.setAttribute('position', base.attributes.position);
+    geo.setAttribute('uv', base.attributes.uv);
+    this.offset = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
+    this.dims = new THREE.InstancedBufferAttribute(new Float32Array(max * 2), 2);
+    this.seed = new THREE.InstancedBufferAttribute(new Float32Array(max), 1);
+    for (const a of [this.offset, this.dims, this.seed]) a.setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('offset', this.offset);
+    geo.setAttribute('dims', this.dims);
+    geo.setAttribute('seed', this.seed);
+    geo.instanceCount = 0;
+    this.max = max;
+    this.count = 0;
+    this.material = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: { time: { value: 0 }, fogColor: { value: new THREE.Color() }, fogDensity: { value: 0 } },
+      vertexShader: `attribute vec3 offset; attribute vec2 dims; attribute float seed;
+        varying vec2 vUv; varying float vSeed; varying float vD;
+        void main(){
+          vec4 b = modelViewMatrix * vec4(offset, 1.0);
+          vec4 t = modelViewMatrix * vec4(offset + vec3(0.0, dims.y, 0.0), 1.0);
+          vec4 p = mix(b, t, position.y + 0.5);
+          p.x += position.x * dims.x;
+          vUv = uv; vSeed = seed; vD = -p.z;
+          gl_Position = projectionMatrix * p;
+        }`,
+      fragmentShader: `uniform float time; uniform vec3 fogColor; uniform float fogDensity;
+        varying vec2 vUv; varying float vSeed; varying float vD;
+        float hs(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+        float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hs(i), hs(i + vec2(1.0, 0.0)), f.x), mix(hs(i + vec2(0.0, 1.0)), hs(i + vec2(1.0, 1.0)), f.x), f.y); }
+        float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * vn(p); p *= 2.03; a *= 0.5; } return s; }
+        void main(){
+          float v = vUv.y, u = (vUv.x - 0.5) * 2.0;
+          float n = fbm(vec2(u * 1.3 + vSeed * 13.0, v * 2.2 - time * 1.7 + vSeed * 7.0));
+          float sway = (n - 0.5) * 0.9 * v * v + 0.22 * sin(time * 2.3 + vSeed * 20.0) * v * v;
+          float width = pow(1.0 - v, 0.75) * 0.85 + 0.04;
+          float d = abs(u - sway) / width;
+          float body = 1.0 - smoothstep(0.55, 1.0, d + (n - 0.4) * 0.5 * v);
+          float tip = 1.0 - smoothstep(0.55, 1.0, v + (n - 0.5) * 0.35);
+          float a = clamp(body * tip, 0.0, 1.0);
+          float heat = clamp((1.0 - v * 0.9) * (1.0 - d * 0.8) + (n - 0.5) * 0.3, 0.0, 1.0);
+          vec3 col = mix(vec3(0.55, 0.08, 0.02), vec3(1.0, 0.42, 0.06), smoothstep(0.1, 0.45, heat));
+          col = mix(col, vec3(1.0, 0.85, 0.4), smoothstep(0.5, 0.85, heat));
+          col = mix(col, vec3(1.0, 0.97, 0.8), smoothstep(0.85, 1.0, heat) * 0.6);
+          float f = 1.0 - exp(-fogDensity * fogDensity * vD * vD);
+          col = mix(col * 1.5, fogColor, f * 0.8);
+          gl_FragColor = vec4(col, a * 0.95);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+    });
+    this.mesh = new THREE.Mesh(geo, this.material);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 6;
+  }
+
+  clear() { this.count = 0; }
+
+  /** A tongue of flame standing at (x, y, z): width and height in metres. */
+  add(x, y, z, w, h, seed) {
+    if (this.count >= this.max) return;
+    this.offset.setXYZ(this.count, x, y, z);
+    this.dims.setXY(this.count, w, h);
+    this.seed.setX(this.count, seed);
+    this.count++;
+  }
+
+  commit(t) {
+    this.mesh.geometry.instanceCount = this.count;
+    this.material.uniforms.time.value = t;
+    for (const a of [this.offset, this.dims, this.seed]) a.needsUpdate = true;
+  }
+
+  fog(color, density) {
+    this.material.uniforms.fogColor.value.copy(color);
+    this.material.uniforms.fogDensity.value = density;
+  }
+}
+
 export class Fires {
   constructor(scene) {
     this.smoke = new Puffs(80 * SMOKE_PER_FIRE);
-    this.flames = new Puffs(80 * 3, { additive: true });
+    this.flames = new Flames(80 * 9);
     scene.add(this.smoke.mesh, this.flames.mesh);
     this.spots = [];
     this.parts = [];
@@ -22,7 +112,13 @@ export class Fires {
   setSpots(spots) {
     this.spots = spots.slice(0, 80);
     this.parts = [];
+    this.tongues = [];
+    const fr = mulberry(31);
     for (const s of this.spots) {
+      for (let k = 0, n = 5 + Math.round(s.size * 1.2); k < n; k++) { // (a bed of flames: taller ones in the middle, short ones round the edge)
+        const a = fr() * Math.PI * 2, rad = Math.sqrt(fr()) * s.size * 0.55;
+        this.tongues.push({ x: s.x + Math.cos(a) * rad, z: s.z + Math.sin(a) * rad, h: (1.3 + fr() * 1.9) * s.size * (1.15 - rad / (s.size * 1.1)), w: (0.7 + fr() * 0.6) * s.size, seed: fr(), f: 5 + fr() * 6 });
+      }
       for (let k = 0; k < SMOKE_PER_FIRE; k++) this.parts.push({ s, age: Math.random() * 14, life: 11 + Math.random() * 6, dx: (Math.random() - 0.5) * 2, dz: (Math.random() - 0.5) * 2, turn: Math.random() * 6 });
     }
   }
@@ -46,19 +142,16 @@ export class Fires {
         const g = 0.04 + k * 0.12;
         sm.add(x, y, z, size, [g, g * 0.92, g * 0.85], (1 - k) * 0.22 * this.level * Math.min(1, p.age * 2), p.turn + p.age * 0.2);
       }
-      for (const s of this.spots) {
-        for (let k = 0; k < 3; k++) {
-          const f = 0.75 + 0.25 * Math.sin(this.t * (9 + k * 3) + s.x);
-          const h = (0.6 + k * 0.5) * s.size;
-          fl.add(s.x + (k - 1) * 0.5 * s.size, h, s.z + Math.sin(k + s.z) * 0.4, s.size * (1.8 - k * 0.3) * f * this.level, [1.0, 0.45 + k * 0.12, 0.12], 0.55 * this.level, k);
-        }
+      for (const q of this.tongues) {
+        const flick = 0.82 + 0.18 * Math.sin(this.t * q.f + q.seed * 40) * Math.sin(this.t * q.f * 0.43 + q.seed * 9);
+        fl.add(q.x, 0.1, q.z, q.w * this.level, q.h * flick * this.level, q.seed);
       }
     }
     sm.commit();
-    fl.commit();
+    fl.commit(this.t);
     if (fog) {
       sm.fog(fog.color, fog.density);
-      fl.fog(fog.color, fog.density * 0.5);
+      fl.fog(fog.color, fog.density);
     }
   }
 
