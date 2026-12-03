@@ -2,7 +2,8 @@ import { sound } from '../../../shared/util/sound.js';
 
 // The lesson's own sounds, made in code like every other sound in the library (no audio files), through the
 // shared output so that ⚙ Settings › Sound: off silences them too.
-//   ambience(era)  the background of each moment: cicadas and the city in 1945, wind and fire after, birds later
+//   ambience(era)  the background of each moment: cicadas, sandals, trams and bicycle bells in 1945; wind, fire, distant collapses
+//                  and creaking timber after; birds, trams and a few vehicles in 1958; traffic and the crossing signal today
 //   drone()        the bomber, high overhead
 //   blast()        the explosion as it reaches you: a deep boom, then a long roar
 //   bell()         the Peace Bell
@@ -75,7 +76,64 @@ export class LessonAudio {
       nodes.push(s);
       return g;
     };
+    // small sounds used by several moments
+    const tone = (f, level, dur, delay = 0, type = 'sine') => { // a ringing note
+      const t = ctx.currentTime + delay;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type;
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(level, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(gain);
+      o.start(t);
+      o.stop(t + dur + 0.05);
+    };
+    const knock = (f, q, level, dur, delay = 0) => { // a short burst of filtered noise: a clack, a thud, a pop
+      const t = ctx.currentTime + delay;
+      const s = source(ctx, false);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(level, t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      s.connect(filter(ctx, 'bandpass', f, q)).connect(g).connect(gain);
+      s.start(t, Math.random() * 2, dur + 0.05);
+    };
+    const pass = (lo, hi, level, secs) => { // a vehicle passing: low noise swelling and fading, its pitch rising then falling
+      const t = ctx.currentTime;
+      const s = source(ctx);
+      const f = filter(ctx, 'lowpass', lo, 0.8);
+      f.frequency.setValueAtTime(lo, t);
+      f.frequency.linearRampToValueAtTime(hi, t + secs / 2);
+      f.frequency.linearRampToValueAtTime(lo, t + secs);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(level, t + secs / 2);
+      g.gain.linearRampToValueAtTime(0.0001, t + secs);
+      s.connect(f).connect(g).connect(gain);
+      s.start(t);
+      s.stop(t + secs + 0.1);
+    };
     if (era === 'before' || era === 'blast') {
+      // wooden sandals (geta) clacking along the street: a few steps, an uneven pace
+      timers.push(setInterval(() => {
+        if (Math.random() < 0.4) return;
+        const n = 3 + Math.floor(Math.random() * 5);
+        let d = 0;
+        for (let i = 0; i < n; i++) { d += 0.42 + Math.random() * 0.12; knock(1500 + (i % 2) * 260, 5, 0.035, 0.05, d); }
+      }, 4500));
+      // a tram rumbling by on its rails, and a bicycle bell now and then
+      timers.push(setInterval(() => {
+        if (Math.random() < 0.55) return;
+        pass(140, 320, 0.05, 6);
+        for (let i = 0; i < 12; i++) knock(900, 3, 0.012, 0.04, 1 + i * 0.45 + Math.random() * 0.1); // the clatter over the rail joints
+      }, 20000));
+      timers.push(setInterval(() => {
+        if (Math.random() < 0.7) return;
+        tone(2900, 0.012, 0.5);
+        tone(2900, 0.01, 0.5, 0.16);
+      }, 13000));
       // cicadas: a high, pulsing buzz that swells and fades; the city's murmur underneath
       const c = loopNoise('bandpass', 4600, 6, 0.0);
       const lfo = ctx.createOscillator();
@@ -114,6 +172,27 @@ export class LessonAudio {
       // wind, and fire crackling
       loopNoise('lowpass', 500, 0.6, 0.09);
       loopNoise('bandpass', 180, 0.8, 0.06);
+      // now and then something gives way far off (a dull thud and a slide of rubble), and a charred timber creaks
+      timers.push(setInterval(() => {
+        if (Math.random() < 0.45) return;
+        knock(70, 1.2, 0.12, 0.5);
+        for (let i = 0; i < 8; i++) knock(500 + Math.random() * 900, 1.5, 0.02, 0.12, 0.3 + Math.random() * 1.2);
+      }, 16000));
+      timers.push(setInterval(() => {
+        if (Math.random() < 0.5) return;
+        const t = ctx.currentTime;
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(150, t);
+        o.frequency.exponentialRampToValueAtTime(85, t + 1.4);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.012, t + 0.3);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
+        o.connect(filter(ctx, 'bandpass', 420, 4)).connect(g).connect(gain);
+        o.start(t);
+        o.stop(t + 1.6);
+      }, 11000));
       timers.push(setInterval(() => {
         const t = ctx.currentTime;
         for (let i = 0; i < 6; i++) {
@@ -133,6 +212,28 @@ export class LessonAudio {
     } else {
       // birds and a quiet city
       loopNoise('lowpass', 420, 0.5, 0.045);
+      if (era === 'today') {
+        // the traffic's hum, cars sweeping past, and the pedestrian crossing's two-note signal
+        loopNoise('lowpass', 260, 0.6, 0.06);
+        timers.push(setInterval(() => { if (Math.random() < 0.3) pass(220, 700, 0.04, 3 + Math.random() * 2); }, 2500));
+        timers.push(setInterval(() => {
+          if (Math.random() < 0.4) return;
+          for (let i = 0; i < 6; i++) tone(i % 2 ? 1180 : 1480, 0.012, 0.3, i * 0.45, 'triangle');
+        }, 14000));
+      } else {
+        // 1958: a few vehicles, a tram's bell, a bicycle bell
+        timers.push(setInterval(() => { if (Math.random() < 0.2) pass(180, 460, 0.035, 4); }, 4000));
+        timers.push(setInterval(() => {
+          if (Math.random() < 0.6) return;
+          tone(1320, 0.02, 0.6);
+          tone(1320, 0.02, 0.6, 0.18);
+        }, 10000));
+        timers.push(setInterval(() => {
+          if (Math.random() < 0.7) return;
+          tone(2900, 0.01, 0.5);
+          tone(2900, 0.008, 0.5, 0.16);
+        }, 15000));
+      }
       timers.push(setInterval(() => {
         if (Math.random() < 0.35) return;
         const t = ctx.currentTime;

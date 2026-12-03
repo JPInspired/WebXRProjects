@@ -40,6 +40,11 @@ function mats() {
     pebble: new THREE.MeshLambertMaterial({ color: 0x8d877d, flatShading: true }), // loose stones
     puddle: new THREE.MeshLambertMaterial({ color: 0x222d34, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), // wet patches in the road
     fence: new THREE.MeshLambertMaterial({ map: fenceTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // the plank fences in front of the houses
+    interior: new THREE.MeshBasicMaterial({ map: shopInteriorTexture(), color: 0xb8b8b8 }), // a shop seen through its open door, dimly lit
+    bicycle: new THREE.MeshLambertMaterial({ map: bicycleTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // bicycles leaning on walls
+    cloth: new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), // bedding airing over fences (coloured one by one)
+    hedge: new THREE.MeshLambertMaterial({ map: hedgeTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // clipped hedges behind the fences
+    shrub: new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), // garden shrubs (coloured one by one)
     blockWall: new THREE.MeshLambertMaterial({ map: blockWallTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // the block walls and hedges in front of houses today
     houseNew: new THREE.MeshLambertMaterial({ map: newFronts.map, bumpMap: newFronts.bump, bumpScale: 1 }), // the small houses and shops of 1958
     houseModern: new THREE.MeshLambertMaterial({ map: modernFronts.map, bumpMap: modernFronts.bump, bumpScale: 0.8 }), // and of today
@@ -55,6 +60,8 @@ function mats() {
     modern: new THREE.MeshLambertMaterial({ map: facadeTexture('modern'), normalMap: wall, ...relief(0.4) }),
     flatRoof: new THREE.MeshLambertMaterial({ color: 0x77736c }),
     rubble: new THREE.MeshLambertMaterial({ color: 0x8c8278, map: detail('debris_d', 2, 2), normalMap: detail('debris_n', 2, 2), ...relief(1) }),
+    tileScrap: new THREE.MeshLambertMaterial({ map: roof, side: THREE.DoubleSide }), // loose roof tiles lying on the ruins
+    sheetScrap: new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), // bent sheets of rusty iron
     char: new THREE.MeshLambertMaterial({ color: 0x1c1816 }),
     bark: new THREE.MeshLambertMaterial({ map: barkTexture(false) }),
     barkBurnt: new THREE.MeshLambertMaterial({ map: barkTexture(true) }),
@@ -67,6 +74,9 @@ function mats() {
     iron: new THREE.MeshLambertMaterial({ color: 0x2b2b2d }), // drain grates and manhole covers
     postBox: new THREE.MeshLambertMaterial({ color: 0xa8231c }), // the red pillar post boxes
     tinted: new THREE.MeshLambertMaterial({ color: 0xffffff }), // plain boxes coloured one by one: vending machines, shop signs
+    benchWood: new THREE.MeshLambertMaterial({ color: 0x7d5c3d }), // park benches
+    boatWood: new THREE.MeshLambertMaterial({ color: 0x5b4636 }), // river boats: tarred wood
+    boatWhite: new THREE.MeshLambertMaterial({ color: 0xe2e2dc }), // and today's, in fibreglass
     signalRed: new THREE.MeshBasicMaterial({ color: 0xc8322a }),
     signalGreen: new THREE.MeshBasicMaterial({ color: 0x2fae6a }),
     wire: new THREE.LineBasicMaterial({ color: 0x222222, transparent: true, opacity: 0.6 }),
@@ -290,6 +300,86 @@ function onDeck(x, z) {
   return (Math.abs(z - BRIDGE.z) < BRIDGE.w / 2 + 0.5 && x > BRIDGE.x0 && x < BRIDGE.x1) || (Math.abs(x - s.x) < s.w / 2 + 0.5 && z > s.z0 && z < s.z1);
 }
 
+/** A shop's inside seen through its door: a dark room, shelves of jars and boxes, a counter, a warm lamp. */
+function shopInteriorTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const g = c.getContext('2d');
+  const r = rng(71);
+  const wall = g.createLinearGradient(0, 0, 0, 128);
+  wall.addColorStop(0, '#3a2a1c'); wall.addColorStop(1, '#1a120b');
+  g.fillStyle = wall;
+  g.fillRect(0, 0, 128, 128);
+  for (const y of [18, 48, 78]) { // three shelves of goods
+    g.fillStyle = '#5a4128'; g.fillRect(6, y + 22, 116, 4);
+    for (let x = 10; x < 116; x += 11) { g.fillStyle = `hsl(${Math.floor(r() * 360)}, ${25 + r() * 25}%, ${28 + r() * 24}%)`; g.fillRect(x, y + 6 + r() * 6, 8, 16 - r() * 6); }
+  }
+  g.fillStyle = '#6b4a2e'; g.fillRect(0, 104, 128, 24); // the counter
+  g.fillStyle = '#8c6a44'; g.fillRect(0, 104, 128, 4);
+  const lamp = g.createRadialGradient(64, 8, 2, 64, 8, 70); // a warm lamp overhead
+  lamp.addColorStop(0, 'rgba(255,214,140,0.8)'); lamp.addColorStop(1, 'rgba(255,214,140,0)');
+  g.fillStyle = lamp; g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** A bicycle seen from the side: two wheels, a frame, handlebars and a saddle, dark on see-through (alpha-tested). */
+function bicycleTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 150;
+  const g = c.getContext('2d');
+  g.strokeStyle = '#1c1b1a';
+  g.fillStyle = '#1c1b1a';
+  g.lineWidth = 6;
+  for (const x of [58, 198]) { g.beginPath(); g.arc(x, 92, 46, 0, Math.PI * 2); g.stroke(); } // the wheels
+  g.lineWidth = 7;
+  g.beginPath(); // the frame
+  g.moveTo(58, 92); g.lineTo(106, 44); g.lineTo(168, 44); g.lineTo(198, 92); // rear wheel to saddle post, top bar, fork
+  g.moveTo(106, 44); g.lineTo(122, 92); g.lineTo(58, 92); // seat stay, chain stay
+  g.moveTo(122, 92); g.lineTo(168, 44); // down tube
+  g.stroke();
+  g.lineWidth = 5;
+  g.beginPath(); g.moveTo(168, 44); g.lineTo(176, 18); g.lineTo(196, 14); g.stroke(); // the handlebars
+  g.fillRect(92, 32, 30, 9); // the saddle
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+/** A small flat-bottomed river boat, 4.5 m long, pointed at both ends, with three seats across it; its bottom at y 0, its length along x. */
+function boatHull() {
+  const s = new THREE.Shape();
+  s.moveTo(-2.25, 0);
+  s.quadraticCurveTo(-1.3, -0.66, 0.4, -0.55);
+  s.quadraticCurveTo(1.7, -0.45, 2.3, 0);
+  s.quadraticCurveTo(1.7, 0.45, 0.4, 0.55);
+  s.quadraticCurveTo(-1.3, 0.66, -2.25, 0);
+  const hull = new THREE.ExtrudeGeometry(s, { depth: 0.5, bevelEnabled: false, curveSegments: 5 }).rotateX(-Math.PI / 2);
+  const seats = [-0.9, 0.2, 1.2].map((x) => new THREE.BoxGeometry(0.16, 0.06, 1.0).translate(x, 0.42, 0).toNonIndexed());
+  return mergeGeometries([hull.toNonIndexed(), ...seats], false);
+}
+
+/** A clipped hedge: dense dark leaves with an uneven top edge, see-through above it (alpha-tested). */
+function hedgeTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 64;
+  const g = c.getContext('2d');
+  const r = rng(53);
+  g.fillStyle = '#254a22';
+  g.fillRect(0, 14, 256, 50);
+  for (let x = 0; x < 256; x += 5) { g.fillStyle = '#254a22'; g.beginPath(); g.arc(x, 14 + r() * 6, 7 + r() * 3, 0, Math.PI * 2); g.fill(); } // the top edge
+  for (let i = 0; i < 700; i++) { g.fillStyle = `hsl(${90 + r() * 40}, ${35 + r() * 25}%, ${14 + r() * 22}%)`; g.beginPath(); g.arc(r() * 256, 12 + r() * 52, 2 + r() * 4, 0, Math.PI * 2); g.fill(); }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
 /** A row of concrete balusters with see-through gaps (a bridge's balustrade): the gaps are alpha-tested. */
 function balusterTexture() {
   const c = document.createElement('canvas');
@@ -453,6 +543,16 @@ function facing(x, z) {
 
 const inRect = (x, z, R, m = 0) => x > R.x0 - m && x < R.x1 + m && z > R.z0 - m && z < R.z1 + m;
 const onIsland = (x, z) => x > ISLAND.x0 && x < ISLAND.x1 && z > ISLAND.z0;
+// the park's gravel paths (the ground picture paints them, and the benches and lamps stand along them): from, to, width
+const PARK_PATHS = [
+  { from: PARK.museum, to: PARK.cenotaph, w: 6 },
+  { from: PARK.cenotaph, to: [-72, 171], w: 6 },
+  { from: [-180, FORK_Z + 10], to: PARK.monument, w: 3.5 },
+  { from: PARK.monument, to: PARK.bell, w: 3.5 },
+  { from: PARK.bell, to: [-80, 150], w: 3.5 },
+  { from: PARK.monument, to: [-150, 230], w: 3.5 },
+  { from: [-215, 100], to: [-140, 300], w: 3.5 },
+];
 const PARK_AREA = { x0: ISLAND.x0, x1: ISLAND.x1, z0: FORK_Z, z1: 360 };
 
 // ───────────── the city ─────────────
@@ -488,6 +588,16 @@ export class City {
       puddle: new THREE.CircleGeometry(0.5, 9).rotateX(-Math.PI / 2), // (flat water: 9 triangles)
       lantern: new THREE.CylinderGeometry(0.5, 0.42, 1, 6, 1, true), // (a paper lantern: six sides, open ends, 1 m tall at scale 1)
       heap: rubbleHeap(),
+      bench: mergeGeometries([
+        new THREE.BoxGeometry(1.8, 0.07, 0.5).translate(0, 0.46, 0), // the seat
+        new THREE.BoxGeometry(1.8, 0.45, 0.06).translate(0, 0.78, -0.22), // the back
+        new THREE.BoxGeometry(0.08, 0.46, 0.46).translate(-0.78, 0.23, 0),
+        new THREE.BoxGeometry(0.08, 0.46, 0.46).translate(0.78, 0.23, 0),
+      ], false), // (a park bench, its back to -z: 48 triangles)
+      parkLampPole: new THREE.CylinderGeometry(0.06, 0.09, 3.6, 6).translate(0, 1.8, 0),
+      parkLampGlobe: new THREE.SphereGeometry(0.28, 8, 6).translate(0, 3.75, 0),
+      boat: boatHull(),
+      stump: new THREE.CylinderGeometry(0.4, 0.55, 1, 6).translate(0, 0.5, 0), // (a chimney stump, such as a bathhouse's: 24 triangles)
       heapFar: rubbleHeap(6, 1), // the far city's mounds: seen from hundreds of metres, so a six-sided cone (6 triangles)
       trunk: new THREE.CylinderGeometry(0.6, 1, 1, 7, 1).translate(0, 0.5, 0),
       canopy: leafCluster(),
@@ -536,7 +646,9 @@ export class City {
     g.add(new THREE.Mesh(mergeGeometries(coping.map((x) => x.toNonIndexed()), false), M.concreteLight));
     // stone landing steps down to the water at intervals (Hiroshima's river banks had them for the boats), each 3 m wide, ten steps
     const steps = [];
-    const landing = (x, z, away) => { // away: +1 if the water lies to the east of the wall at x, -1 if to the west
+    this.landings = []; // (where boats are moored: see moor)
+    const landing = (x, z, away) => {
+      this.landings.push({ x, z, away }); // away: +1 if the water lies to the east of the wall at x, -1 if to the west
       for (let i = 0; i < 10; i++) {
         const top = -i * 0.25, hgt = top - (WATER_Y - 1.2);
         steps.push(new THREE.BoxGeometry(0.32, hgt, 3).translate(x + away * (0.16 + i * 0.32), top - hgt / 2, z));
@@ -590,6 +702,7 @@ export class City {
     e.ground = ground(era);
     group.add(e.ground);
     group.add(this.bridge(era));
+    if (era !== 'after') this.moor(e);
     if (era === 'before' || era === 'blast') this.buildBefore(e);
     else if (era === 'after') this.buildAfter(e);
     else this.buildPeace(e, era);
@@ -876,7 +989,8 @@ export class City {
    * along the eaves. They share each house's place and turn, so they fall with it when the blast wave reaches it (Blast.js).
    */
   houseTrim(bodies, roofs, walk, lanterns = false, fenceMaterial = M.fence) {
-    const plinths = [], ridges = [], fascias = [], soffits = [], contacts = [], fences = [], paving = [], lamps = [];
+    const plinths = [], ridges = [], fascias = [], soffits = [], contacts = [], fences = [], paving = [], lamps = [], hedges = [], shrubs = [], interiors = [], bikes = [], cloths = [], crates = [];
+    const gardenHedges = fenceMaterial !== M.blockWall; // (today's walls come with their own hedge)
     for (const b of bodies.flat()) if (b.sx < 10) contacts.push({ x: b.x, z: b.z, y: 0.04, sx: (b.sx + 2.4) * 2, sy: 1, sz: (b.sz + 2.4) * 2, ry: b.ry, dist: b.dist });
     // a low plank fence across the front of each house, with a gap in the middle for the gate: walkers go through the gate, not the fence
     for (const b of bodies.flat()) {
@@ -890,13 +1004,46 @@ export class City {
         const lz = b.z + az * (b.sx / 2 - 0.55) + fz * (b.sz / 2 + 0.16);
         lamps.push({ x: lx, z: lz, y: b.sy - 1.05, sx: 0.36, sy: 0.42, sz: 0.36, ry: b.ry, dist: b.dist });
       }
+      // the garden behind the fence: a clipped hedge along some fences, and a shrub or two in the yard (each house its own mix)
+      const mix = Math.abs(b.x * 7 + b.z * 13) | 0;
       for (const side of [-1, 1]) {
         const along = side * (GATE / 2 + L / 2);
         const x = b.x + ax * along + fx * out, z = b.z + az * along + fz * out;
         fences.push({ x, z, y: 0, sx: L, sy: 1, sz: 1, ry: b.ry, dist: b.dist });
+        if (gardenHedges && mix % 5 < 3) hedges.push({ x: x - fx * 0.25, z: z - fz * 0.25, y: 0, sx: L, sy: 0.6 + (mix % 4) * 0.12, sz: 1, ry: b.ry, dist: b.dist });
+        if (mix % 3 === (side > 0 ? 0 : 1)) shrubs.push({ x: x - fx * 0.5 - ax * side * 0.4, z: z - fz * 0.5 - az * side * 0.4, y: 0.2, sx: 0.8 + (mix % 5) * 0.1, sy: 0.6 + (mix % 3) * 0.15, sz: 0.8 + (mix % 4) * 0.1, ry: mix, c: new THREE.Color().setHSL(0.24 + (mix % 7) * 0.012, 0.35, 0.16 + (mix % 5) * 0.03), dist: b.dist });
         const hx = Math.abs(ax) * L / 2 + Math.abs(fx) * 0.15, hz = Math.abs(az) * L / 2 + Math.abs(fz) * 0.15;
         walk?.block(x - hx, z - hz, x + hx, z + hz, 0);
       }
+    }
+    // life in the street in 1945 (the same flag as the lanterns): shop doors standing open on a lit shelf and counter, produce crates
+    // by the shops, bicycles leaning on walls, bedding airing over the fences. They stand on each house's place, so they fall with it.
+    if (lanterns) {
+      bodies.forEach((list, kind) => {
+        const shop = kind < 2; // (the first two kinds of house are shops)
+        for (const b of list) {
+          if (b.sx >= 10) continue;
+          const ax = Math.cos(b.ry), az = -Math.sin(b.ry), fx = Math.sin(b.ry), fz = Math.cos(b.ry);
+          const mix = Math.abs(b.x * 7 + b.z * 13) | 0;
+          const front = (lat, out) => ({ x: b.x + ax * lat + fx * (b.sz / 2 + out), z: b.z + az * lat + fz * (b.sz / 2 + out) });
+          if (shop) {
+            const doorH = 0.414 * (b.sy > 4 ? b.sy / 2 : b.sy); // (the doorway's height in the shop-front picture)
+            interiors.push({ ...front(0.234 * b.sx, 0.03), y: 0, sx: 0.36 * b.sx, sy: doorH, sz: 1, ry: b.ry, dist: b.dist });
+            if (mix % 3 === 0) {
+              const p = front(-0.2 * b.sx, 0.55);
+              crates.push({ ...p, y: 0, sx: 0.8, sy: 0.32, sz: 0.55, ry: b.ry, c: new THREE.Color(0x6b5238), dist: b.dist });
+              crates.push({ ...p, y: 0.32, sx: 0.7, sy: 0.14, sz: 0.46, ry: b.ry, c: new THREE.Color([0x4f8a3a, 0xd9822b, 0xb83a2e, 0x6fa04a][mix % 4]), dist: b.dist });
+            }
+          } else if (mix % 6 === 1) {
+            bikes.push({ ...front(-(b.sx / 2 - 1.3), 0.12), y: 0, sx: 1.7, sy: 1.0, sz: 1, ry: b.ry, dist: b.dist });
+          }
+          if (mix % 8 === 2) { // bedding over the fence rail, to the left of the gate
+            const GATE = 2.4, L = (b.sx + 0.6 - GATE) / 2;
+            const p = front(-(GATE / 2 + L / 2), 1.0);
+            cloths.push({ ...p, y: 0.4, sx: Math.min(L * 0.8, 1.4), sy: 0.75, sz: 1, ry: b.ry, c: new THREE.Color([0x2b3f6b, 0xe8e4d8, 0xc4637a, 0xd1a23a][(mix >> 3) % 4]), dist: b.dist });
+          }
+        }
+      });
     }
     for (const b of bodies.flat()) if (b.sx < 10) plinths.push({ x: b.x, z: b.z, y: 0, sx: b.sx + 0.26, sy: 0.42, sz: b.sz + 0.26, ry: b.ry, dist: b.dist });
     for (const rf of roofs) {
@@ -908,6 +1055,12 @@ export class City {
     return [
       { mesh: instanced(this.geo.contact, M.contact, contacts), list: contacts, roof: true },
       { mesh: instanced(this.geo.fence, fenceMaterial, fences), list: fences, roof: true },
+      { mesh: instanced(this.geo.fence, M.hedge, hedges), list: hedges, roof: true },
+      { mesh: instanced(this.geo.stone, M.shrub, shrubs), list: shrubs, roof: true },
+      { mesh: instanced(this.geo.fence, M.interior, interiors), list: interiors, roof: true },
+      { mesh: instanced(this.geo.fence, M.bicycle, bikes), list: bikes, roof: true },
+      { mesh: instanced(this.geo.fence, M.cloth, cloths), list: cloths, roof: true },
+      { mesh: instanced(this.geo.box, M.tinted, crates), list: crates, roof: true },
       { mesh: instanced(this.geo.contact, M.paving, paving), list: paving, roof: true },
       { mesh: instanced(this.geo.lantern, M.lantern, lamps), list: lamps, roof: true },
       { mesh: instanced(this.geo.plinth, M.plinth, plinths), list: plinths, roof: true },
@@ -924,8 +1077,8 @@ export class City {
     group.add(hallRuin(false));
     hallFootprint(walk, true);
     const list = plots(1, (x, z) => inRect(x, z, HALL_AREA) || inRect(x, z, HYPO_SITE, 4));
-    const heaps = [], farHeaps = [], posts = [], shells = [];
-    const r = rng(2);
+    const heaps = [], farHeaps = [], posts = [], shells = [], tiles = [], sheets = [], beams = [], stumps = [];
+    const r = rng(2), sr = rng(5);
     for (const p of list) {
       const conc = !p.far && (Math.abs(p.z - AIOI_ST.z) < 30 || (p.x > 60 && p.x < 180 && p.z > 20 && p.z < 140)) && p.r < 0.12;
       const turned = Math.abs(Math.sin(p.facing)) > 0.5;
@@ -939,7 +1092,26 @@ export class City {
       const w = p.far ? 15 + r() * 3 : 5.6 + r() * 1.6;
       const d = p.far ? 18 + r() * 4 : 7 + r() * 1.6;
       const tone = new THREE.Color().setHSL(0.06, 0.08 + r() * 0.1, 0.18 + r() * 0.22);
-      (p.far ? farHeaps : heaps).push({ x: p.x, z: p.z, sx: w * 1.1, sy: 0.6 + r() * 1.1, sz: d * 1.05, ry: p.facing + (r() - 0.5) * 0.4, c: tone });
+      const heap = { x: p.x, z: p.z, sx: w * 1.1, sy: 0.6 + r() * 1.1, sz: d * 1.05, ry: p.facing + (r() - 0.5) * 0.4, c: tone };
+      (p.far ? farHeaps : heaps).push(heap);
+      if (!p.far) { // what the fire left lying on each ruin: roof tiles, rusty iron, charred beams, and now and then a bathhouse chimney
+        const spot = () => { // a place on the mound: its position and the height of the mound there
+          const u = (sr() - 0.5) * 1.5, v = (sr() - 0.5) * 1.5;
+          const lx = u * heap.sx / 2, lz = v * heap.sz / 2;
+          return { x: heap.x + Math.cos(heap.ry) * lx + Math.sin(heap.ry) * lz, z: heap.z - Math.sin(heap.ry) * lx + Math.cos(heap.ry) * lz, y: heap.sy * Math.sqrt(Math.max(0, 1 - (u * u + v * v) * 0.6)) * 0.85 };
+        };
+        for (let k = 0; k < 5; k++) {
+          const s = spot(), q = 0.6 + sr() * 0.7;
+          tiles.push({ ...s, y: s.y + 0.04, sx: q, sy: 1, sz: q * 0.8, ry: sr() * 3, tilt: [(sr() - 0.5) * 0.9, (sr() - 0.5) * 0.9], c: new THREE.Color().setHSL(0.6, 0.06, 0.2 + sr() * 0.2) });
+        }
+        for (let k = 0; k < 2; k++) {
+          if (sr() < 0.4) continue;
+          const s = spot();
+          sheets.push({ ...s, y: s.y + 0.05, sx: 1.4 + sr(), sy: 1, sz: 0.9 + sr() * 0.5, ry: sr() * 3, tilt: [(sr() - 0.5) * 1.2, (sr() - 0.5) * 1.2], c: new THREE.Color().setHSL(0.05 + sr() * 0.03, 0.4, 0.08 + sr() * 0.08) });
+        }
+        if (sr() < 0.55) { const s = spot(); beams.push({ ...s, sx: 2.5 + sr() * 3, sy: 0.17, sz: 0.2, ry: sr() * 3, tilt: [(sr() - 0.5) * 0.7, (sr() - 0.5) * 0.7] }); }
+        if (sr() < 0.07) { const s = spot(); stumps.push({ ...s, y: 0, sx: 1, sy: 2.2 + sr() * 2.5, sz: 1, ry: sr() * 3, tilt: [(sr() - 0.5) * 0.12, (sr() - 0.5) * 0.12] }); }
+      }
       if (!p.far && r() < 0.35) {
         for (let k = 0; k < 2; k++) posts.push({ x: p.x + (r() - 0.5) * w * 0.7, z: p.z + (r() - 0.5) * d * 0.7, sx: 0.16, sy: 1.5 + r() * 2.2, sz: 0.16, ry: r() * 3, tilt: [(r() - 0.5) * 0.7, (r() - 0.5) * 0.7] });
       }
@@ -949,6 +1121,7 @@ export class City {
     walk.block(101, 98, 123, 114);
     group.add(instanced(this.geo.heap, M.rubble, heaps), instanced(this.geo.heapFar, M.rubble, farHeaps));
     group.add(instanced(this.geo.box, M.char, posts));
+    group.add(instanced(this.geo.contact, M.tileScrap, tiles), instanced(this.geo.contact, M.sheetScrap, sheets), instanced(this.geo.box, M.char, beams), instanced(this.geo.stump, M.char, stumps));
     group.add(instanced(this.geo.box, M.concreteBurnt, shells));
     e.trees = this.trees(e, 'after');
     this.trams(e, 'after');
@@ -1102,6 +1275,35 @@ export class City {
       this.bellLog = log;
       this.bellBody = b;
     }
+    // benches and lamps along the gravel paths, on alternate sides (benches face the path), and flower beds round the plaza
+    const benches = [], lampPosts = [], beds = [];
+    const pr = rng(today ? 61 : 62);
+    for (const { from: a, to: b, w } of PARK_PATHS) {
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const dx = (b[0] - a[0]) / len, dz = (b[1] - a[1]) / len;
+      let side = 1;
+      for (let t = 14 + pr() * 6; t < len - 8; t += 22 + pr() * 6, side = -side) {
+        const px = a[0] + dx * t, pz = a[1] + dz * t;
+        const nx = -dz * side, nz = dx * side; // the side the bench stands on
+        const x = px + nx * (w / 2 + 0.9), z = pz + nz * (w / 2 + 0.9);
+        if (!walk.ok(x, z) || inWater(x, z) || onStreet(x, z)) continue;
+        benches.push({ x, z, y: 0, sx: 1, sy: 1, sz: 1, ry: Math.atan2(-nx, -nz) });
+        walk.block(x - 0.9, z - 0.5, x + 0.9, z + 0.5, 0);
+        if (pr() < 0.5) {
+          const lx = px - nx * (w / 2 + 0.6) + dx * 3, lz = pz - nz * (w / 2 + 0.6) + dz * 3;
+          if (walk.ok(lx, lz) && !inWater(lx, lz)) { lampPosts.push({ x: lx, z: lz, y: 0, sx: 1, sy: 1, sz: 1, ry: 0 }); walk.block(lx - 0.12, lz - 0.12, lx + 0.12, lz + 0.12, 0); }
+        }
+      }
+    }
+    for (let i = 0; i < 18; i++) { // flower beds in a ring round the plaza
+      const a = (i / 18) * Math.PI * 2 + pr() * 0.2, rad = 1.12 + pr() * 0.08;
+      const x = PARK.cenotaph[0] + Math.cos(a) * 22 * rad, z = PARK.cenotaph[1] + Math.sin(a) * 16 * rad;
+      if (!walk.ok(x, z) || inWater(x, z)) continue;
+      for (let k = 0; k < 3; k++) beds.push({ x: x + (pr() - 0.5) * 2.4, z: z + (pr() - 0.5) * 2.4, y: 0.1, sx: 0.8 + pr() * 0.5, sy: 0.35, sz: 0.8 + pr() * 0.5, ry: pr() * 6, c: new THREE.Color([0xd8485f, 0xf2c230, 0xf0eee6, 0xe98aa0, 0x9b6bd1][Math.floor(pr() * 5)]) });
+    }
+    if (benches.length) g.add(instanced(this.geo.bench, M.benchWood, benches));
+    if (lampPosts.length) g.add(instanced(this.geo.parkLampPole, M.concreteLight, lampPosts), instanced(this.geo.parkLampGlobe, M.globe, lampPosts));
+    if (beds.length) g.add(instanced(this.geo.stone, M.tinted, beds));
     // oleanders in flower along the riverside
     const bushes = [], blossoms = [];
     const fr = rng(today ? 8 : 9);
@@ -1127,13 +1329,15 @@ export class City {
   trees(e, era) {
     const r = rng(era === 'today' ? 15 : 14);
     const list = [];
+    // the kinds in the streets and the park: mostly broad camphor-like trees, with pines, tall narrow cypresses and yellow-green ginkgos
+    const pick = (v) => (v < 0.28 ? 'pine' : v < 0.4 ? 'cypress' : v < 0.52 ? 'ginkgo' : 'leafy');
     // willows and pines along the riverside paths, a few in the hall's garden and in the streets
     for (let z = -140; z < 330; z += 20 + r() * 10) list.push({ x: -16.2 + r() * 0.8, z, kind: 'willow' });
     for (let x = -4; x < 26; x += 7) list.push({ x, z: -20 + r() * 2, kind: 'pine' }), list.push({ x, z: 25 + r() * 2, kind: 'pine' });
     for (let i = 0; i < 140; i++) {
       const x = -10 + r() * 260, z = -140 + r() * 460;
       if (onStreet(x, z) || inWater(x, z) || r() < 0.6) continue;
-      list.push({ x, z, kind: r() < 0.4 ? 'pine' : 'leafy' });
+      list.push({ x, z, kind: pick(r()) });
     }
     if (era === 'rebuilt' || era === 'today') {
       // the park's trees (young in 1958, grown today)
@@ -1141,7 +1345,7 @@ export class City {
         const x = ISLAND.x0 + 6 + r() * (ISLAND.x1 - ISLAND.x0 - 12), z = FORK_Z + 10 + r() * 330;
         const nearAxis = Math.abs((x - PARK.cenotaph[0]) * 0.92 + (z - PARK.cenotaph[1]) * 0.39) < 22;
         if (nearAxis || r() < 0.3 || Math.hypot(x - PARK.monument[0], z - PARK.monument[1]) < 14 || Math.hypot(x - PARK.bell[0], z - PARK.bell[1]) < 8) continue;
-        list.push({ x, z, kind: r() < 0.3 ? 'pine' : 'leafy', park: true });
+        list.push({ x, z, kind: pick(r() * 0.75), park: true });
       }
     }
     const trunks = [], crowns = [];
@@ -1149,7 +1353,7 @@ export class City {
     for (const t of list) {
       const young = era === 'rebuilt' && t.park;
       const s = (young ? 0.45 : 1) * (0.8 + r() * 0.5);
-      const h = (t.kind === 'pine' ? 7 : t.kind === 'willow' ? 6 : 8) * s;
+      const h = ({ pine: 7, willow: 6, cypress: 10, ginkgo: 9 }[t.kind] ?? 8) * s;
       if (burnt) {
         // the blast stripped and charred the trees; many were snapped
         trunks.push({ x: t.x, z: t.z, sx: 0.28 * s, sy: h * (0.35 + r() * 0.5), sz: 0.28 * s, ry: r() * 6, tilt: [(r() - 0.5) * 0.3, (r() - 0.5) * 0.3] });
@@ -1161,13 +1365,17 @@ export class City {
       // lighter or darker than its tree.
       const base = t.kind === 'pine' ? [0.34 + r() * 0.06, 0.32 + r() * 0.12, 0.12 + r() * 0.06]
         : t.kind === 'willow' ? [0.21 + r() * 0.04, 0.34 + r() * 0.12, 0.22 + r() * 0.07]
+          : t.kind === 'cypress' ? [0.36 + r() * 0.04, 0.3 + r() * 0.1, 0.1 + r() * 0.04]
+            : t.kind === 'ginkgo' ? [0.17 + r() * 0.03, 0.45 + r() * 0.12, 0.2 + r() * 0.06]
           : [0.23 + r() * 0.12, 0.3 + r() * 0.2, 0.13 + r() * 0.09];
       if (era === 'today') base[2] += 0.02;
       const tone = () => new THREE.Color().setHSL(base[0] + (r() - 0.5) * 0.025, base[1], Math.max(0.07, base[2] + (r() - 0.5) * 0.07));
-      const clumps = t.kind === 'pine' ? 5 : 6;
+      const clumps = t.kind === 'pine' ? 5 : t.kind === 'cypress' ? 5 : 6;
       for (let k = 0; k < clumps; k++) {
         const a = r() * Math.PI * 2, o = (k === 0 ? 0 : 0.9 + r() * 0.5) * s;
         if (t.kind === 'willow') crowns.push({ x: t.x + Math.cos(a) * o, y: h * (0.45 + r() * 0.2), z: t.z + Math.sin(a) * o, sx: 1.8 * s, sy: 2.6 * s, sz: 1.8 * s, ry: r() * 6, c: tone() });
+        else if (t.kind === 'cypress') crowns.push({ x: t.x + Math.cos(a) * o * 0.3, y: h * (0.3 + k * 0.14), z: t.z + Math.sin(a) * o * 0.3, sx: 1.05 * s, sy: 1.9 * s, sz: 1.05 * s, ry: r() * 6, c: tone() }); // a tall narrow column
+        else if (t.kind === 'ginkgo') crowns.push({ x: t.x + Math.cos(a) * o * 0.8, y: h * (0.5 + r() * 0.35), z: t.z + Math.sin(a) * o * 0.8, sx: 1.4 * s, sy: 2.1 * s, sz: 1.4 * s, ry: r() * 6, c: tone() }); // an upright oval
         else if (t.kind === 'pine') crowns.push({ x: t.x + Math.cos(a) * o * 1.6, y: h * (0.62 + k * 0.1), z: t.z + Math.sin(a) * o * 1.6, sx: 1.7 * s, sy: 0.7 * s, sz: 1.5 * s, ry: r() * 6, c: tone() });
         else crowns.push({ x: t.x + Math.cos(a) * o * 1.2, y: h * (0.62 + r() * 0.3), z: t.z + Math.sin(a) * o * 1.2, sx: 1.7 * s, sy: 1.4 * s, sz: 1.7 * s, ry: r() * 6, c: tone() });
       }
@@ -1319,10 +1527,31 @@ export class City {
   }
 
   /** Every frame: the water moves, the trams run. */
+  /** Boats moored by the landing steps (not after the blast), riding the water a little. */
+  moor(e) {
+    const mat = e.era === 'today' ? M.boatWhite : M.boatWood;
+    e.boats = [];
+    this.landings.forEach((L, i) => {
+      for (const k of [0, 1]) {
+        if ((i + k) % 3 === 2) continue; // not every mooring has a boat
+        const m = new THREE.Mesh(this.geo.boat, mat);
+        m.position.set(L.x + L.away * (4.4 + k * 0.5), WATER_Y - 0.12, L.z + (k ? -4.6 : 4.2));
+        m.rotation.y = Math.PI / 2 + (((i * 7 + k * 3) % 5) - 2) * 0.05; // lying along the bank
+        m.userData.phase = i * 1.7 + k;
+        e.group.add(m);
+        e.boats.push(m);
+      }
+    });
+  }
+
   update(dt, t) {
     this.water.uniforms.time.value = t;
     const e = this.current;
     if (!e) return;
+    for (const b of e.boats ?? []) { // the boats ride the water
+      b.position.y = WATER_Y - 0.12 + Math.sin(t * 0.9 + b.userData.phase) * 0.035;
+      b.rotation.z = Math.sin(t * 0.7 + b.userData.phase * 2) * 0.02;
+    }
     for (const tr of e.trams) {
       if (tr.wait > 0) { tr.wait -= dt; continue; }
       tr.mesh.position.x += tr.dir * tr.speed * dt;
@@ -1422,18 +1651,12 @@ function ground(era) {
     g.fillStyle = era === 'today' ? '#6f8f4e' : '#7f8f58';
     g.fillRect(X(ISLAND.x0), Z(FORK_Z), (ISLAND.x1 - ISLAND.x0) * k, (360 - FORK_Z) * k);
     g.strokeStyle = '#c9bfa6';
-    g.lineWidth = 6 * k;
-    g.beginPath();
-    g.moveTo(X(PARK.museum[0]), Z(PARK.museum[1]));
-    g.lineTo(X(PARK.cenotaph[0]), Z(PARK.cenotaph[1]));
-    g.lineTo(X(-72), Z(171));
-    g.stroke();
     g.fillStyle = '#c9bfa6';
     g.beginPath();
     g.ellipse(X(PARK.cenotaph[0]), Z(PARK.cenotaph[1]), 22 * k, 16 * k, 0, 0, Math.PI * 2);
     g.fill();
-    g.lineWidth = 3.5 * k;
-    for (const [a, b] of [[[-180, FORK_Z + 10], PARK.monument], [PARK.monument, PARK.bell], [PARK.bell, [-80, 150]], [PARK.monument, [-150, 230]], [[-215, 100], [-140, 300]]]) {
+    for (const { from: a, to: b, w } of PARK_PATHS) {
+      g.lineWidth = w * k;
       g.beginPath();
       g.moveTo(X(a[0]), Z(a[1]));
       g.lineTo(X(b[0]), Z(b[1]));
