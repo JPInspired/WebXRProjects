@@ -15,17 +15,17 @@ const SKY_SUN = { angle: THREE.MathUtils.degToRad(36.1), elevation: 43 };
 
 export const LOOKS = {
   // 8:00 on a clear August morning: the sun low in the east
-  before: { skyMix: 1, exposure: 1.4, top: 0x3f7fc6, horizon: 0xc9dceb, fog: 0xc9d8e2, fogDensity: 0.00045, sun: sunDir(88, SKY_SUN.elevation), sunColor: 0xfff1d8, sunPower: 2.6, hemiSky: 0xcfe4ff, hemiGround: 0x8a7b66, hemiPower: 1.5, ground: 1.05, waterDeep: 0x2c4a52, waterSky: 0x9fbfd6, sunDisc: 1 },
+  before: { skyMix: 1, exposure: 1.4, top: 0x3f7fc6, horizon: 0xc9dceb, fog: 0xc9d8e2, fogDensity: 0.00045, sun: sunDir(88, SKY_SUN.elevation), sunColor: 0xfff1d8, sunPower: 2.6, hemiSky: 0xcfe4ff, hemiGround: 0x8a7b66, hemiPower: 1.5, ground: 1.05, waterDeep: 0x2c4a52, sunDisc: 1 },
   // the same afternoon: smoke over everything, a dim orange sun
-  after: { skyMix: 0, exposure: 2.3, top: 0x3b302b, horizon: 0x9b6f4d, fog: 0x7c624e, fogDensity: 0.0036, sun: sunDir(250, 38), sunColor: 0xffb26a, sunPower: 1.4, hemiSky: 0xb38a68, hemiGround: 0x3a2f28, hemiPower: 1.15, ground: 0.8, waterDeep: 0x2a2420, waterSky: 0x7a5a44, sunDisc: 0.6 },
+  after: { skyMix: 0, exposure: 2.3, top: 0x3b302b, horizon: 0x9b6f4d, fog: 0x7c624e, fogDensity: 0.0036, sun: sunDir(250, 38), sunColor: 0xffb26a, sunPower: 1.4, hemiSky: 0xb38a68, hemiGround: 0x3a2f28, hemiPower: 1.15, ground: 0.8, waterDeep: 0x2a2420, sunDisc: 0.6 },
   // 1958: a fine day
-  rebuilt: { skyMix: 1, exposure: 1.4, top: 0x4a86c4, horizon: 0xd3e1ea, fog: 0xd0dbe2, fogDensity: 0.0005, sun: sunDir(140, SKY_SUN.elevation), sunColor: 0xfff4e0, sunPower: 2.7, hemiSky: 0xd6e8ff, hemiGround: 0x8f8a78, hemiPower: 1.5, ground: 1.05, waterDeep: 0x2d5560, waterSky: 0xa9c8dc, sunDisc: 1 },
+  rebuilt: { skyMix: 1, exposure: 1.4, top: 0x4a86c4, horizon: 0xd3e1ea, fog: 0xd0dbe2, fogDensity: 0.0005, sun: sunDir(140, SKY_SUN.elevation), sunColor: 0xfff4e0, sunPower: 2.7, hemiSky: 0xd6e8ff, hemiGround: 0x8f8a78, hemiPower: 1.5, ground: 1.05, waterDeep: 0x2d5560, sunDisc: 1 },
   // today: bright and clear
-  today: { skyMix: 1, exposure: 1.4, top: 0x3c7fd0, horizon: 0xd9e6ef, fog: 0xd4e0e8, fogDensity: 0.00035, sun: sunDir(160, SKY_SUN.elevation), sunColor: 0xffffff, sunPower: 2.8, hemiSky: 0xdcecff, hemiGround: 0x8b8a80, hemiPower: 1.55, ground: 1.08, waterDeep: 0x2b5966, waterSky: 0xb4d0e2, sunDisc: 1 },
+  today: { skyMix: 1, exposure: 1.4, top: 0x3c7fd0, horizon: 0xd9e6ef, fog: 0xd4e0e8, fogDensity: 0.00035, sun: sunDir(160, SKY_SUN.elevation), sunColor: 0xffffff, sunPower: 2.8, hemiSky: 0xdcecff, hemiGround: 0x8b8a80, hemiPower: 1.55, ground: 1.08, waterDeep: 0x2b5966, sunDisc: 1 },
 };
 LOOKS.blast = LOOKS.before;
 
-const KEYS_COLOR = ['top', 'horizon', 'fog', 'sunColor', 'hemiSky', 'hemiGround', 'waterDeep', 'waterSky'];
+const KEYS_COLOR = ['top', 'horizon', 'fog', 'sunColor', 'hemiSky', 'hemiGround', 'waterDeep'];
 const KEYS_NUM = ['fogDensity', 'sunPower', 'hemiPower', 'ground', 'sunDisc', 'skyMix', 'exposure'];
 
 export class Atmosphere {
@@ -141,7 +141,10 @@ export class Atmosphere {
     if (city) {
       const w = city.water.uniforms;
       w.deep.value.copy(L.waterDeep);
-      w.sky.value.copy(L.waterSky);
+      w.top.value.copy(L.top);
+      w.horizon.value.copy(L.horizon);
+      w.sunDir.value.copy(L.sun);
+      w.sunCol.value.copy(L.sunColor).multiplyScalar(L.sunDisc);
       w.fogColor.value.copy(L.fog);
       w.fogDensity.value = L.fogDensity;
       const g = city.current?.ground?.material?.uniforms;

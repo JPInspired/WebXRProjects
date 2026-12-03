@@ -9,6 +9,7 @@ import { hallIntact, hallRuin, hallFootprint } from './Hall.js';
 import { detailGeometry, detailMaterials } from './houseDetail.js';
 import { NOM } from './openings.js';
 import { tramCar } from './tram.js';
+import { carParts } from './car.js';
 
 const DETAIL_CELL = 64; // the solid parts of the houses (frames, sills, lattices) are grouped in squares this wide...
 const DETAIL_RADIUS = 130; // ...and only the squares this near the viewer are drawn (the painted front does the rest at a distance)
@@ -87,6 +88,10 @@ function mats() {
     signalRed: new THREE.MeshBasicMaterial({ color: 0xc8322a }),
     signalGreen: new THREE.MeshBasicMaterial({ color: 0x2fae6a }),
     wire: new THREE.LineBasicMaterial({ color: 0x222222, transparent: true, opacity: 0.6 }),
+    carBody: new THREE.MeshLambertMaterial({ color: 0xffffff }), // car paint (coloured one by one)
+    carDark: new THREE.MeshLambertMaterial({ color: 0x16181b }), // car glass, tyres and bumpers
+    carFront: new THREE.MeshBasicMaterial({ color: 0xfff2c8 }),
+    carRear: new THREE.MeshBasicMaterial({ color: 0xa81818 }),
     setts: new THREE.MeshLambertMaterial({ map: settsTexture() }), // the granite setts the tram tracks are laid in
     railSteel: new THREE.MeshLambertMaterial({ color: 0x6a6a6e }), // the tram rails
     white: new THREE.MeshLambertMaterial({ color: 0xe6e2d8 }),
@@ -1166,6 +1171,70 @@ export class City {
     return sets;
   }
 
+  /**
+   * Cars parked along the kerbs (1958: a few small ones; today: many), all standing in the road's parking lane beside the pavement, along
+   * the street. Grouped in squares like the house detail, so only the near ones are drawn.
+   */
+  cars(e, era) {
+    const { walk, group } = e;
+    const today = era === 'today', r = rng(today ? 71 : 72);
+    const W = EAST_STREETS.width, A = AIOI_ST;
+    const palette = today ? [0xf2f2f0, 0xd7d9dc, 0x2a2c30, 0xb3262a, 0x2f5f9a, 0x7c8087, 0xe8e2cf] : [0x2b2b2b, 0x77746d, 0xd9d0b4, 0x3f6a4c, 0x7a2c2c, 0x5c6f86];
+    const density = today ? 0.5 : 0.16;
+    const items = [];
+    const put = (x, z, ry) => {
+      const len = (today ? 3.5 + r() * 1.1 : 2.9 + r() * 0.8) / 4;
+      const ax = Math.abs(Math.cos(ry)), az = Math.abs(Math.sin(ry)); // (which way it lies)
+      const hx = ax * 2.1 * len + az * 0.95, hz = az * 2.1 * len + ax * 0.95;
+      // (it must stand on a street and clear of anything built: the gaps between houses are open ground but not roads)
+      for (const [px, pz] of [[x, z], [x + ax * 2 * len, z + az * 2 * len], [x - ax * 2 * len, z - az * 2 * len]]) {
+        if (!walk.ok(px, pz) || !onStreet(px, pz)) return;
+      }
+      walk.block(x - hx, z - hz, x + hx, z + hz, 0);
+      items.push({ x, y: 0, z, sx: len, sy: 0.92 + r() * 0.2, sz: 0.95 + r() * 0.08, ry, c: new THREE.Color(palette[Math.floor(r() * palette.length)]) });
+    };
+    // down each side street, beside the kerb (the road is 5 m between 2 m pavements: a car's middle is about 1.55 m off the centre line)
+    const crossesEW = (z) => EAST_STREETS.ew.some((sz) => Math.abs(z - sz) < W / 2 + 3) || Math.abs(z - A.z) < A.w / 2 + 3;
+    const crossesNS = (x) => EAST_STREETS.ns.some((sx) => Math.abs(x - sx) < W / 2 + 3);
+    for (const sx of EAST_STREETS.ns.slice(1)) { // (the first is the riverside path)
+      for (let z = -100; z < 320; z += 9 + r() * 14) {
+        if (r() > density || crossesEW(z)) continue;
+        const side = r() < 0.5 ? -1 : 1;
+        put(sx + side * 1.55, z, side > 0 ? Math.PI / 2 : -Math.PI / 2);
+      }
+    }
+    for (const sz of EAST_STREETS.ew) {
+      for (let x = 20; x < 330; x += 9 + r() * 14) {
+        if (r() > density || crossesNS(x)) continue;
+        const side = r() < 0.5 ? -1 : 1;
+        put(x, sz + side * 1.55, side > 0 ? Math.PI : 0);
+      }
+    }
+    // and along Aioi-dori, in the parking lane beside each pavement
+    for (let x = 20; x < 480; x += 12 + r() * 20) {
+      if (r() > density * 1.2 || crossesNS(x)) continue;
+      const side = r() < 0.5 ? -1 : 1;
+      put(x, A.z + side * (A.w / 2 - 3.9), side > 0 ? Math.PI : 0);
+    }
+    if (!items.length) return;
+    this.geo.car ??= carParts();
+    const parts = [['body', M.carBody, true], ['dark', M.carDark], ['front', M.carFront], ['rear', M.carRear]];
+    const cells = new Map();
+    for (const it of items) {
+      const key = `${Math.floor(it.x / DETAIL_CELL)},${Math.floor(it.z / DETAIL_CELL)}`;
+      if (!cells.has(key)) cells.set(key, []);
+      cells.get(key).push(it);
+    }
+    for (const list of cells.values()) {
+      const cx = list.reduce((s, it) => s + it.x, 0) / list.length, cz = list.reduce((s, it) => s + it.z, 0) / list.length;
+      for (const [name, mat, coloured] of parts) {
+        const mesh = instanced(this.geo.car[name], mat, coloured ? list : list.map(({ c, ...rest }) => rest));
+        group.add(mesh);
+        (e.details ??= []).push({ mesh, list, cx, cz });
+      }
+    }
+  }
+
   // ───────────── 1945, the afternoon ─────────────
 
   buildAfter(e) {
@@ -1281,6 +1350,7 @@ export class City {
     group.add(this.park(walk, era));
     e.trees = this.trees(e, era);
     this.trams(e, era);
+    this.cars(e, era);
     this.wires(e);
   }
 
@@ -1894,21 +1964,32 @@ function water() {
     uniforms: {
       time: { value: 0 },
       deep: { value: new THREE.Color(0x2c4a52) },
-      sky: { value: new THREE.Color(0x9fbfd6) },
+      top: { value: new THREE.Color() },
+      horizon: { value: new THREE.Color() },
+      sunDir: { value: new THREE.Vector3(0, 1, 0) },
+      sunCol: { value: new THREE.Color() },
       fogColor: { value: new THREE.Color() },
       fogDensity: { value: 0 },
     },
     vertexShader: `varying vec3 vW; varying float vD;
       void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; vec4 mv = viewMatrix * w; vD = -mv.z; gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `uniform float time; uniform vec3 deep; uniform vec3 sky; uniform vec3 fogColor; uniform float fogDensity;
+    // the surface is five crossing waves (their slopes added up), so the river ripples in every direction; the sky is reflected in it more
+    // and more the lower you look, and the sun glitters on it. Far away the small ripples fade out, or they would shimmer.
+    fragmentShader: `uniform float time; uniform vec3 deep; uniform vec3 top; uniform vec3 horizon; uniform vec3 sunDir; uniform vec3 sunCol; uniform vec3 fogColor; uniform float fogDensity;
       varying vec3 vW; varying float vD;
+      vec2 wave(vec2 p, vec2 dir, float freq, float speed, float amp){ return normalize(dir) * freq * amp * cos(dot(p, normalize(dir)) * freq + time * speed); }
       void main(){
-        vec2 p = vW.xz * 0.35;
-        float w = sin(p.x + time * 0.7) * cos(p.y * 1.3 - time * 0.5) + 0.5 * sin(p.x * 2.7 - p.y * 1.9 + time * 1.1);
+        float lod = 1.0 / (1.0 + vD * 0.012);
+        vec2 g = wave(vW.xz, vec2(1.0, 0.35), 0.55, 0.9, 0.040) + wave(vW.xz, vec2(-0.4, 1.0), 0.83, 1.1, 0.030);
+        g += lod * (wave(vW.xz, vec2(0.8, -0.9), 1.7, 1.5, 0.018) + wave(vW.xz, vec2(-1.0, -0.3), 3.1, 1.9, 0.010) + wave(vW.xz, vec2(0.2, 1.0), 6.3, 2.6, 0.005));
+        vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
         vec3 v = normalize(cameraPosition - vW);
-        float fres = pow(1.0 - max(v.y, 0.0), 3.0);
-        vec3 col = mix(deep, sky, clamp(0.25 + fres * 0.7 + w * 0.05, 0.0, 1.0));
-        col += vec3(0.9, 0.95, 1.0) * pow(max(w, 0.0), 8.0) * 0.025;
+        vec3 r = reflect(-v, n);
+        float fres = 0.04 + 0.96 * pow(1.0 - max(dot(n, v), 0.0), 5.0);
+        vec3 skyCol = mix(horizon, top, smoothstep(0.0, 0.7, r.y));
+        vec3 col = mix(deep, skyCol, clamp(fres + 0.1, 0.0, 1.0));
+        float s = max(dot(r, normalize(sunDir)), 0.0);
+        col += sunCol * (pow(s, 400.0) * 1.6 + pow(s, 50.0) * 0.1);
         float f = 1.0 - exp(-fogDensity * fogDensity * vD * vD);
         gl_FragColor = vec4(mix(col, fogColor, f), 1.0);
         #include <tonemapping_fragment>
