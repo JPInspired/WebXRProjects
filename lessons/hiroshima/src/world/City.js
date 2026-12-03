@@ -97,7 +97,9 @@ function mats() {
     glassPane: new THREE.MeshLambertMaterial({ color: 0xb9d0da, transparent: true, opacity: 0.3, depthWrite: false }), // shelter glass
     wire: new THREE.LineBasicMaterial({ color: 0x222222, transparent: true, opacity: 0.6 }),
     carBody: new THREE.MeshLambertMaterial({ color: 0xffffff }), // car paint (coloured one by one)
-    carDark: new THREE.MeshLambertMaterial({ color: 0x16181b }), // car glass, tyres and bumpers
+    carDark: new THREE.MeshLambertMaterial({ color: 0x16181b }), // car tyres, arches, grilles and trim
+    carGlass: new THREE.MeshLambertMaterial({ color: 0x4b5d6e }), // car windows
+    carChrome: new THREE.MeshLambertMaterial({ color: 0xcdd0d4 }), // bumpers, rims, trim
     carFront: new THREE.MeshBasicMaterial({ color: 0xfff2c8 }),
     carRear: new THREE.MeshBasicMaterial({ color: 0xa81818 }),
     setts: new THREE.MeshLambertMaterial({ map: settsTexture() }), // the granite setts the tram tracks are laid in
@@ -1199,7 +1201,7 @@ export class City {
     const density = today ? 0.5 : 0.16;
     const items = [];
     const put = (x, z, ry) => {
-      const len = (today ? 3.5 + r() * 1.1 : 2.9 + r() * 0.8) / 4;
+      const len = (today ? 3.6 + r() * 0.9 : 3.7 + r() * 0.5) / 4.2;
       const ax = Math.abs(Math.cos(ry)), az = Math.abs(Math.sin(ry)); // (which way it lies)
       const hx = ax * 2.1 * len + az * 0.95, hz = az * 2.1 * len + ax * 0.95;
       // (it must stand on a street and clear of anything built: the gaps between houses are open ground but not roads)
@@ -1207,7 +1209,7 @@ export class City {
         if (!walk.ok(px, pz) || !onStreet(px, pz)) return;
       }
       walk.block(x - hx, z - hz, x + hx, z + hz, 0);
-      items.push({ x, y: 0, z, sx: len, sy: 0.92 + r() * 0.2, sz: 0.95 + r() * 0.08, ry, c: new THREE.Color(palette[Math.floor(r() * palette.length)]) });
+      items.push({ x, y: 0, z, sx: len, sy: len, sz: len, ry, c: new THREE.Color(palette[Math.floor(r() * palette.length)]) });
     };
     // down each side street, beside the kerb (the road is 5 m between 2 m pavements: a car's middle is about 1.55 m off the centre line)
     const crossesEW = (z) => EAST_STREETS.ew.some((sz) => Math.abs(z - sz) < W / 2 + 3) || Math.abs(z - A.z) < A.w / 2 + 3;
@@ -1233,8 +1235,9 @@ export class City {
       put(x, A.z + side * (A.w / 2 - 3.9), side > 0 ? Math.PI : 0);
     }
     if (!items.length) return;
-    this.geo.car ??= carParts();
-    const parts = [['body', M.carBody, true], ['dark', M.carDark], ['front', M.carFront], ['rear', M.carRear]];
+    const style = today ? 'modern' : 'classic';
+    (this.geo.car ??= {})[style] ??= carParts(style);
+    const parts = [['body', M.carBody, true], ['glass', M.carGlass], ['dark', M.carDark], ['chrome', M.carChrome], ['front', M.carFront], ['rear', M.carRear]];
     const cells = new Map();
     for (const it of items) {
       const key = `${Math.floor(it.x / DETAIL_CELL)},${Math.floor(it.z / DETAIL_CELL)}`;
@@ -1244,7 +1247,7 @@ export class City {
     for (const list of cells.values()) {
       const cx = list.reduce((s, it) => s + it.x, 0) / list.length, cz = list.reduce((s, it) => s + it.z, 0) / list.length;
       for (const [name, mat, coloured] of parts) {
-        const mesh = instanced(this.geo.car[name], mat, coloured ? list : list.map(({ c, ...rest }) => rest));
+        const mesh = instanced(this.geo.car[style][name], mat, coloured ? list : list.map(({ c, ...rest }) => rest));
         group.add(mesh);
         (e.details ??= []).push({ mesh, list, cx, cz });
       }
