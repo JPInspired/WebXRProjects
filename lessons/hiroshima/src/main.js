@@ -738,6 +738,10 @@ class App extends LessonApp {
     this.blast.update(dt);
     this.city.update(dt, this.time);
     const head = this.viewerHead();
+    {
+      const [ax, , az] = this.viewerFeet();
+      this.audio.place(ax, az, !this.presenting && !this.blast.running);
+    }
     this.atmos.update(head);
     this.fires.update(dt, this.scene.fog);
     this.updatePanels(dt);

@@ -1,9 +1,12 @@
 import { sound } from '../../../shared/util/sound.js';
+import { OTA, MOTOYASU, HONKAWA, FORK_Z, PARK, AIOI_ST, onBridge } from './world/layout.js';
 
 // The lesson's own sounds, made in code like every other sound in the library (no audio files), through the
 // shared output so that ⚙ Settings › Sound: off silences them too.
 //   ambience(era)  the background of each moment: cicadas, sandals, trams and bicycle bells in 1945; wind, fire, distant collapses
 //                  and creaking timber after; birds, trams and a few vehicles in 1958; traffic and the crossing signal today
+//   place(x, z)    every frame: where you stand. The river laps louder near the water, leaves rustle in the park, and footsteps
+//                  on the screen change with the surface (hard paving, earth, gravel, rubble)
 //   drone()        the bomber, high overhead
 //   blast()        the explosion as it reaches you: a deep boom, then a long roar
 //   bell()         the Peace Bell
@@ -42,6 +45,8 @@ export class LessonAudio {
   constructor() {
     this.amb = null;
     this.era = null;
+    this.bed = null; // the river's and the leaves' loops, made once when the sound is first available
+    this.last = null; // where the listener was last frame, and the distance walked since the last footstep
   }
 
   get bus() {
@@ -263,6 +268,88 @@ export class LessonAudio {
         gain.disconnect();
       },
     };
+  }
+
+
+  /** A loop of filtered noise that swells and fades slowly; the returned gain is its level. */
+  bedLoop(ctx, out, type, f, q, lfoHz) {
+    const s = source(ctx);
+    const swell = ctx.createGain(); // (the slow wobble, on its own stage: the level stage after it can then go to silence)
+    swell.gain.value = 0.7;
+    const g = ctx.createGain();
+    g.gain.value = 0;
+    s.connect(filter(ctx, type, f, q)).connect(swell).connect(g).connect(out);
+    s.start();
+    const lfo = ctx.createOscillator();
+    const d = ctx.createGain();
+    lfo.frequency.value = lfoHz;
+    d.gain.value = 0.3;
+    lfo.connect(d).connect(swell.gain);
+    lfo.start();
+    return g;
+  }
+
+  /**
+   * The listener's place, every frame. `walking`: on the screen the viewer is on foot (the headset's own steps are the person's). In 1945 the
+   * Aioi-dori and the bridge are paved, the other streets earth; 1958 and today are paved; the park has gravel; after the bomb the ground is rubble.
+   */
+  place(x, z, walking = false) {
+    const b = this.bus;
+    if (!b) return;
+    const { ctx, out } = b;
+    const era = this.era;
+    if (!this.bed) {
+      const lap = this.bedLoop(ctx, out, 'bandpass', 520, 0.7, 0.18);
+      const sparkle = this.bedLoop(ctx, out, 'bandpass', 2300, 2, 0.7);
+      const leaves = this.bedLoop(ctx, out, 'bandpass', 3300, 0.8, 0.12);
+      this.bed = { lap, sparkle, leaves };
+    }
+    const t = ctx.currentTime;
+    if (t >= (this.bedAt ?? 0)) { // (the loops' levels follow you four times a second, not every frame)
+      this.bedAt = t + 0.25;
+      const rectDist = (x0, x1, z0, z1) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
+      const water = Math.min(rectDist(OTA.x0, OTA.x1, -2500, FORK_Z), rectDist(MOTOYASU.x0, MOTOYASU.x1, FORK_Z, 2500), rectDist(HONKAWA.x0, HONKAWA.x1, FORK_Z, 2500));
+      const near = Math.max(0, 1 - water / 70) ** 1.5;
+      const park = Math.max(0, 1 - Math.hypot(x - PARK.cenotaph[0], z - PARK.cenotaph[1]) / 220);
+      const quiet = !era || era === 'hill'; // (up in the hills: only the far rumble)
+      this.bed.lap.gain.setTargetAtTime(quiet ? 0 : 0.05 * near + 0.004, t, 0.4);
+      this.bed.sparkle.gain.setTargetAtTime(quiet ? 0 : 0.02 * near, t, 0.4);
+      this.bed.leaves.gain.setTargetAtTime(quiet || era === 'after' ? 0 : 0.03 * park + (era === 'today' || era === 'rebuilt' ? 0.004 : 0), t, 0.6);
+    }
+    // footsteps: one every 0.75 m walked
+    const last = this.last;
+    this.last = { x, z, run: last ? last.run : 0 };
+    if (!last || !walking) { if (this.last) this.last.run = 0; return; }
+    const step = Math.hypot(x - last.x, z - last.z);
+    if (step > 3) { this.last.run = 0; return; } // (a jump to somewhere else, not a walk)
+    this.last.run = last.run + step;
+    if (this.last.run < 0.75) return;
+    this.last.run = 0;
+    const gravel = Math.hypot(x - PARK.cenotaph[0], z - PARK.cenotaph[1]) < 130 && x < -72 && era !== 'before' && era !== 'after';
+    const hard = onBridge(x, z) || era === 'rebuilt' || era === 'today' || (era === 'before' && Math.abs(z - AIOI_ST.z) < AIOI_ST.w / 2 && x > 0);
+    const hit = (f, q, level, dur, delay = 0) => {
+      const tt = ctx.currentTime + delay;
+      const src = source(ctx, false);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, tt);
+      g.gain.exponentialRampToValueAtTime(level, tt + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, tt + dur);
+      src.connect(filter(ctx, 'bandpass', f, q)).connect(g).connect(out);
+      src.start(tt, Math.random() * 2, dur + 0.05);
+    };
+    const v = 0.85 + Math.random() * 0.3;
+    if (era === 'after') {
+      for (let i = 0; i < 5; i++) hit(1200 + Math.random() * 2500, 1.5, 0.03 * v, 0.06, i * 0.03); // loose rubble and tile
+      hit(220, 1, 0.05 * v, 0.1);
+    } else if (gravel) {
+      for (let i = 0; i < 6; i++) hit(2200 + Math.random() * 2800, 1.2, 0.022 * v, 0.05, i * 0.025); // crunch
+    } else if (hard) {
+      hit(1900 * v, 1.4, 0.045 * v, 0.045); // a heel on stone
+      hit(380, 0.9, 0.035 * v, 0.07);
+    } else {
+      hit(480, 0.8, 0.04 * v, 0.09); // a soft step on earth
+      hit(1500, 1, 0.012 * v, 0.05, 0.01);
+    }
   }
 
   /** The bomber's engines high above, for `seconds`. */
