@@ -94,6 +94,11 @@ class WalkRig {
     this.root.updateMatrixWorld(true);
   }
 
+  /** Where a bone is in the world. */
+  at(n) {
+    return this.root.getObjectByName(n).getWorldPosition(new THREE.Vector3());
+  }
+
   /** Turns bone `n` by `deg` degrees about a world axis, whatever the bone's own orientation is. */
   swing(n, deg, axis = this.axis) {
     const R = this.rest[n];
@@ -128,7 +133,11 @@ class WalkRig {
       this.swing('upperarm_' + s, arm[s]);
       // the arm hangs in from its resting pose, then swings; the elbow bends more as the arm comes forward
       R['upperarm_' + s].bone.quaternion.premultiply(this.qb.setFromAxisAngle(this.fwd.clone().multiplyScalar(h.sign), h.upper * D2R));
-      this.swing('lowerarm_' + s, 18 + 10 * (arm[s] / ARM));
+      // the forearm hangs nearly straight down, bending forward only a little (more as the arm comes forward): measured, since the model's own forearm rests bent
+      this.swing('lowerarm_' + s, 0);
+      this.root.updateMatrixWorld(true);
+      const e = this.at('lowerarm_' + s), d = this.at('hand_' + s).sub(e);
+      this.swing('lowerarm_' + s, 8 + 10 * Math.max(0, arm[s] / ARM) - Math.atan2(d.dot(this.fwd), -d.dot(this.up)) / D2R);
       R['lowerarm_' + s].bone.quaternion.premultiply(this.qb.setFromAxisAngle(this.fwd.clone().multiplyScalar(h.sign), h.lower * D2R));
     }
     // the body: the shoulders turn against the hips, the head stays facing the way they walk, and a slight stoop
