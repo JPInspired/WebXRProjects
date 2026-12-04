@@ -19,6 +19,7 @@ import { BLAST_CAPTIONS } from '../data/text.js';
 export const T = { DET: 7, SWITCH: 19, FADE1: 23.5, HILL: 24.5, FADE2: 59, END: 60 };
 const SHARDS = 9000; // pieces of broken houses in the air and on the ground, at most (lower it for a lighter blast)
 const WALL_BITS = 14, ROOF_BITS = 9; // pieces the walls and the roof of a house within 80 m of you break into (further away, fewer; beyond 300 m the house is only flattened)
+const HEAPS = 5800; // heaps of rubble, one for each house the blast has flattened
 const WAVE = 260; // the blast wave's speed here (m/s): slower than the real one at first, so you can see it come
 const HILL = new THREE.Vector3(2610, 1500, -3250); // the viewpoint: high in the sky to the north-east, looking down on the city and across to the cloud
 const DUST = { fog: new THREE.Color(0.4, 0.33, 0.27), sky: new THREE.Color(0.28, 0.22, 0.18) };
@@ -89,6 +90,12 @@ export class Blast {
     this.shards.count = 0;
     scene.add(this.shards);
     this.pool = Array.from({ length: SHARDS }, () => ({ sec0: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, tl: 0, rest: 0, w: 0, axis: new THREE.Vector3(), q0: new THREE.Quaternion(), sx: 1, sy: 1, sz: 1 }));
+    // the heap each house leaves: a ragged mound of broken plaster, timber and tile, one lumpy shape turned and stretched to each footprint
+    this.heaps = new THREE.InstancedMesh(heapGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true }), HEAPS);
+    this.heaps.frustumCulled = false;
+    this.heaps.visible = false;
+    this.heaps.count = 0;
+    scene.add(this.heaps);
     this.flying = [];
     this.bursts = []; // the puff of dust where each house went
     this.dust = new Puffs(560, { billow: true });
@@ -179,6 +186,9 @@ export class Blast {
   clearShards() {
     this.shards.count = 0;
     this.shards.visible = false;
+    this.heaps.count = 0;
+    this.heaps.visible = false;
+    this.nextHeap = 0;
     this.flying.length = 0;
     this.bursts.length = 0;
     this.nextShard = 0;
@@ -195,6 +205,13 @@ export class Blast {
     }
     if (s.house === 'bits') return;
     const wall = s.house === 'wall', v = this.home;
+    if (wall && this.nextHeap < HEAPS) {
+      _q.setFromAxisAngle(_up, (it.ry ?? 0) + (Math.random() < 0.5 ? 0 : Math.PI));
+      this.heaps.setMatrixAt(this.nextHeap++, _m.compose(_p.set(it.x, 0, it.z), _q, _s.set(it.sx * 0.92, 1.8 + Math.random() * 2.2, it.sz * 0.92)));
+      this.heaps.count = this.nextHeap;
+      this.heaps.visible = true;
+      this.heaps.instanceMatrix.needsUpdate = true;
+    }
     const vd = Math.hypot(it.x - v[0], it.z - v[2]);
     const n = Math.round((wall ? WALL_BITS : ROOF_BITS) * (vd < 80 ? 1 : vd < 170 ? 0.3 : vd < 300 ? 0.1 : 0));
     if (!n) return;
@@ -208,10 +225,11 @@ export class Blast {
       o.x = it.x + lx * cos + lz * sin;
       o.z = it.z - lx * sin + lz * cos;
       o.y = (it.y ?? 0) + (wall ? r() * it.sy : r() * it.sy * 0.8);
-      const speed = (5 + 38 * r() ** 1.6) * near, side = (r() - 0.5) * 10;
+      const stay = k < n * 0.3; // some pieces only drop back into the heap, poking out of it
+      const speed = (stay ? 0.8 * r() : 5 + 38 * r() ** 1.6) * near, side = stay ? 0 : (r() - 0.5) * 10;
       o.vx = ux * speed - uz * side;
       o.vz = uz * speed + ux * side;
-      o.vy = (3 + r() * 15) * near * (wall ? 1 : 1.25);
+      o.vy = stay ? 1 + r() * 3 : (3 + r() * 15) * near * (wall ? 1 : 1.25);
       const kind = r();
       if (wall) {
         if (kind < 0.45) { o.sx = 0.4 + r() * 0.7; o.sy = 0.35 + r() * 0.6; o.sz = 0.07; _c.copy(s.base[i]).lerp(_char, 0.3 + r() * 0.4); } // a panel of wall
@@ -220,7 +238,7 @@ export class Blast {
       } else if (kind < 0.7) { o.sx = 0.45; o.sy = 0.05; o.sz = 0.35 + r() * 0.2; _c.copy(s.base[i]).multiplyScalar(0.6 + r() * 0.5); } // roof tiles
       else if (kind < 0.9) { o.sx = 1.2 + r() * 0.8; o.sy = 0.08; o.sz = 0.9 + r() * 0.6; _c.copy(s.base[i]).multiplyScalar(0.5 + r() * 0.4); } // a slab of roof
       else { o.sx = 0.12; o.sy = 0.12; o.sz = 1.2 + r() * 2.4; _c.setRGB(0.25, 0.2, 0.16); } // a rafter
-      o.rest = 0.05 + Math.min(o.sx, o.sy, o.sz) * 0.5;
+      o.rest = stay ? 0.3 + r() * (wall ? 1.1 : 0.8) : 0.05 + Math.min(o.sx, o.sy, o.sz) * 0.5;
       o.tl = (o.vy + Math.sqrt(o.vy * o.vy + 19.6 * Math.max(0, o.y - o.rest))) / 9.8;
       o.sec0 = sec;
       o.axis.set(r() - 0.5, r() - 0.5, r() - 0.5).normalize();
@@ -239,10 +257,9 @@ export class Blast {
   /** One house (or tree) part-way through falling: p 0 = standing, 1 = down. */
   place(s, i, p) {
     const it = s.list[i];
-    if (s.house && p > 0) { // a house the wave has reached: its walls are a low heap, everything else on it has gone to pieces
+    if (s.house && p > 0) { // a house the wave has reached: it is gone (a heap of rubble takes its place, see burst)
       _q.setFromAxisAngle(_up, it.ry ?? 0);
-      const keep = s.house === 'wall' ? 1 - 0.88 * Math.min(1, p * 4) : 0; // (the walls drop to a heap, the rest is gone)
-      s.mesh.setMatrixAt(i, _m.compose(_p.set(it.x, it.y ?? 0, it.z), _q, _s.set(it.sx * (keep ? 1 : 0), it.sy * keep, it.sz * (keep ? 1 : 0))));
+      s.mesh.setMatrixAt(i, _m.compose(_p.set(it.x, it.y ?? 0, it.z), _q, _s.set(0, 0, 0))); // (the house is gone: its heap stands in its place)
       return;
     }
     const dx = it.x - HYPO.x, dz = it.z - HYPO.z;
@@ -523,3 +540,22 @@ const _a = new THREE.Vector3();
 const _up = new THREE.Vector3(0, 1, 0);
 const _c = new THREE.Color();
 const _char = new THREE.Color(0.09, 0.075, 0.065);
+
+/** One lumpy low mound of rubble, about 1 m wide and 0.5 m high with a rough, faceted surface in the colours of ash, plaster and charred timber. */
+function heapGeometry() {
+  const g = new THREE.IcosahedronGeometry(0.5, 1).toNonIndexed();
+  const pos = g.attributes.position, hash = (x, y, z) => { const h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return h - Math.floor(h); };
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), n = hash(Math.round(x * 40), Math.round(y * 40), Math.round(z * 40));
+    const k = 0.62 + 0.55 * n; // lumps and spikes
+    pos.setXYZ(i, x * k, Math.max(0, y * k * (0.7 + 0.6 * hash(Math.round(x * 9), 3, Math.round(z * 9)))), z * k);
+  }
+  const col = new Float32Array(pos.count * 3), tones = [[0.1, 0.085, 0.075], [0.18, 0.15, 0.12], [0.42, 0.37, 0.3], [0.3, 0.2, 0.14], [0.55, 0.5, 0.43], [0.22, 0.2, 0.19]];
+  for (let f = 0; f < pos.count; f += 3) {
+    const t = tones[Math.floor(hash(pos.getX(f), pos.getZ(f), pos.getY(f)) * tones.length) % tones.length], v = 0.8 + 0.4 * hash(f, 1, 2);
+    for (let k = 0; k < 3; k++) col.set([t[0] * v, t[1] * v, t[2] * v], (f + k) * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  return g;
+}
