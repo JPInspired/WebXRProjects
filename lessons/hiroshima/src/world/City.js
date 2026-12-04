@@ -650,7 +650,7 @@ function boatPlankTexture() {
 /**
  * A small river boat, 4.6 m long, 1.2 m across, its bottom at y 0 and its length along x (bow at +x). Built from stations: a flat bottom, flared planked
  * sides, a lip along the top, a bow that sweeps up (and a pointed stern, or a flat transom when `blunt`). Returns the planked hull, the fittings (thwarts,
- * floor boards, stem posts), an oar and a pole lying along it (`stow`), a sculling oar to hang over the stern (`scull`, pivot at its inner end) and
+ * floor boards, stem posts), an oar and a pole lying along it (`stow`), and
  * an outboard motor (`motor`). About 500 triangles for the hull.
  */
 function boatParts(blunt) {
@@ -734,15 +734,12 @@ function boatParts(blunt) {
   }
   const oarPole = (len, x, y, z, ry) => cyl(0.028, len, x, y, z, Math.PI / 2, ry);
   const stow = [oarPole(2.8, 0.1, 0.5, 0.2, 0.08), box(0.75, 0.012, 0.16, 1.5, 0.5, 0.3, 0.08), cyl(0.02, 3.3, 0.0, 0.46, -0.22, Math.PI / 2, -0.05)]; // an oar, with its blade, and a bamboo pole
-  const scull = [cyl(0.03, 2.8, -1.0, 0, 0), box(0.9, 0.014, 0.22, -2.55, 0, 0)]; // (hangs from its pivot at the stern; the far end dips into the water)
   const motor = [box(0.3, 0.42, 0.24, -L - 0.14, 0.62, 0), box(0.07, 0.62, 0.1, -L - 0.12, 0.2, 0), box(0.2, 0.08, 0.05, -L - 0.12, -0.12, 0), box(0.12, 0.06, 0.32, -L - 0.05, 0.5, 0)];
   return {
     hull,
     fit: mergeGeometries(fit, false),
     stow: mergeGeometries(stow, false),
-    scull: mergeGeometries(scull, false),
     motor: mergeGeometries(motor, false),
-    sternTop: shape(-0.85).top,
   };
 }
 
@@ -1040,7 +1037,7 @@ export class City {
     const walls = [];
     const stains = [];
     const coping = [];
-    const bank = (x0, z0, x1, z1) => {
+    const bank = (x0, z0, x1, z1, bridged = false) => {
       const len = Math.hypot(x1 - x0, z1 - z0);
       const h = -WATER_Y + 1.2;
       const w = new THREE.PlaneGeometry(len, h);
@@ -1052,14 +1049,19 @@ export class City {
       const nx = -(z1 - z0) / len * 0.04, nz = (x1 - x0) / len * 0.04;
       wl.rotateY(-Math.atan2(z1 - z0, x1 - x0)).translate((x0 + x1) / 2 + nx, WATER_Y + 0.2, (z0 + z1) / 2 + nz);
       stains.push(wl);
-      coping.push(new THREE.BoxGeometry(len, 0.25, 0.6).rotateY(-Math.atan2(z1 - z0, x1 - x0)).translate((x0 + x1) / 2, 0.02, (z0 + z1) / 2));
+      if (!bridged) coping.push(new THREE.BoxGeometry(len, 0.25, 0.6).rotateY(-Math.atan2(z1 - z0, x1 - x0)).translate((x0 + x1) / 2, 0.02, (z0 + z1) / 2));
     };
+    // (the coping of the island's tip wall is laid in two pieces, leaving the bridge's stem clear: the stem's road runs over that wall)
+    const stemX = BRIDGE.stem.x, stemW = BRIDGE.stem.w / 2;
+    const copeAlongFork = (x0, x1) => coping.push(new THREE.BoxGeometry(x1 - x0, 0.25, 0.6).translate((x0 + x1) / 2, 0.02, FORK_Z));
     // (each wall faces the water: the plane's front is to the left of the direction drawn)
     bank(OTA.x1, FORK_Z, OTA.x1, -2500); // east bank, north of the fork
     bank(MOTOYASU.x1, 2500, MOTOYASU.x1, FORK_Z); // east bank, south
     bank(MOTOYASU.x0, FORK_Z, MOTOYASU.x0, 2500); // island, east side
     bank(HONKAWA.x1, 2500, HONKAWA.x1, FORK_Z); // island, west side
-    bank(HONKAWA.x1, FORK_Z, MOTOYASU.x0, FORK_Z); // the island's tip
+    bank(HONKAWA.x1, FORK_Z, MOTOYASU.x0, FORK_Z, true); // the island's tip
+    copeAlongFork(HONKAWA.x1, stemX - stemW);
+    copeAlongFork(stemX + stemW, MOTOYASU.x0);
     bank(HONKAWA.x0, FORK_Z, HONKAWA.x0, 2500); // west bank, south
     bank(OTA.x0, -2500, OTA.x0, FORK_Z); // west bank, north
     bank(OTA.x0, FORK_Z, HONKAWA.x0, FORK_Z);
@@ -2401,21 +2403,15 @@ export class City {
   }
 
   /** Every frame: the water moves, the trams run. */
-  /** One boat: a planked hull (tarred, weathered or white), its fittings, and an oar and pole lying in it, or a sculling oar over the stern, or today a motor. */
-  makeBoat(era, sculling, k) {
+  /** One boat: a planked hull (tarred, weathered or white), its fittings, and an oar and pole lying in it, or today a motor. */
+  makeBoat(era, k) {
     const today = era === 'today';
     const parts = ((this.geo.boatParts ??= {})[today ? 'blunt' : 'sharp'] ??= boatParts(today));
     const g = new THREE.Group();
     g.add(new THREE.Mesh(parts.hull, today ? M.boatWhite : k % 3 === 0 ? M.boatTan : M.boatWood));
     g.add(new THREE.Mesh(parts.fit, today ? M.boatWhiteFit : M.boatFit));
     if (today) g.add(new THREE.Mesh(parts.motor, M.boatMotor));
-    else if (sculling) {
-      const oar = new THREE.Mesh(parts.scull, M.boatFit);
-      oar.position.set(-1.75, parts.sternTop, 0);
-      oar.rotation.z = 0.38;
-      g.add(oar);
-      g.userData.oar = oar;
-    } else g.add(new THREE.Mesh(parts.stow, M.boatFit));
+    else g.add(new THREE.Mesh(parts.stow, M.boatFit));
     return g;
   }
 
@@ -2425,7 +2421,7 @@ export class City {
     this.landings.forEach((L, i) => {
       for (const k of [0, 1]) {
         if ((i + k) % 3 === 2) continue; // not every mooring has a boat
-        const m = this.makeBoat(e.era, false, i + k);
+        const m = this.makeBoat(e.era, i + k);
         m.position.set(L.x + L.away * (4.4 + k * 0.5), WATER_Y - 0.12, L.z + (k ? -4.6 : 4.2));
         m.rotation.y = Math.PI / 2 + (((i * 7 + k * 3) % 5) - 2) * 0.05; // lying along the bank
         m.userData.phase = i * 1.7 + k;
@@ -2433,21 +2429,6 @@ export class City {
         e.boats.push(m);
       }
     });
-    // and boats on the move along the rivers: rowed in 1945 and 1958, with a motor today
-    const r = rng(e.era === 'before' ? 301 : e.era === 'rebuilt' ? 302 : 303);
-    const lanes = [{ x: -45, z0: -45, z1: 320 }, { x: -262, z0: -45, z1: 320 }, { x: -120, z0: -150, z1: -92 }];
-    const n = e.era === 'before' ? 6 : e.era === 'rebuilt' ? 4 : 5;
-    for (let i = 0; i < n; i++) {
-      const L = lanes[i % lanes.length];
-      const m = this.makeBoat(e.era, true, i);
-      const dir = r() < 0.5 ? 1 : -1;
-      m.position.set(L.x + (r() - 0.5) * (L === lanes[2] ? 40 : 14), WATER_Y - 0.12, L.z0 + r() * (L.z1 - L.z0));
-      m.rotation.y = Math.PI / 2;
-      m.userData.phase = 40 + i * 2.3;
-      m.userData.drift = { dir, speed: e.era === 'today' ? 2 + r() * 1.5 : 0.8 + r() * 0.9, z0: L.z0, z1: L.z1 };
-      e.group.add(m);
-      e.boats.push(m);
-    }
   }
 
   update(dt, t) {
@@ -2462,16 +2443,9 @@ export class City {
       const p = this.app.viewerHead();
       for (const s of e.details ?? []) s.mesh.visible = Math.hypot(s.cx - p.x, s.cz - p.z) < (s.radius ?? DETAIL_RADIUS);
     }
-    for (const b of e.boats ?? []) { // the boats ride the water
+    for (const b of e.boats ?? []) { // the moored boats ride the water
       b.position.y = WATER_Y - 0.12 + Math.sin(t * 0.9 + b.userData.phase) * 0.035;
       b.rotation.z = Math.sin(t * 0.7 + b.userData.phase * 2) * 0.02;
-      if (b.userData.oar) b.userData.oar.rotation.y = Math.sin(t * 1.9 + b.userData.phase) * 0.32; // (the oar sculls from side to side)
-      const d = b.userData.drift;
-      if (d) {
-        b.position.z += d.dir * d.speed * dt;
-        if (b.position.z > d.z1) b.position.z = d.z0;
-        else if (b.position.z < d.z0) b.position.z = d.z1;
-      }
     }
     this.chimneySmoke(e, dt, t);
     e.crowd?.update(dt, t, !this.app.blast.running, this.app.camera); // (nobody is drawn during the blast)
@@ -2707,7 +2681,10 @@ function ground(era) {
         if (fk > 0.0) {
           // grit and patches in the surface, at the grain of real asphalt and earth (centimetres), fading out with distance
           float g1 = hash2(floor(vW.xz * 48.0)), g2 = hash2(floor(vW.xz * 12.0) + 7.0), g3 = hash2(floor(vW.xz * 2.5) + 19.0);
-          col *= 1.0 + ((g1 - 0.5) * 0.5 + (g2 - 0.5) * 0.26 + (g3 - 0.5) * 0.12 + step(0.94, g1) * 0.3) * fk;
+          // each layer fades out as its cells shrink towards a pixel: a hash cell smaller than a pixel flickers and crawls as you walk
+          float px = length(fwidth(vW.xz));
+          float f1 = 1.0 - smoothstep(0.25, 0.7, px * 48.0), f2 = 1.0 - smoothstep(0.25, 0.7, px * 12.0);
+          col *= 1.0 + ((g1 - 0.5) * 0.5 * f1 + (g2 - 0.5) * 0.26 * f2 + (g3 - 0.5) * 0.12 + step(0.94, g1) * 0.3 * f1) * fk;
           vec2 fuv = vW.xz / 0.9 + vec2(0.37, 0.61);
           vec3 sf = texture2D(dA, fuv).rgb; sf = mix(vec3(dot(sf, vec3(0.333))), sf, desat);
           vec3 dtf = mix(sf, texture2D(dB, fuv).rgb, useB);
