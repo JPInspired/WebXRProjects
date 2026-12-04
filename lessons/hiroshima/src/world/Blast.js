@@ -12,13 +12,13 @@ import { BLAST_CAPTIONS } from '../data/text.js';
 //         stripped, the hall's dome is torn away; it reaches you with a boom and a wall of dust
 //   9–19  darkness: dust and smoke; fires start in the wreckage
 //   19    (hidden by the dust) the city becomes the ruins of the afternoon
-//   24    you see it again from the hills several kilometres away: the cloud rising and spreading over the city
+//   24    you see it again from high in the sky several kilometres away: the cloud rising and spreading over the city
 //   60    back where you were, in the afternoon (the After the Bomb moment)
 // Nothing in it shows people. Bright flash: soft (⚙) keeps the flash and the boom gentler.
 
 export const T = { DET: 7, SWITCH: 19, FADE1: 23.5, HILL: 24.5, FADE2: 59, END: 60 };
 const WAVE = 260; // the blast wave's speed here (m/s): slower than the real one at first, so you can see it come
-const HILL = new THREE.Vector3(2610, 140, -3250); // the viewpoint in the hills to the north-east
+const HILL = new THREE.Vector3(2610, 1500, -3250); // the viewpoint: high in the sky to the north-east, looking down on the city and across to the cloud
 const DUST = { fog: new THREE.Color(0.4, 0.33, 0.27), sky: new THREE.Color(0.28, 0.22, 0.18) };
 const FLASH = { skyMix: 0, exposure: 1.2, top: 0xfff7e6, horizon: 0xffffff, fog: 0xfff2d8, fogDensity: 0.0006, sun: LOOKS.before.sun, sunColor: 0xffe6b0, sunPower: 6, hemiSky: 0xffffff, hemiGround: 0xfff0d0, hemiPower: 6, ground: 2.6, waterDeep: 0xfff0d0, sunDisc: 0, cloud: 0 };
 const HILL_LOOK = { ...LOOKS.before, horizon: 0xb7a58e, fog: 0xb9aa98, fogDensity: 0.00005, hemiPower: 1.4 };
@@ -85,20 +85,6 @@ export class Blast {
     scene.add(this.dust.mesh, this.trail.mesh);
     this.cloud = new MushroomCloud(scene);
     this.cloud.visible = false;
-    // the hill you watch from: a grassy rise with a few pines
-    this.hill = new THREE.Group();
-    const mound = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 14, 0, Math.PI * 2, 0, Math.PI / 2).scale(520, 150, 520).translate(HILL.x, HILL.y - 150, HILL.z), new THREE.MeshLambertMaterial({ color: 0x66784a }));
-    this.hill.add(mound);
-    const pine = new THREE.MeshLambertMaterial({ color: 0x2f4a2a });
-    for (let i = 0; i < 9; i++) {
-      const a = (i / 9) * Math.PI * 2 + 0.4, r = 14 + (i % 3) * 9;
-      if (Math.cos(a - 2.4) > 0.6) continue; // keep the view to the city clear
-      const tr = new THREE.Mesh(new THREE.ConeGeometry(2.2, 9, 8).translate(0, 4.5 + 1.5, 0), pine);
-      tr.position.set(HILL.x + Math.cos(a) * r, HILL.y - 1, HILL.z + Math.sin(a) * r);
-      this.hill.add(tr);
-    }
-    this.hill.visible = false;
-    scene.add(this.hill);
     this.dustLocal = Array.from({ length: 70 }, () => ({ a: Math.random() * Math.PI * 2, r: 4 + Math.random() * 45, y: Math.random() * 16, s: 6 + Math.random() * 14, spin: (Math.random() - 0.5) * 0.3 }));
     this.dustRing = Array.from({ length: 180 }, () => ({ a: Math.random() * Math.PI * 2, y: 2 + Math.random() * 40, s: 18 + Math.random() * 34, lag: Math.random() * 40 }));
   }
@@ -137,7 +123,6 @@ export class Blast {
     this.shock.visible = false;
     this.debris.visible = false;
     this.cloud.visible = false;
-    this.hill.visible = false;
     this.dust.clear();
     this.dust.commit();
     this.trail.clear();
@@ -393,17 +378,16 @@ export class Blast {
       app.showEra('after', { blast: true, keepLook: true });
     }
 
-    // to the hills: fade to dark, move, fade back in
+    // to the sky viewpoint: fade to dark, move, fade back in
     if (t >= T.FADE1 && t < T.HILL) {
       this.veil.material.color.set(0x000000);
       this.veil.material.opacity = (t - T.FADE1) / (T.HILL - T.FADE1);
     }
     if (!f.hill && t >= T.HILL) {
       f.hill = true;
-      this.hill.visible = true;
       this.cloud.visible = true;
       fires.visible = false;
-      app.moveViewer([HILL.x, HILL.y, HILL.z], [HYPO.x, 2600, HYPO.z]);
+      app.moveViewer([HILL.x, HILL.y, HILL.z], [HYPO.x, 2300, HYPO.z]);
       atmos.mix(HILL_LOOK, HILL_LOOK, 0);
       atmos.apply();
       if (!this.silent) {
