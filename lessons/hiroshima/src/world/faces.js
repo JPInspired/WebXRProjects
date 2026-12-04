@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { rng } from './layout.js';
+import { eyeAt, MOUTH_LAT } from './head.js';
 
 // The faces of the townspeople: one picture sheet holds a painted face for every different person (eyes with a lid, an iris and a highlight, brows,
 // nose shading, lips, cheeks, and the lines of age) and one plain white square that every other part of every person points at (their colour then
 // comes from the part itself). A head is mapped onto its square by angle (straight ahead is the middle of the face, 120 degrees across and 120 degrees
 // from the forehead to the chin), so the painted features sit where the nose, ears and skull are, and everything beyond the face is plain skin.
 
-const CELL = 256, COLS = 8, ROWS = 4, W = CELL * COLS, H = CELL * ROWS;
+const CELL = 256, COLS = 8, ROWS = 8, W = CELL * COLS, H = CELL * ROWS;
 export const SHEET = { cell: CELL, cols: COLS, rows: ROWS, white: COLS * ROWS - 1, capacity: COLS * ROWS - 1 };
 const SPAN = (120 * Math.PI) / 180, TOP = (50 * Math.PI) / 180, EDGE = 8 / CELL; // the face covers 8..248 px of its 256 px square
 const PX = 2; // pixels per degree
@@ -24,6 +25,18 @@ export function headUV(cell, g, cy) {
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i) - cy, z = p.getZ(i);
     const fx = clamp(0.5 + Math.atan2(x, z) / SPAN), fy = clamp((TOP - Math.atan2(y, Math.hypot(x, z))) / SPAN);
+    uv[i * 2] = (ox + fx * CELL) / W;
+    uv[i * 2 + 1] = 1 - (oy + fy * CELL) / H;
+  }
+  return uv;
+}
+
+/** Where each vertex of an eyeball (centre `c`, radius `rho`) looks in its square: the front half is mapped straight on, the rest is the white edge. */
+export function eyeUV(cell, g, c, rho) {
+  const p = g.attributes.position, uv = new Float32Array(p.count * 2), ox = (cell % COLS) * CELL, oy = Math.floor(cell / COLS) * CELL;
+  for (let i = 0; i < p.count; i++) {
+    const dz = p.getZ(i) - c[2], k = dz > 0 ? 1 : 0.97 / Math.max(0.97, Math.hypot(p.getX(i) - c[0], p.getY(i) - c[1]) / rho * 1);
+    const fx = 0.5 + 0.5 * Math.max(-0.98, Math.min(0.98, ((p.getX(i) - c[0]) / rho) * (dz > 0 ? 1 : k))), fy = 0.5 - 0.5 * Math.max(-0.98, Math.min(0.98, ((p.getY(i) - c[1]) / rho) * (dz > 0 ? 1 : k)));
     uv[i * 2] = (ox + fx * CELL) / W;
     uv[i * 2 + 1] = 1 - (oy + fy * CELL) / H;
   }
@@ -65,7 +78,7 @@ export class FaceSheet {
     const dark = mixHex(o.skin, 0x3a1a10, 0.45), warm = mixHex(o.skin, 0xc05a50, 0.5), light = mixHex(o.skin, 0xffffff, 0.35);
     const soft = (px, fn) => { g.filter = px ? `blur(${px}px)` : 'none'; fn(); g.filter = 'none'; };
     const blob = (x, y, rx, ry, col, a, blur = 3, rot = 0) => soft(blur, () => { g.fillStyle = css(col, a); g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); g.fill(); });
-    const eyeLat = 6 - 6 * kid, ex = 22 - kid, ey = Y(eyeLat), mouthLat = -29 + 2 * kid, my = Y(mouthLat);
+    const eye = eyeAt(kid), ex = eye.phi, ey = Y(eye.lat), mouthLat = o.near ? MOUTH_LAT : -29 + 2 * kid, my = Y(mouthLat);
     const hw = 23 + 3 * kid + (female ? 1 : 0), hh = (8.2 + 3.6 * kid + (female ? 1 : 0)) * (elder ? 0.86 : 1);
 
     // light and shade over the face: a lighter forehead and nose bridge, the hollows of the eyes, the cheekbones, the sides of the nose, under the lip and chin
@@ -79,18 +92,29 @@ export class FaceSheet {
     blob(X(0), Y(-52), 26, 12, dark, 0.12 + 0.05 * (1 - kid), 6); // the chin's shadow under the lip
     blob(X(0), Y(-68), 60, 14, dark, 0.3, 9); // under the jaw
 
-    // the nose: the bridge's two edges, the tip's light, the nostrils and the shade underneath
-    for (const s of [-1, 1]) {
+    // the nose: the bridge's two edges, the tip's light, the nostrils and the shade underneath (a sculpted head has its own)
+    if (!o.near) for (const s of [-1, 1]) {
       soft(3, () => { g.strokeStyle = css(dark, 0.32); g.lineWidth = 7; g.beginPath(); g.moveTo(X(s * 6.5), Y(7)); g.quadraticCurveTo(X(s * 7.5), Y(-2), X(s * 8), Y(-8)); g.stroke(); });
       blob(X(s * 4.2), Y(-10.5), 3.2, 2.2, 0x1a0c08, 0.55, 1, s * 0.4); // the nostril
       blob(X(s * 7), Y(-9), 5, 6, dark, 0.2, 3); // the wing of the nose
     }
-    blob(X(0), Y(-6), 6, 8, light, 0.4, 4);
-    blob(X(0), Y(-14), 11, 4.5, dark, 0.3, 3);
+    if (!o.near) { blob(X(0), Y(-6), 6, 8, light, 0.4, 4); blob(X(0), Y(-14), 11, 4.5, dark, 0.3, 3); }
 
     // the eyes
     const lash = 0x17100c;
     for (const s of [-1, 1]) {
+      if (o.near) { // the eyeball is its own shape: paint only the lash line along the lid's edge, and the fold above it
+        const pt = (t, side) => [X(s * (eye.phi + t * eye.a)), Y(eye.lat + (t * eye.a) * 0.2 + side * eye.b * Math.sqrt(Math.max(0, 1 - t * t)))];
+        g.lineCap = 'round';
+        g.strokeStyle = css(lash);
+        g.lineWidth = female ? 3.6 : 2.8;
+        g.beginPath(); for (let k = -10; k <= 10; k++) { const p = pt(k / 10, 1); k === -10 ? g.moveTo(...p) : g.lineTo(...p); } g.stroke();
+        g.lineWidth = 1.3;
+        g.strokeStyle = css(dark, 0.7);
+        g.beginPath(); for (let k = -10; k <= 10; k++) { const p = pt(k / 10, -1); k === -10 ? g.moveTo(...p) : g.lineTo(...p); } g.stroke();
+        if (female) { g.lineWidth = 1.3; g.strokeStyle = css(lash); for (let k = 0; k < 6; k++) { const p = pt(-0.3 + k * 0.2, 1); g.beginPath(); g.moveTo(...p); g.lineTo(p[0] + s * 2.5, p[1] - 3); g.stroke(); } }
+        continue;
+      }
       const x = X(s * ex), ix = x - s * hw, iy = ey + hh * 0.3, ox = x + s * hw, oy = ey - hh * 0.25;
       const upper = () => { g.moveTo(ix, iy); g.bezierCurveTo(x - s * hw * 0.45, ey - hh * 1.55, x + s * hw * 0.35, ey - hh * 1.45, ox, oy); };
       const shape = () => { upper(); g.bezierCurveTo(x + s * hw * 0.35, ey + hh * 0.95, x - s * hw * 0.4, ey + hh * 1.05, ix, iy); };
@@ -215,6 +239,26 @@ export class FaceSheet {
     if (o.makeup) { // eye shadow and a stronger lip
       for (const s of [-1, 1]) blob(X(s * ex), ey - hh * 1.4, hw * 1.05, hh * 1.0, mixHex(o.skin, 0x8a5a70, 0.5), 0.22, 4);
     }
+    g.restore();
+    this.texture.needsUpdate = true;
+  }
+
+  /** Paints an eyeball: white, an iris of the given colour with its pupil, a dark ring and a highlight, seen straight on (the sphere's front fills the square). */
+  paintEye(cell, iris) {
+    const g = this.g;
+    g.save();
+    g.translate((cell % COLS) * CELL, Math.floor(cell / COLS) * CELL);
+    g.beginPath(); g.rect(0, 0, CELL, CELL); g.clip();
+    const sc = g.createRadialGradient(128, 128, 20, 128, 128, 128);
+    sc.addColorStop(0, css(0xf4f0ea)); sc.addColorStop(0.7, css(0xeee6dc)); sc.addColorStop(1, css(0xc8a89c));
+    g.fillStyle = sc; g.fillRect(0, 0, CELL, CELL);
+    const R = 46, ig = g.createRadialGradient(128, 136, R * 0.1, 128, 128, R);
+    ig.addColorStop(0, css(mixHex(iris, 0xb88a5a, 0.4))); ig.addColorStop(0.7, css(iris)); ig.addColorStop(1, css(0x0e0804));
+    g.fillStyle = ig; g.beginPath(); g.arc(128, 128, R, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(10,6,4,0.7)'; g.lineWidth = 4; g.beginPath(); g.arc(128, 128, R - 1, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = css(0x040201); g.beginPath(); g.arc(128, 128, R * 0.4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.95)'; g.beginPath(); g.arc(128 - 20, 128 - 22, 11, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.4)'; g.beginPath(); g.arc(128 + 20, 128 + 24, 6, 0, Math.PI * 2); g.fill();
     g.restore();
     this.texture.needsUpdate = true;
   }

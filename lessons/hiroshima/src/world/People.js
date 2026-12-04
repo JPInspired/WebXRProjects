@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng, AIOI_ST, EAST_STREETS, ISLAND_STREETS, BRIDGE } from './layout.js';
-import { FaceSheet, headUV, whiteUV, SHEET } from './faces.js';
+import { FaceSheet, headUV, eyeUV, whiteUV } from './faces.js';
+import { headGeometry, skullPoint } from './head.js';
 
 // The townspeople: a few dozen different Japanese men, women, children and old people for each moment (the morning of 6 August 1945, 1958, today),
 // each one built in code: a smooth head with a painted face (eyes, brows, lips, cheeks, the lines of age; see faces.js), a nose and ears, hair with a
@@ -18,6 +19,9 @@ const HAIR_BLACK = [0x15120f, 0x1c1713, 0x241a14, 0x2d2118];
 const HAIR_GREY = [0x8c8a86, 0xa6a39d, 0x6b6965];
 const WHITE = 0xf2efe6;
 const WHITE_UV = whiteUV();
+const IRIS = [0x3a2416, 0x2a1a10, 0x45301e, 0x4a3a2c]; // the eye colours there are
+const NEAR_FACE = 24, EYE_CELL = 48; // where in the picture sheet the close-up faces and the eyeballs begin
+const NEAR = 12; // within this many metres a person is drawn with the sculpted head
 
 // the dress of each moment, as lists of colours to choose from
 const DRESS = {
@@ -82,6 +86,28 @@ function lathe(profile, sides = 8, zs = 1, smooth = 0) {
   const g = new THREE.LatheGeometry(pts, sides);
   return zs === 1 ? g : g.scale(1, 1, zs);
 }
+/**
+ * A smooth tube through rings, each [y, half-width (x), half-depth (z), centre x, centre z], going up. Round limbs and an egg-shaped torso come out of this
+ * (a flatter wrist, a calf that bulges at the back, a chest deeper than the waist). `n` resamples the rings through a smooth curve to that many.
+ */
+function sweep(rings, sides = 8, n = 0) {
+  let R = rings;
+  if (n) {
+    const A = new THREE.CatmullRomCurve3(rings.map(([y, rx, rz]) => new THREE.Vector3(y, rx, rz))), B = new THREE.CatmullRomCurve3(rings.map(([, , , cx, cz]) => new THREE.Vector3(cx, cz, 0)));
+    R = Array.from({ length: n }, (_, k) => { const a = A.getPoint(k / (n - 1)), b = B.getPoint(k / (n - 1)); return [a.x, a.y, a.z, b.x, b.y]; });
+  }
+  const pos = [], idx = [];
+  for (const [y, rx, rz, cx, cz] of R) for (let i = 0; i < sides; i++) { const t = (i / sides) * Math.PI * 2; pos.push(cx + rx * Math.sin(t), y, cz + rz * Math.cos(t)); }
+  for (let j = 0; j < R.length - 1; j++) for (let i = 0; i < sides; i++) {
+    const a = j * sides + i, b = j * sides + ((i + 1) % sides), c = a + sides, d = b + sides;
+    idx.push(a, b, c, b, d, c);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
 /** Pushes a surface in and out along its normal in folds, so cloth hangs in creases and not in a smooth tube. Do it on a shape centred on its axis. */
 function wrinkle(g, amp, f = 5, seed = 0) {
   const p = g.attributes.position, n = g.attributes.normal;
@@ -106,12 +132,7 @@ function swell(g, bumps) {
 
 /** The flow of hair strands over the head (a crest is a lock, a trough the gap between): by angle round the head and height, in radians. */
 const strand = (phi, lat, seed) => 0.6 * Math.sin(phi * 13 + seed + 0.8 * Math.sin(lat * 3)) + 0.4 * Math.sin(phi * 29 + seed * 2 + lat * 2);
-/** A point on the skull (unit head, +z the face) at an angle round (phi) and a height angle (lat), both in radians. */
-const onSkull = (phi, lat) => {
-  const cl = Math.cos(lat), x = Math.sin(phi) * cl, y = Math.sin(lat), z = Math.cos(phi) * cl, lower = Math.max(0, -y);
-  const jaw = 1 - 0.3 * lower ** 1.3;
-  return [x * jaw * 0.92, y * 1.12 - lower * 0.04, z * (z < 0 ? 1.1 : 1) * (z > 0 ? 1 - 0.08 * lower : 1)];
-};
+const onSkull = skullPoint;
 /**
  * A head of hair as a shell over the skull from the crown down to a lower edge that depends on the angle round the head: `edge(phi)` gives the edge
  * as a height angle in degrees (high at the forehead, low at the nape), `top` the height where it starts (a bald crown), `thick(lat)` how far it
@@ -182,7 +203,7 @@ function curtain(R, o) {
  * their face. Returns {geometry, height, amp, pace, kind, face} (`face` says how to paint that square).
  * `amp` scales the swing (a kimono hardly lets the legs show), `pace` is the usual walking speed in m/s.
  */
-function person(era, kind, seed, cell) {
+function person(era, kind, seed, cell, near = false) {
   const r = rng(seed), D = DRESS[era], today = era === 'today', war = era === 'before';
   const child = kind === 'boy' || kind === 'girl', elder = kind === 'elderM' || kind === 'elderW', female = kind === 'woman' || kind === 'girl' || kind === 'elderW';
   // height by sex, age and the generation (Japanese were shorter in 1945)
@@ -204,7 +225,7 @@ function person(era, kind, seed, cell) {
   // tone (a function giving a lightness for each vertex position)
   const add = (g, col, joint, knee, up = true, ex = {}) => {
     if (g.index) g = g.toNonIndexed();
-    const uv = ex.head ? headUV(cell, g, headY) : null;
+    const uv = ex.uvFn ? ex.uvFn(g) : ex.head ? headUV(cell, g, headY) : null;
     let tone = null;
     if (ex.tone) { const p = g.attributes.position; tone = new Float32Array(p.count); for (let i = 0; i < p.count; i++) tone[i] = ex.tone(p.getX(i), p.getY(i), p.getZ(i)); }
     if (up) {
@@ -228,7 +249,7 @@ function person(era, kind, seed, cell) {
   let amp = 1;
 
   // ---- legs: a thigh and a shin each (the shin bends at the knee), a kneecap, a shaped shoe, the hem
-  const legX = hip * 0.52, S = h * stout;
+  const legX = hip * 0.52, S = h * stout, sides = near ? 11 : 7; // (the number of sides round a limb)
   const wide = baggy > 1.1 ? 1.4 : 1;
   if (robed) amp = 0.3;
   else {
@@ -237,8 +258,8 @@ function person(era, kind, seed, cell) {
       const bare = skirtOn || (child && !war && !uniformSchool && r() < 0.5) || (today && kind === 'boy' && r() < 0.4) || (child && war && kind === 'boy' && r() < 0.5);
       const legCol = bare ? skin : leg;
       const cloth = !bare;
-      const thigh = lathe([[0.039 * baggy, kneeY], [0.048 * baggy, kneeY + 0.08 * h], [0.058 * baggy, hipY - 0.1 * h], [0.066 * baggy, hipY + 0.02 * h]].map(([a, y]) => [a * S, y]), 7, 1, 5);
-      const shin = lathe([[0.024 * wide, ankleY], [0.029 * wide, ankleY + 0.04 * h], [0.039 * baggy, ankleY + 0.12 * h], [0.045 * baggy, ankleY + 0.165 * h], [0.04 * baggy, kneeY - 0.04 * h], [0.037 * baggy, kneeY]].map(([a, y]) => [a * S, y]), 7, 1, 6);
+      const thigh = sweep([[kneeY, 0.037 * baggy * S, 0.036 * baggy * S, 0, 0], [kneeY + 0.08 * h, 0.047 * baggy * S, 0.045 * baggy * S, 0, 0], [hipY - 0.1 * h, 0.06 * baggy * S, 0.057 * baggy * S, 0, -0.002], [hipY + 0.02 * h, 0.068 * baggy * S, 0.064 * baggy * S, 0, -0.003]], sides, near ? 9 : 5);
+      const shin = sweep([[ankleY, 0.022 * wide * S, 0.022 * wide * S, 0, 0], [ankleY + 0.04 * h, 0.027 * wide * S, 0.026 * wide * S, 0, 0], [ankleY + 0.12 * h, 0.037 * baggy * S, 0.039 * baggy * S, 0, -0.004], [ankleY + 0.165 * h, 0.043 * baggy * S, 0.046 * baggy * S, 0, -0.006], [kneeY - 0.04 * h, 0.038 * baggy * S, 0.04 * baggy * S, 0, -0.002], [kneeY, 0.035 * baggy * S, 0.036 * baggy * S, 0, 0]], sides, near ? 11 : 6);
       if (cloth) { wrinkle(thigh, 0.004 * S, 4, s); wrinkle(shin, 0.0035 * S, 4, s + 1); }
       add(thigh.translate(s * legX, 0, 0), legCol, jt, undefined, false);
       add(shin.translate(s * legX, 0, 0), legCol, jt, kn, false);
@@ -265,7 +286,7 @@ function person(era, kind, seed, cell) {
 
   // ---- the torso: shoulders, chest, waist, hip, as one shaped body; the pelvis below it is the trousers or skirt
   const pelvisCol = skirtOn ? (uniformSchool ? 0x20283c : pick(r, D.womanLeg)) : leg;
-  const waistY = hipY + 0.1 * h, zs = female ? 0.7 : 0.66;
+  const waistY = hipY + 0.1 * h, zs = 0.84;
   const long = suit || (war && female && !child); // a jacket, or the gathered blouse, down over the hips
   if (robed) {
     const kc = pick(r, D.kimono), oc = pick(r, D.obi);
@@ -284,18 +305,18 @@ function person(era, kind, seed, cell) {
       wrinkle(skirt, 0.009 * S, 12, 5);
       add(skirt, pelvisCol, undefined, undefined, false);
     } else {
-      const pelvis = lathe([[hip * 1.0 * baggy, hipY - 0.04 * h], [hip * 1.05 * baggy, hipY + 0.0 * h], [hip * 1.02 * baggy, hipY + 0.04 * h], [waist * 1.02, waistY + 0.01 * h]], 10, 0.8, 5);
+      const pelvis = sweep([[hipY - 0.04 * h, hip * baggy, hip * 0.8 * baggy, 0, -0.006], [hipY, hip * 1.05 * baggy, hip * 0.84 * baggy, 0, -0.01], [hipY + 0.04 * h, hip * 1.02 * baggy, hip * 0.8 * baggy, 0, -0.006], [waistY + 0.01 * h, waist * 1.02, waist * 0.76, 0, 0]], sides + 2, near ? 8 : 5);
       wrinkle(pelvis, 0.004 * S, 5, 2);
       swell(pelvis, [[-hip * 0.5, hipY, -hip * 0.62, 0.07 * S, 0.012 * S], [hip * 0.5, hipY, -hip * 0.62, 0.07 * S, 0.012 * S]]); // the seat
       add(pelvis, pelvisCol, undefined, undefined, false);
     }
     const hem = hipY + (long ? -0.05 : 0.04) * h;
     const bustY = shY - (elder ? 0.17 : 0.145) * h;
-    const body = lathe([[hip * (long ? 1.06 : 0.96), hem], [waist * 1.02, waistY - 0.01 * h], [waist, waistY + 0.03 * h], [chest, shY - 0.09 * h], [sho, shY - 0.03 * h], [sho * 0.92, shY + 0.003 * h], [sho * 0.55, shY + 0.026 * h], [headR * 0.5, shY + 0.045 * h]], 12, zs, 11);
+    const body = sweep([[hem, hip * (long ? 1.1 : 1.08) * baggy, hip * (long ? 1.1 : 1.08) * baggy * 0.82, 0, -0.004], [waistY - 0.01 * h, waist * 1.02, waist * 0.78, 0, 0], [waistY + 0.03 * h, waist, waist * 0.76, 0, 0.002], [shY - 0.09 * h, chest, chest * 0.84, 0, 0.006], [shY - 0.03 * h, sho, sho * 0.62, 0, 0], [shY + 0.003 * h, sho * 0.92, sho * 0.52, 0, -0.004], [shY + 0.026 * h, sho * 0.55, sho * 0.4, 0, -0.004], [shY + 0.045 * h, headR * 0.5, headR * 0.5, 0, 0]], sides + 4, near ? 16 : 11);
     wrinkle(body, 0.005 * S, 5, 1);
     swell(body, female
-      ? [[-chest * 0.5, bustY, chest * zs * 0.8, 0.06 * S, 0.014 * S], [chest * 0.5, bustY, chest * zs * 0.8, 0.06 * S, 0.014 * S]]
-      : [[-chest * 0.5, bustY + 0.02 * h, chest * zs * 0.8, 0.07 * S, 0.007 * S], [chest * 0.5, bustY + 0.02 * h, chest * zs * 0.8, 0.07 * S, 0.007 * S]]);
+      ? [[-chest * 0.5, bustY, chest * zs * 0.95, 0.06 * S, 0.014 * S], [chest * 0.5, bustY, chest * zs * 0.95, 0.06 * S, 0.014 * S]]
+      : [[-chest * 0.5, bustY + 0.02 * h, chest * zs * 0.95, 0.07 * S, 0.007 * S], [chest * 0.5, bustY + 0.02 * h, chest * zs * 0.95, 0.07 * S, 0.007 * S]]);
     add(body, top);
     if (female && war && !child) add(lathe([[hip * 1.04, waistY - 0.03 * h], [hip * 1.0, waistY + 0.03 * h]], 12, 0.8), leg); // the monpe's gathered waist
     if (uniformTop) { // a stand collar, buttons, two chest pockets and a belt
@@ -322,27 +343,30 @@ function person(era, kind, seed, cell) {
 
   // ---- the neck and the head: a skull with a brow, cheekbones, a narrowing jaw and a chin; the painted face goes on it
   add(lathe([[headR * 0.45, shY + 0.03 * h], [headR * 0.42, headY - headR * 0.7]], 10), skin);
-  const skull = new THREE.SphereGeometry(1, 16, 12);
-  {
+  const kid = child ? 1 - 0.65 * kidSize : 0;
+  const skull = near ? headGeometry({ kid, female, elder }) : new THREE.SphereGeometry(1, 16, 12);
+  if (!near) {
     const p = skull.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
       const lower = Math.max(0, -y); // 0 at the equator to 1 at the chin
       const jaw = 1 - 0.3 * lower ** 1.3, chin = z > 0 ? 1 - 0.08 * lower : 1;
       const brow = y > 0.15 && y < 0.5 && z > 0.5 ? 1.03 : 1;
-      p.setXYZ(i, x * jaw * 0.92, y * 1.12 - lower * 0.04, z * (z < 0 ? 1.1 : 1) * chin * brow);
+      p.setXYZ(i, x * jaw * 0.9, y * 1.12 - lower * 0.04, z * (z < 0 ? 1.1 : 1) * chin * brow);
     }
     skull.computeVertexNormals();
   }
-  add(skull.scale(headR, headR, headR).translate(0, headY, 0), 0xffffff, undefined, undefined, true, { head: true, grain: 0.02 });
+  add((near ? skull.geometry : skull).scale(headR, headR, headR).translate(0, headY, 0), 0xffffff, undefined, undefined, true, { head: true, grain: 0.02 });
   const longHair = female && (today ? r() < 0.6 : child ? r() < 0.5 : false);
   const lowEdge = longHair ? -32 : child ? -12 : war || elder ? 8 : -24; // where a woman's hair ends at the sides: over the ears (a bob or long hair), or drawn back
   for (const s of [-1, 1]) {
     if (!female || lowEdge > 0) add(sph(headR * 0.1, headR * 0.19, headR * 0.075, s * headR * 0.9, headY - headR * 0.04, -headR * 0.05, 5, 3), 0xf0f0f0, undefined, undefined, true, { head: true, grain: 0.02 }); // the ears
-    add(sph(headR * 0.052, headR * 0.05, headR * 0.06, s * headR * 0.085, headY - headR * 0.095, headR * 0.915, 5, 3), 0xffffff, undefined, undefined, true, { head: true, grain: 0.02 }); // the wing of the nose
+    if (!near) add(sph(headR * 0.052, headR * 0.05, headR * 0.06, s * headR * 0.085, headY - headR * 0.095, headR * 0.915, 5, 3), 0xffffff, undefined, undefined, true, { head: true, grain: 0.02 }); // the wing of the nose
   }
-  add(sph(headR * 0.075, headR * 0.2, headR * 0.09, 0, headY + headR * 0.0, headR * 0.93, 6, 4).rotateX(0), 0xffffff, undefined, undefined, true, { head: true, grain: 0.02 }); // the bridge of the nose
-  add(sph(headR * 0.095, headR * 0.1, headR * 0.115, 0, headY - headR * 0.1, headR * 0.97, 7, 4), 0xffffff, undefined, undefined, true, { head: true, grain: 0.02 }); // its tip
+  if (!near) {
+    add(sph(headR * 0.075, headR * 0.2, headR * 0.09, 0, headY + headR * 0.0, headR * 0.93, 6, 4), 0xffffff, undefined, undefined, true, { head: true, grain: 0.02 }); // the bridge of the nose
+    add(sph(headR * 0.095, headR * 0.1, headR * 0.115, 0, headY - headR * 0.1, headR * 0.97, 7, 4), 0xffffff, undefined, undefined, true, { head: true, grain: 0.02 }); // its tip
+  }
 
   // ---- hair and headwear
   let hat = null;
@@ -414,10 +438,10 @@ function person(era, kind, seed, cell) {
   const long2 = (suit || uniformSchool || robed || !shortSleeve);
   for (const s of [-1, 1]) {
     const jt = [s * armX, shY, 0, -s * 0.85], kn = [s * armX, elbowY, 0, -1];
-    const lower = lathe([[0.0165 * S, shY - armLen * 0.97], [0.021 * S, shY - armLen * 0.8], [0.0265 * S, shY - armLen * 0.62], [0.0262 * S, elbowY]], 7, 1, 5);
+    const lower = sweep([[shY - armLen * 0.97, 0.0165 * S, 0.0125 * S, 0, 0], [shY - armLen * 0.8, 0.021 * S, 0.0165 * S, 0, 0], [shY - armLen * 0.62, 0.0265 * S, 0.0235 * S, 0, 0.001], [elbowY, 0.0255 * S, 0.0245 * S, 0, 0]], sides, near ? 8 : 5);
     if (long2) wrinkle(lower, 0.003 * S, 4, s + 2);
     add(sph(0.034 * S, 0.034 * S, 0.033 * S, s * armX, shY - 0.03 * h, 0, 7, 4), top, jt); // the shoulder
-    if (long2) add(wrinkle(lathe([[0.0245 * S, elbowY], [0.03 * S, elbowY + armLen * 0.2], [0.035 * S, elbowY + armLen * 0.38], [0.036 * S, shY - 0.025 * h]], 7, 1, 5), 0.003 * S, 4, s).translate(s * armX, 0, 0), top, jt, undefined, true, { grain: 0.06 });
+    if (long2) add(wrinkle(sweep([[elbowY, 0.0235 * S, 0.0235 * S, 0, 0], [elbowY + armLen * 0.2, 0.029 * S, 0.03 * S, 0, 0], [elbowY + armLen * 0.38, 0.034 * S, 0.034 * S, 0, 0.002], [shY - 0.025 * h, 0.035 * S, 0.034 * S, 0, 0]], sides, near ? 8 : 5), 0.003 * S, 4, s).translate(s * armX, 0, 0), top, jt, undefined, true, { grain: 0.06 });
     else { // a short sleeve: the sleeve down to mid-arm with a hem, and bare arm below it
       const yc = elbowY + armLen * 0.26;
       add(lathe([[0.0245 * S, elbowY], [0.0275 * S, elbowY + armLen * 0.13], [0.0305 * S, yc]], 7, 1, 3).translate(s * armX, 0, 0), skin, jt);
@@ -428,9 +452,21 @@ function person(era, kind, seed, cell) {
     if (long2 && !robed) add(lathe([[0.02 * S, shY - armLen * 0.99], [0.0215 * S, shY - armLen * 0.94]], 8).translate(s * armX, 0, 0), suit ? WHITE : darken(top, 0.8), jt, kn); // the cuff
     // the hand: a palm, four fingers together (a little curled) and a thumb
     const wrist = shY - armLen * 0.99;
-    add(sph(0.02 * S, 0.026 * S, 0.0105 * S, s * armX, wrist - 0.026 * S, 0.003, 7, 4), skin, jt, kn);
-    add(new THREE.CylinderGeometry(0.0185 * S, 0.0125 * S, 0.05 * S, 6, 1).scale(1, 1, 0.5).rotateX(0.25).translate(s * armX, wrist - 0.066 * S, 0.008 * S), skin, jt, kn);
-    add(new THREE.CylinderGeometry(0.0085 * S, 0.0065 * S, 0.036 * S, 5, 1).rotateZ(-s * 0.3).rotateX(0.3).translate(s * (armX - 0.016 * S), wrist - 0.04 * S, 0.012 * S), skin, jt, kn);
+    if (near) { // the hand's fingers one by one, each in two joints, curled a little, and a thumb in two
+      const x0 = s * armX, top0 = wrist - 0.05 * S;
+      add(sph(0.0205 * S, 0.025 * S, 0.0105 * S, x0, wrist - 0.027 * S, 0.003, 8, 5), skin, jt, kn);
+      for (let f = 0; f < 4; f++) {
+        const fx = x0 + (f - 1.5) * 0.0098 * S, len = [0.026, 0.03, 0.028, 0.022][f] * S;
+        add(new THREE.CylinderGeometry(0.0052 * S, 0.0046 * S, len, 5, 1).rotateX(-0.2).translate(fx, top0 - len * 0.48, 0.005 * S + len * 0.1), skin, jt, kn);
+        add(new THREE.CylinderGeometry(0.0046 * S, 0.0034 * S, len * 0.85, 5, 1).rotateX(-0.6).translate(fx, top0 - len * 0.98 - len * 0.3, 0.009 * S + len * 0.45), skin, jt, kn);
+      }
+      add(new THREE.CylinderGeometry(0.0072 * S, 0.0062 * S, 0.026 * S, 5, 1).rotateZ(-s * 0.35).rotateX(-0.3).translate(x0 - s * 0.017 * S, wrist - 0.038 * S, 0.012 * S), skin, jt, kn);
+      add(new THREE.CylinderGeometry(0.0062 * S, 0.0048 * S, 0.022 * S, 5, 1).rotateZ(-s * 0.2).rotateX(-0.7).translate(x0 - s * 0.021 * S, wrist - 0.058 * S, 0.02 * S), skin, jt, kn);
+    } else {
+      add(sph(0.02 * S, 0.026 * S, 0.0105 * S, s * armX, wrist - 0.026 * S, 0.003, 7, 4), skin, jt, kn);
+      add(new THREE.CylinderGeometry(0.0185 * S, 0.0125 * S, 0.05 * S, 6, 1).scale(1, 1, 0.5).rotateX(0.25).translate(s * armX, wrist - 0.066 * S, 0.008 * S), skin, jt, kn);
+      add(new THREE.CylinderGeometry(0.0085 * S, 0.0065 * S, 0.036 * S, 5, 1).rotateZ(-s * 0.3).rotateX(0.3).translate(s * (armX - 0.016 * S), wrist - 0.04 * S, 0.012 * S), skin, jt, kn);
+    }
     if (robed) add(box(h * 0.04, h * 0.3, h * 0.12, s * (armX + 0.03 * S), shY - armLen * 0.78, 0.0), darken(top, 0.9), jt, kn); // the kimono's hanging sleeve
   }
 
@@ -450,7 +486,6 @@ function person(era, kind, seed, cell) {
     add(cyl(0.008, 0.008, h * 0.45, armX * 1.2, h * 1.07, 0, 4), 0x4a3a2a, undefined, undefined, false);
   }
 
-  const geometry = mergeGeometries(parts, false);
   const pace = elder ? 0.85 + r() * 0.2 : child ? 1.2 + r() * 0.3 : 1.25 + r() * 0.35;
   const face = {
     skin, hair: hairCol, female, elder, kid: child ? 1 - 0.65 * kidSize : 0, seed: seed + 5,
@@ -460,6 +495,14 @@ function person(era, kind, seed, cell) {
     iris: elder ? 0x4a3a2c : pick(r, [0x3a2416, 0x2a1a10, 0x45301e]),
     lip: female && !child && !war && r() < 0.5 ? pick(r, today ? [0xc04a5a, 0xb8505a, 0xd0707a] : [0x9a2f3a, 0xa84048]) : undefined,
   };
+  if (near) { // the eyeballs, sitting in the sockets of the sculpted head
+    const rho = headR * 0.15, eyeCell = EYE_CELL + IRIS.indexOf(face.iris);
+    for (const c of skull.eyes) {
+      const ctr = [c[0] * headR, headY + c[1] * headR, c[2] * headR];
+      add(new THREE.SphereGeometry(1, 12, 9).scale(rho, rho, rho).translate(...ctr), 0xffffff, undefined, undefined, true, { grain: 0, uvFn: (g) => eyeUV(eyeCell, g, ctr, rho) });
+    }
+  }
+  const geometry = mergeGeometries(parts, false);
   return { geometry, height: h, amp, pace, kind, face };
 }
 
@@ -531,10 +574,14 @@ export class Crowd {
     this.types = [];
     let seed = 1000 * ({ before: 1, rebuilt: 2, today: 3 }[era]);
     for (const [kind, n] of CAST[era]) for (let i = 0; i < n; i++) {
-      const ty = person(era, kind, ++seed * 7919 + i, this.types.length);
-      this.sheet.paint(this.types.length, ty.face);
+      const k = this.types.length, sd = ++seed * 7919 + i;
+      const ty = person(era, kind, sd, k);
+      ty.near = person(era, kind, sd, NEAR_FACE + k, true); // (the same person with a sculpted head, for when they are close)
+      this.sheet.paint(k, ty.face);
+      this.sheet.paint(NEAR_FACE + k, { ...ty.face, near: true });
       this.types.push(ty);
     }
+    IRIS.forEach((c, k) => this.sheet.paintEye(EYE_CELL + k, c));
     const per = Math.ceil(count / this.types.length);
     this.walkers = [];
     const R = routes(era);
@@ -543,9 +590,12 @@ export class Crowd {
     const A = AIOI_ST;
     this.types.forEach((ty) => {
       const mesh = new THREE.InstancedMesh(ty.geometry, material, per);
-      mesh.frustumCulled = false;
-      ty.geometry.setAttribute('gait', new THREE.InstancedBufferAttribute(new Float32Array(per * 3), 3));
-      mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(per * 3), 3);
+      const nearMesh = new THREE.InstancedMesh(ty.near.geometry, material, per);
+      for (const m of [mesh, nearMesh]) {
+        m.frustumCulled = false;
+        m.geometry.setAttribute('gait', new THREE.InstancedBufferAttribute(new Float32Array(per * 3), 3));
+        m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(per * 3), 3);
+      }
       for (let i = 0; i < per; i++) {
         let w;
         const roll = r();
@@ -553,14 +603,14 @@ export class Crowd {
         if (roll < 0.1) { // waiting at a tram stop, facing the road
           const sx = pick(r, STOPS), side = r() < 0.5 ? -1 : 1, route = { x0: sx + (r() - 0.5) * 7, z0: A.z + side * (9.2 + r() * 1.2), x1: 0, z1: 0, step: 0.14, spread: 0, ns: false };
           route.x1 = route.x0; route.z1 = route.z0 + 0.01;
-          w = { mesh, i, route, len: 0.01, u: 0, dir: 1, lateral: 0, speed: 0, scale: 0.96 + r() * 0.08, yaw: (side > 0 ? Math.PI : 0) + (r() - 0.5) * 1.2, ph: r() * 6.28, freq: 6.2 };
+          w = { mesh, nearMesh, i, route, len: 0.01, u: 0, dir: 1, lateral: 0, speed: 0, scale: 0.96 + r() * 0.08, yaw: (side > 0 ? Math.PI : 0) + (r() - 0.5) * 1.2, ph: r() * 6.28, freq: 6.2 };
         } else if (roll < 0.3 && walkers.length) { // walking together with someone already out: a pair, a mother and child, schoolmates
           const lead = pick(r, walkers);
-          w = { ...lead, mesh, i, u: lead.u + (r() < 0.5 ? -1 : 1) * (0.8 + r() * 0.7), lateral: lead.lateral + (r() < 0.5 ? -1 : 1) * (0.7 + r() * 0.4), speed: lead.speed * (0.97 + r() * 0.06), scale: 0.96 + r() * 0.08, ph: r() * 6.28 };
+          w = { ...lead, mesh, nearMesh, i, u: lead.u + (r() < 0.5 ? -1 : 1) * (0.8 + r() * 0.7), lateral: lead.lateral + (r() < 0.5 ? -1 : 1) * (0.7 + r() * 0.4), speed: lead.speed * (0.97 + r() * 0.06), scale: 0.96 + r() * 0.08, ph: r() * 6.28 };
           w.u = Math.min(Math.max(w.u, 0), w.len);
         } else {
           const route = pickRoute(), len = Math.hypot(route.x1 - route.x0, route.z1 - route.z0);
-          w = { mesh, i, route, len, u: r() * len, dir: r() < 0.5 ? 1 : -1, lateral: (r() - 0.5) * 2 * route.spread, speed: ty.pace * (0.85 + r() * 0.3), scale: 0.96 + r() * 0.08, yaw: 0, ph: r() * 6.28 };
+          w = { mesh, nearMesh, i, route, len, u: r() * len, dir: r() < 0.5 ? 1 : -1, lateral: (r() - 0.5) * 2 * route.spread, speed: ty.pace * (0.85 + r() * 0.3), scale: 0.96 + r() * 0.08, yaw: 0, ph: r() * 6.28 };
           w.yaw = Math.atan2((route.x1 - route.x0) * w.dir, (route.z1 - route.z0) * w.dir);
         }
         w.freq = 6.2 + w.speed * 3.4;
@@ -568,7 +618,7 @@ export class Crowd {
         w.tint = 0.95 + r() * 0.1;
         this.walkers.push(w);
       }
-      this.group.add(mesh);
+      this.group.add(mesh, nearMesh);
     });
     this.meshes = this.group.children;
     this.m = new THREE.Matrix4();
@@ -619,7 +669,7 @@ export class Crowd {
         if (this.sphere.center.distanceToSquared(this.eye) > 180 * 180 || !this.frustum.intersectsSphere(this.sphere)) continue;
       }
       this.m.compose(this.p, this.q, this.s);
-      const mesh = w.mesh, n = mesh.count++;
+      const mesh = camera && this.sphere.center.distanceToSquared(this.eye) < NEAR * NEAR ? w.nearMesh : w.mesh, n = mesh.count++;
       mesh.setMatrixAt(n, this.m);
       mesh.geometry.attributes.gait.setXYZ(n, w.ph, w.speed > 0 ? w.type.amp : 0, w.freq);
       mesh.instanceColor.setXYZ(n, w.tint, w.tint, w.tint);
