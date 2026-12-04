@@ -233,7 +233,7 @@ function person(era, kind, seed, cell, near = false) {
       if (joint && joint[3]) joint = [...lean(joint.slice(0, 3)), joint[3]];
       if (knee && knee[3]) knee = [...lean(knee.slice(0, 3)), knee[3]];
     }
-    parts.push(part(g, col, joint, knee, up ? 1 : 0, ex.grain ?? 0.06, uv, tone));
+    parts.push(part(g, col, joint, knee, ex.foot ? -ankleY : up ? 1 : 0, ex.grain ?? 0.06, uv, tone)); // (a foot is marked by minus its ankle's height: the walk keeps it flat, see Crowd)
   };
   const robed = (kind === 'woman' || kind === 'elderW') && ((!today && r() < (war ? 0.28 : 0.2)) || (today && r() < 0.05));
   let top = female ? pick(r, child ? D.girlTop : D.womanTop) : pick(r, child ? D.boyTop : D.manTop);
@@ -280,7 +280,7 @@ function person(era, kind, seed, cell, near = false) {
         shoeG.computeVertexNormals();
       }
       const shoeC = 0.003 + 0.42 * 0.024 * S, soleY = 0.01; // (its centre, and the top of its sole)
-      add(shoeG.scale(0.028 * S, 0.024 * S, 0.066 * S).translate(s * legX, shoeC, h * 0.03), shoe, jt, kn, false, { tone: (x, y) => (y < soleY ? 0.55 : 1) });
+      add(shoeG.scale(0.028 * S, 0.024 * S, 0.066 * S).translate(s * legX, shoeC, h * 0.03), shoe, jt, kn, false, { foot: true, tone: (x, y) => (y < soleY ? 0.55 : 1) });
     }
   }
 
@@ -546,23 +546,29 @@ export class Crowd {
         float ph = walkPh();
         return knee.w > 0.0 ? max(0.0, -joint.w * cos(ph)) * 0.95 * knee.w * gait.y : knee.w * (0.2 + gait.y * (0.18 + 0.45 * max(0.0, -joint.w * sin(ph))));
       }
-      float hipAng() { return joint.w * gait.y * sin(walkPh()) * 0.6; }
+      float hipAng() { return joint.w * gait.y * sin(walkPh()) * 0.43; }
       vec3 rotX(vec3 v, float a) { float cs = cos(a), sn = sin(a); return vec3(v.x, v.y * cs - v.z * sn, v.y * sn + v.z * cs); }
       vec3 rotY(vec3 v, float a) { float cs = cos(a), sn = sin(a); return vec3(v.x * cs + v.z * sn, v.y, -v.x * sn + v.z * cs); }
       float twist() { return torso * gait.y * sin(walkPh()) * 0.13; }
+      float footAng() { return -0.9 * (kneeAng() + hipAng()); } // (the foot stays nearly flat as the leg swings: torso is minus the ankle's height)
       vec3 walkPoint(vec3 v) {
+        if (torso < 0.0) { vec3 a = vec3(knee.x, -torso, 0.0); v = a + rotX(v - a, footAng()); }
         if (knee.w != 0.0) v = knee.xyz + rotX(v - knee.xyz, kneeAng());
         if (joint.w != 0.0) v = joint.xyz + rotX(v - joint.xyz, hipAng());
         if (torso > 0.0) v = rotY(v, twist());
         return v;
       }
       vec3 walkNormal(vec3 n) {
+        if (torso < 0.0) n = rotX(n, footAng());
         if (knee.w != 0.0) n = rotX(n, kneeAng());
         if (joint.w != 0.0) n = rotX(n, hipAng());
         if (torso > 0.0) n = rotY(n, twist());
         return n;
       }`;
-    material.onBeforeCompile = (sh) => {
+    // close up, skin, hair and cloth take a soft sheen from the light (the forehead, nose, cheeks and lips catch it), which is what makes a face round
+    const nearMaterial = new THREE.MeshPhongMaterial({ vertexColors: true, map: this.sheet.texture, specular: 0x2a2622, shininess: 22 });
+    this.nearMaterial = nearMaterial;
+    for (const m of [material, nearMaterial]) m.onBeforeCompile = (sh) => {
       sh.uniforms.time = this.time;
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', `#include <common>\nattribute vec4 joint; attribute vec4 knee; attribute float torso; attribute vec3 gait; uniform float time;${walk}`)
@@ -590,7 +596,7 @@ export class Crowd {
     const A = AIOI_ST;
     this.types.forEach((ty) => {
       const mesh = new THREE.InstancedMesh(ty.geometry, material, per);
-      const nearMesh = new THREE.InstancedMesh(ty.near.geometry, material, per);
+      const nearMesh = new THREE.InstancedMesh(ty.near.geometry, nearMaterial, per);
       for (const m of [mesh, nearMesh]) {
         m.frustumCulled = false;
         m.geometry.setAttribute('gait', new THREE.InstancedBufferAttribute(new Float32Array(per * 3), 3));
@@ -613,7 +619,11 @@ export class Crowd {
           w = { mesh, nearMesh, i, route, len, u: r() * len, dir: r() < 0.5 ? 1 : -1, lateral: (r() - 0.5) * 2 * route.spread, speed: ty.pace * (0.85 + r() * 0.3), scale: 0.96 + r() * 0.08, yaw: 0, ph: r() * 6.28 };
           w.yaw = Math.atan2((route.x1 - route.x0) * w.dir, (route.z1 - route.z0) * w.dir);
         }
-        w.freq = 6.2 + w.speed * 3.4;
+        // the gait from the speed: a full step cycle (both legs) takes about a second, a little less the faster they go, and each stride is as long as the
+        // legs must swing to cover the ground in that time (a leg of 0.52 of the height), so the feet do not skate over the ground
+        const cycle = 1.35 - 0.2 * w.speed;
+        w.freq = (2 * Math.PI) / cycle;
+        w.swing = w.speed > 0 ? Math.asin(Math.min(0.9, (w.speed * cycle) / (4 * 0.52 * ty.height * w.scale))) / 0.43 : 0;
         w.type = ty;
         w.tint = 0.95 + r() * 0.1;
         this.walkers.push(w);
@@ -658,10 +668,15 @@ export class Crowd {
         let turn = Math.atan2(dx * w.dir, dz * w.dir) - w.yaw;
         turn -= Math.PI * 2 * Math.round(turn / (Math.PI * 2));
         w.yaw += turn * (dt > 0 ? 1 - Math.exp(-7 * dt) : 1);
-        y += 0.022 * (1 - Math.abs(Math.sin(t * w.freq + w.ph))); // (the body rises as the legs come together)
+        y += 0.045 * w.swing * w.swing * w.type.amp * (1 - Math.abs(Math.sin(t * w.freq + w.ph))); // (the body rises as the legs come together)
       }
       this.q.setFromAxisAngle(this.up, w.yaw);
       this.p.set(x, y, z);
+      if (w.speed > 0) { // (the weight shifts from foot to foot: a sway to the side of the way they face)
+        const sway = 0.018 * w.swing * w.type.amp * Math.sin(t * w.freq + w.ph);
+        this.p.x += Math.cos(w.yaw) * sway;
+        this.p.z -= Math.sin(w.yaw) * sway;
+      }
       this.s.setScalar(w.scale);
       if (camera) { // (a sphere round the body, a little generous, so nobody pops in at the edge of the view)
         this.sphere.center.set(x, y + 0.9, z);
@@ -671,7 +686,7 @@ export class Crowd {
       this.m.compose(this.p, this.q, this.s);
       const mesh = camera && this.sphere.center.distanceToSquared(this.eye) < NEAR * NEAR ? w.nearMesh : w.mesh, n = mesh.count++;
       mesh.setMatrixAt(n, this.m);
-      mesh.geometry.attributes.gait.setXYZ(n, w.ph, w.speed > 0 ? w.type.amp : 0, w.freq);
+      mesh.geometry.attributes.gait.setXYZ(n, w.ph, w.speed > 0 ? w.type.amp * w.swing : 0, w.freq);
       mesh.instanceColor.setXYZ(n, w.tint, w.tint, w.tint);
     }
     for (const m of this.meshes) {
@@ -691,6 +706,7 @@ export class Crowd {
   dispose() {
     for (const m of this.meshes) m.geometry.dispose();
     this.meshes[0]?.material.dispose();
+    this.nearMaterial.dispose();
     this.sheet.dispose();
   }
 }
