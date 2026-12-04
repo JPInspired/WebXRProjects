@@ -235,6 +235,21 @@ function roofTiles(columns = 18) {
   return mergeGeometries(qs, false);
 }
 
+/**
+ * The finishing of a gable roof's edges, seen only close up (same unit roof as gableRoof): a board along each sloping edge of both gable ends
+ * (the verge) and a blocky cap on each end of the ridge, standing a little above it.
+ */
+function roofTrim() {
+  const parts = [];
+  const b = 0.09; // (the board's height, straight up from the slope, in unit roof heights)
+  for (const x of [-0.508, 0.508]) {
+    parts.push(quad([x, 0, 0.5], [x, 1, 0], [x, 1 + b, 0], [x, b, 0.5], 0, 0, 1, 1));
+    parts.push(quad([x, 1, 0], [x, 0, -0.5], [x, b, -0.5], [x, 1 + b, 0], 0, 0, 1, 1));
+  }
+  for (const x of [-0.5, 0.5]) parts.push(new THREE.BoxGeometry(0.035, 0.2, 0.09).translate(x * 0.985, 1.02, 0));
+  return mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)), false);
+}
+
 // The trim of a house is on every small house in the city (about two thousand), so each part is made from the fewest faces.
 
 /** A house's stone footing: the four outside faces of a 1 m box (no top or bottom: 8 triangles). */
@@ -1012,6 +1027,7 @@ export class City {
       body: [[0, 0.25], [0.25, 0.5]].flatMap((front) => [1, 2].map((st) => houseBody(front, st))), // shop 1F, shop 2F, home 1F, home 2F
       roof: gableRoof(),
       roofTiles: roofTiles(),
+      roofTrim: roofTrim(),
       crane: craneGeometry(),
       eave: eave(),
       box: new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0),
@@ -1625,6 +1641,7 @@ export class City {
       mesh.receiveShadow = true;
       const cx = items.reduce((s, it) => s + it.x, 0) / items.length, cz = items.reduce((s, it) => s + it.z, 0) / items.length;
       sets.push({ mesh, list: items, roof: true, cx, cz, radius: ROOF_RADIUS });
+      sets.push({ mesh: instanced(this.geo.roofTrim, M.fascia, items), list: items, roof: true, cx, cz, radius: ROOF_RADIUS });
     }
     bodies.forEach((list, kind) => {
       const cells = new Map();
