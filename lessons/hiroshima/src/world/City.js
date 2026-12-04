@@ -14,11 +14,14 @@ import { tramCar } from './tram.js';
 import { Crowd } from './People.js';
 import { carParts } from './car.js';
 import { bridgeFrame, bollardGeometry } from './bridgeDetail.js';
-import { merge as mergeFlat, utilityPoleGeometry, postBoxGeometry, lampStandard, trafficSignal, shelterGeometries, binGeometry, vendingTexture } from './furniture.js';
+import { merge as mergeFlat, utilityPoleGeometry, utilityPoleFarGeometry, postBoxGeometry, lampStandard, trafficSignal, shelterGeometries, binGeometry, vendingTexture } from './furniture.js';
 import { parkMaterials, museumParts, cenotaphShell, craneGeometry, figureGeometry, boothFrame, flameStone, flameGeometry, bellGeometry } from './parkDetail.js';
 
 const DETAIL_CELL = 64; // the solid parts of the houses (frames, sills, lattices) are grouped in squares this wide...
 const DETAIL_RADIUS = 130; // ...and only the squares this near the viewer are drawn (the painted front does the rest at a distance)
+const SHELL_SQUARE = 192; // the walls and roofs are grouped in squares this wide, so the ones out of view (and out of the sun's shadow box) are skipped
+const SHRUB_RADIUS = 100; // the garden shrubs (80 triangles each) are drawn only this near
+const POLE_RADIUS = 100; // the utility poles are drawn in full only this near (a thin pole of 30 triangles stands in for them further out)
 const ROOF_RADIUS = 90; // (the tile columns on the roofs only show fairly close up)
 
 // The city around the hall, built in code, once per moment:
@@ -913,6 +916,32 @@ function instanced(geo, mat, list, { color = null } = {}) {
   return mesh;
 }
 
+/**
+ * Splits one citywide set (its mesh, its list of places and its flags) into squares of the city, so that the graphics card can leave out the
+ * squares that are not in view (and, for the sun's shadows, not near you), and a square can be left out altogether beyond `radius` metres
+ * (see City.update). The squares keep the set's flags and each its own list, so the blast can move them one by one. The bounds are padded:
+ * a house tipping over in the blast leaves its square.
+ */
+function intoSquares(set, size, { radius = null, noShadow = false } = {}) {
+  const cells = new Map();
+  for (const it of set.list) {
+    const key = `${Math.floor(it.x / size)},${Math.floor(it.z / size)}`;
+    if (!cells.has(key)) cells.set(key, []);
+    cells.get(key).push(it);
+  }
+  return [...cells.entries()].map(([key, items]) => {
+    const [ix, iz] = key.split(',').map(Number);
+    const mesh = instanced(set.mesh.geometry, set.mesh.material, items);
+    mesh.frustumCulled = true;
+    mesh.computeBoundingSphere();
+    mesh.boundingSphere.radius += 20;
+    if (noShadow) mesh.userData.noShadow = true;
+    const cx = items.reduce((s, it) => s + it.x, 0) / items.length, cz = items.reduce((s, it) => s + it.z, 0) / items.length;
+    const { mesh: _, list: __, ...flags } = set;
+    return { ...flags, mesh, list: items, cx, cz, rect: [ix * size, iz * size, (ix + 1) * size, (iz + 1) * size], ...(radius != null ? { radius } : {}) };
+  });
+}
+
 // ───────────── where the buildings go ─────────────
 
 /**
@@ -994,6 +1023,7 @@ export class City {
       fence: fence(),
       tuft: tuft(),
       clump: clump(),
+      utilityPoleFar: utilityPoleFarGeometry(), // (the same from far away: see furniture)
       utilityPole: utilityPoleGeometry(), // (a pole with two cross-arms, braces, insulators and step bolts, the top arm along x)
       postBox: postBoxGeometry(), // (a red pillar post box)
       bin: binGeometry(),
@@ -1155,7 +1185,7 @@ export class City {
     // the buildings and trees throw shadows and catch them (the ground has its own shader: see Atmosphere.js)
     group.traverse((o) => {
       if (!o.isMesh || o === e.ground || !o.material.isMeshLambertMaterial) return;
-      o.castShadow = !o.material.alphaTest && ![M.plinth, M.ridge, M.fascia, M.eave].includes(o.material); // (the small trim is too fine to be worth drawing twice)
+      o.castShadow = !o.userData.noShadow && !o.material.alphaTest && ![M.plinth, M.ridge, M.fascia, M.eave].includes(o.material); // (the small trim is too fine to be worth drawing twice)
       o.receiveShadow = true;
     });
     if (era !== 'after') {
@@ -1201,9 +1231,12 @@ export class City {
         last = x;
       }
     });
-    const set = { mesh: instanced(this.geo.utilityPole, M.pole, poles), list: poles, roof: true };
-    group.add(set.mesh);
-    e.houses?.push(set);
+    // every pole as the thin far model (always drawn), and the full model on top of it in the squares near the viewer
+    const far = { mesh: instanced(this.geo.utilityPoleFar, M.pole, poles), list: poles, roof: true };
+    const near = intoSquares({ mesh: instanced(this.geo.utilityPole, M.pole, poles), list: poles.map((p) => ({ ...p })), roof: true }, 96, { radius: POLE_RADIUS, noShadow: true });
+    for (const s of [far, ...near]) group.add(s.mesh);
+    e.houses?.push(far, ...near);
+    e.details = [...(e.details ?? []), ...near];
     this.addWires(e, wires);
     // the pavements stand a step above the road: Aioi-dori in every moment, the side streets too in 1958 and today
     // every pavement is one continuous strip with the same paving and a stone kerb along the road edge, so they all match
@@ -1468,14 +1501,15 @@ export class City {
     const stacks = this.chimneys(e, list, 311, 0.003, 0.12); // bathhouse chimneys, and the thin smoke of the morning's cooking fires
     this.vegetablePlots(e);
     const houses = [];
-    bodies.forEach((b, i) => { if (b.length) houses.push({ mesh: instanced(this.geo.body[i], M.house, b), list: b, house: 'wall' }); });
-    houses.push({ mesh: instanced(this.geo.roof, M.roof, roofs), list: roofs, roof: true, house: 'roof' });
+    bodies.forEach((b, i) => { if (b.length) houses.push(...intoSquares({ mesh: instanced(this.geo.body[i], M.house, b), list: b, house: 'wall' }, SHELL_SQUARE)); });
+    houses.push(...intoSquares({ mesh: instanced(this.geo.roof, M.roof, roofs), list: roofs, roof: true, house: 'roof' }, SHELL_SQUARE));
     houses.push({ mesh: instanced(this.geo.eave, M.eave, eaves), list: eaves, roof: true, house: 'bits' });
-    houses.push(...this.houseTrim(bodies, roofs, walk, true).map((h) => Object.assign(h, { house: 'bits' }))); // (the blast breaks a house into pieces: see Blast.js)
-    e.details = this.houseDetail('old', bodies, roofs).map((h) => Object.assign(h, { house: 'bits' }));
+    const trim = this.houseTrim(bodies, roofs, walk, true).map((h) => Object.assign(h, { house: 'bits' })); // (the blast breaks a house into pieces: see Blast.js)
+    houses.push(...trim);
+    e.details = [...this.houseDetail('old', bodies, roofs).map((h) => Object.assign(h, { house: 'bits' })), ...trim.filter((h) => h.radius)];
     houses.push(...e.details);
-    houses.push({ mesh: instanced(this.geo.box, M.concrete, concrete), list: concrete, concrete: true });
-    houses.push({ mesh: instanced(this.geo.box, M.flatRoof, flat), list: flat, concrete: true });
+    houses.push(...intoSquares({ mesh: instanced(this.geo.box, M.concrete, concrete), list: concrete, concrete: true }, SHELL_SQUARE));
+    houses.push(...intoSquares({ mesh: instanced(this.geo.box, M.flatRoof, flat), list: flat, concrete: true }, SHELL_SQUARE));
     houses.push({ mesh: instanced(this.geo.stump, M.brickStack, stacks), list: stacks }); // (the blast brings them down like the houses)
     for (const h of houses) group.add(h.mesh);
     e.houses = houses; // (the blast moves these: see Blast.js)
@@ -1557,7 +1591,7 @@ export class City {
       { mesh: instanced(this.geo.contact, M.contact, contacts), list: contacts, roof: true },
       { mesh: instanced(this.geo.fence, fenceMaterial, fences), list: fences, roof: true },
       { mesh: instanced(this.geo.fence, M.hedge, hedges), list: hedges, roof: true },
-      { mesh: instanced(this.geo.shrub, M.shrub, shrubs), list: shrubs, roof: true },
+      ...intoSquares({ mesh: instanced(this.geo.shrub, M.shrub, shrubs), list: shrubs, roof: true }, 128, { radius: SHRUB_RADIUS, noShadow: true }), // (80 triangles each: only the near ones are drawn)
       { mesh: instanced(this.geo.fence, M.interior, interiors), list: interiors, roof: true },
       { mesh: instanced(this.geo.fence, M.bicycle, bikes), list: bikes, roof: true },
       { mesh: instanced(this.geo.fence, M.cloth, cloths), list: cloths, roof: true },
@@ -1907,12 +1941,14 @@ export class City {
       if (!p.far) walk.block(p.x - (turned ? d : w) / 2, p.z - (turned ? w : d) / 2, p.x + (turned ? d : w) / 2, p.z + (turned ? w : d) / 2);
     }
     const front = today ? M.houseModern : M.houseNew;
-    bodies.forEach((b, i) => { if (b.length) group.add(instanced(this.geo.body[i], front, b)); });
-    group.add(instanced(this.geo.roof, M.roof, roofs));
+    const shell = (mesh, list) => { for (const q of intoSquares({ mesh, list }, SHELL_SQUARE)) group.add(q.mesh); };
+    bodies.forEach((b, i) => { if (b.length) shell(instanced(this.geo.body[i], front, b), b); });
+    shell(instanced(this.geo.roof, M.roof, roofs), roofs);
     group.add(instanced(this.geo.stump, M.brickStack, this.chimneys(e, list, 411, today ? 0.0015 : 0.004, today ? 0 : 0.05))); // (a few bathhouse stacks still stand; in 1958 coal still heats some homes)
-    for (const s of this.houseTrim(bodies, roofs, walk, false, today ? M.blockWall : M.fence)) group.add(s.mesh);
-    e.details = this.houseDetail(today ? 'modern' : 'new', bodies, roofs);
-    for (const s of e.details) group.add(s.mesh);
+    const trim = this.houseTrim(bodies, roofs, walk, false, today ? M.blockWall : M.fence);
+    for (const s of trim) group.add(s.mesh);
+    e.details = [...this.houseDetail(today ? 'modern' : 'new', bodies, roofs), ...trim.filter((s) => s.radius)];
+    for (const s of e.details) if (!trim.includes(s)) group.add(s.mesh);
     // the shops (the first two kinds of house) hang a projecting sign over the street at the front corner
     const signs = [], sr = rng(today ? 41 : 42);
     const hues = today ? [0xd9362c, 0x1f6fc4, 0xf2c230, 0x2a9d5a, 0xf0f0ec] : [0xa83a2e, 0x2f5a8a, 0xe6dcc0, 0x3d6a46];
@@ -1923,8 +1959,8 @@ export class City {
       signs.push({ x: b.x + ax * along + fx * (b.sz / 2 + 0.36), z: b.z + az * along + fz * (b.sz / 2 + 0.36), y: 2.5 + sr() * 0.6, sx: 0.1, sy: 1.1 + sr() * 0.5, sz: 0.7, ry: b.ry, c: new THREE.Color(hues[Math.floor(sr() * hues.length)]) });
     }
     if (signs.length) group.add(instanced(this.geo.box, M.tinted, signs));
-    group.add(instanced(this.geo.box, today ? M.modern : M.concreteNew, blocks));
-    group.add(instanced(this.geo.box, M.flatRoof, flat));
+    shell(instanced(this.geo.box, today ? M.modern : M.concreteNew, blocks), blocks);
+    shell(instanced(this.geo.box, M.flatRoof, flat), flat);
     const park = this.park(walk, era);
     group.add(park);
     e.parkPlants = park.userData.plants;
@@ -2453,7 +2489,11 @@ export class City {
       this.cullTimer = 0.2;
       this.culled = e;
       const p = this.app.viewerHead();
-      for (const s of e.details ?? []) s.mesh.visible = this.test.details && Math.hypot(s.cx - p.x, s.cz - p.z) < (s.radius ?? DETAIL_RADIUS);
+      for (const s of e.details ?? []) {
+        // (a whole square of the city has a rectangle: its distance is to its nearest edge; the others go by their middle)
+        const d = s.rect ? Math.hypot(Math.max(s.rect[0] - p.x, 0, p.x - s.rect[2]), Math.max(s.rect[1] - p.z, 0, p.z - s.rect[3])) : Math.hypot(s.cx - p.x, s.cz - p.z);
+        s.mesh.visible = this.test.details && d < (s.radius ?? DETAIL_RADIUS);
+      }
     }
     // (the squares of detail are shown by distance, above, and by their own switch: not by these)
     const near = (e.nearSquares ??= new Set((e.details ?? []).map((d) => d.mesh)));

@@ -34,6 +34,15 @@ export function utilityPoleGeometry() {
   return merge(parts);
 }
 
+/** The same pole from far away (about 30 triangles): a thin square-section pole and the two arms, every part slightly inside the near pole's, so the near one covers it when both are drawn. */
+export function utilityPoleFarGeometry() {
+  return merge([
+    new THREE.CylinderGeometry(0.07, 0.11, 7, 4, 1, true).rotateY(Math.PI / 4).translate(0, 3.5, 0),
+    new THREE.BoxGeometry(1.66, 0.08, 0.08).translate(0, 6.5, 0),
+    new THREE.BoxGeometry(1.06, 0.08, 0.08).translate(0, 5.85, 0),
+  ]);
+}
+
 /** The red pillar post box: a round column on a base ring, a rolled neck and a domed cap, with a hood over the posting slot. About 1.4 m tall. */
 export function postBoxGeometry() {
   const prof = [[0, 0], [0.31, 0], [0.31, 0.08], [0.27, 0.1], [0.27, 0.98], [0.3, 1.03], [0.3, 1.13], [0.27, 1.19], [0.2, 1.29], [0.1, 1.35], [0, 1.37]].map(([r, y]) => new THREE.Vector2(r, y));
