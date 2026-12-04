@@ -8,6 +8,7 @@ import { OTA, MOTOYASU, HONKAWA, FORK_Z, PARK, AIOI_ST, onBridge } from './world
 //   place(x, z)    every frame: where you stand. The river laps louder near the water, leaves rustle in the park, and footsteps
 //                  on the screen change with the surface (hard paving, earth, gravel, rubble)
 //   drone()        the bomber, high overhead
+//   whistle()      the bomb falling: a thin whistle that sinks in pitch and swells until the flash
 //   blast()        the explosion as it reaches you: a deep boom, then a long roar
 //   bell()         the Peace Bell
 
@@ -432,6 +433,45 @@ export class LessonAudio {
       o.start(t);
       o.stop(t + seconds + 0.1);
     }
+  }
+
+  /** The falling bomb, for `seconds`: a thin whistle that sinks in pitch as it swells, with a breath of air in it, cut off by the flash. */
+  whistle(seconds = 3.8) {
+    const b = this.bus;
+    if (!b) return;
+    const { ctx, out } = b;
+    const t = ctx.currentTime, end = t + seconds;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.05, t + seconds * 0.35);
+    g.gain.exponentialRampToValueAtTime(0.2, end - 0.05);
+    g.gain.setValueAtTime(0.0001, end);
+    g.connect(out);
+    const vib = ctx.createOscillator(), depth = ctx.createGain();
+    vib.frequency.value = 7;
+    depth.gain.value = 22;
+    vib.connect(depth);
+    for (const [ratio, level] of [[1, 1], [2.01, 0.25]]) {
+      const o = ctx.createOscillator(), og = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(2600 * ratio, t);
+      o.frequency.exponentialRampToValueAtTime(820 * ratio, end);
+      depth.connect(o.frequency);
+      og.gain.value = level;
+      o.connect(og).connect(g);
+      o.start(t);
+      o.stop(end + 0.1);
+    }
+    vib.start(t);
+    vib.stop(end + 0.1);
+    // the air rushing past, a band of noise that follows the pitch down
+    const n = source(ctx), bp = filter(ctx, 'bandpass', 2600, 6), ng = ctx.createGain();
+    bp.frequency.setValueAtTime(2600, t);
+    bp.frequency.exponentialRampToValueAtTime(820, end);
+    ng.gain.value = 0.5;
+    n.connect(bp).connect(ng).connect(g);
+    n.start(t);
+    n.stop(end + 0.1);
   }
 
   /** The explosion reaching you: a boom and a long roar. `soft`: quieter (the gentle setting). */
