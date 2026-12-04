@@ -2449,8 +2449,10 @@ export class City {
       const p = this.app.viewerHead();
       for (const s of e.details ?? []) s.mesh.visible = this.test.details && Math.hypot(s.cx - p.x, s.cz - p.z) < (s.radius ?? DETAIL_RADIUS);
     }
-    for (const s of e.treeMeshes ?? []) s.mesh.visible = this.test.trees;
-    for (const s of e.houses ?? []) s.mesh.visible = this.test.houses;
+    // (the squares of detail are shown by distance, above, and by their own switch: not by these)
+    const near = (e.nearSquares ??= new Set((e.details ?? []).map((d) => d.mesh)));
+    for (const s of e.treeMeshes ?? []) if (!near.has(s.mesh)) s.mesh.visible = this.test.trees;
+    for (const s of e.houses ?? []) if (!near.has(s.mesh)) s.mesh.visible = this.test.houses;
     for (const b of e.boats ?? []) { // the moored boats ride the water
       b.position.y = WATER_Y - 0.12 + Math.sin(t * 0.9 + b.userData.phase) * 0.035;
       b.rotation.z = Math.sin(t * 0.7 + b.userData.phase * 2) * 0.02;
