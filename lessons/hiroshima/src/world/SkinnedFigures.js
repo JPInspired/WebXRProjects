@@ -5,58 +5,150 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 // A skinned mesh cannot normally be instanced, so the walk is baked once when the model loads: the pose of every bone at each of FRAMES moments of one
 // step cycle goes into a small float picture (one row per moment, four pixels per bone). The vertex shader poses each vertex from that picture,
 // blending the two nearest rows, so every person is one entry in an InstancedMesh with their own place in the cycle and their own pace.
-// The walk itself is made here from the skeleton (the models carry no animation): the legs and arms swing about the body's left-to-right axis.
+// The walk itself is made here from the skeleton (the models carry no animation): joint angles through one step cycle, as people really walk, with the
+// feet kept on the ground by lifting or lowering the pelvis.
 
 const FRAMES = 32;
-const SWING = 24; // degrees each thigh swings forward and back
-const KNEE = 52; // degrees a knee bends as its leg comes forward
+const D2R = Math.PI / 180;
 
-/** Poses the skeleton of a loaded figure for any moment of the step cycle (`phi`, in radians). */
+// The joint angles of a walking old man across one step cycle (heel strike of the left foot at 0, all in degrees). The shapes follow how people really
+// walk: the knee bends a little as the weight lands, stays nearly straight in the middle of the step, bends sharply as the foot leaves the ground and
+// swings the lower leg forward, and the ankle lets the foot roll flat and then push off. Smaller and slower than a young person's walk.
+const HIP = { mid: 8, amp: 21 }; // the thigh swings from 29 degrees forward to 13 back
+const KNEE = [[0, 6], [0.12, 17], [0.3, 8], [0.45, 12], [0.6, 40], [0.72, 58], [0.85, 28], [1, 6]]; // knee bend
+const ANKLE = [[0, 0], [0.08, -7], [0.25, 7], [0.45, 11], [0.6, -17], [0.7, -5], [0.85, 4], [1, 0]]; // toes up is positive
+const ARM = 11; // how far each arm swings (against the opposite leg)
+
+/** A smooth curve through keys [[phase, value], ...] for a phase between 0 and 1. */
+function curve(keys, p) {
+  p -= Math.floor(p);
+  for (let i = 1; i < keys.length; i++) {
+    if (p <= keys[i][0]) {
+      const [a, va] = keys[i - 1], [b, vb] = keys[i], t = (p - a) / (b - a);
+      return va + (vb - va) * (t * t * (3 - 2 * t));
+    }
+  }
+  return keys[keys.length - 1][1];
+}
+
+/** Poses the skeleton of a loaded figure for any moment of the step cycle (`p`, from 0 to 1). */
 class WalkRig {
   constructor(root) {
     this.root = root;
     root.updateMatrixWorld(true);
-    const at = (n) => root.getObjectByName(n).getWorldPosition(new THREE.Vector3());
+    const bone = (n) => root.getObjectByName(n);
+    const at = (n) => bone(n).getWorldPosition(new THREE.Vector3());
     // the directions, read from the rest pose, so the figure may face and stand any way the model was made
     this.up = at('head').sub(at('pelvis')).normalize();
-    const side = at('thigh_l').sub(at('thigh_r')).normalize();
-    const fwd = at('ball_l').sub(at('foot_l'));
-    fwd.addScaledVector(this.up, -fwd.dot(this.up)).normalize();
+    this.side = at('thigh_l').sub(at('thigh_r')).normalize(); // (towards the figure's left)
+    this.fwd = at('ball_l').sub(at('foot_l'));
+    this.fwd.addScaledVector(this.up, -this.fwd.dot(this.up)).normalize();
     // positive angles swing a hanging limb forward
-    const probe = this.up.clone().negate().applyAxisAngle(side, 0.3);
-    this.axis = side.multiplyScalar(Math.sign(probe.dot(fwd)));
-    this.hipHeight = at('thigh_l').y;
+    const probe = this.up.clone().negate().applyAxisAngle(this.side, 0.3);
+    this.axis = this.side.clone().multiplyScalar(Math.sign(probe.dot(this.fwd)));
     this.rest = {};
-    for (const n of ['pelvis', 'spine_03', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r']) {
-      const b = root.getObjectByName(n);
+    for (const n of ['pelvis', 'spine_03', 'neck_01', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r']) {
+      const b = bone(n);
       this.rest[n] = { bone: b, q: b.quaternion.clone(), p: b.position.clone(), parent: b.parent.getWorldQuaternion(new THREE.Quaternion()) };
     }
     this.qa = new THREE.Quaternion();
     this.qb = new THREE.Quaternion();
     this.v = new THREE.Vector3();
+    // the points of each foot that touch the ground: heel, ball and toe, found in the rest pose and kept in the foot's own frame
+    const ballY = at('ball_l').y;
+    this.contacts = [];
+    for (const s of ['l', 'r']) {
+      const foot = bone('foot_' + s), ball = bone('ball_' + s), ankle = at('foot_' + s), bw = at('ball_' + s);
+      this.contacts.push(
+        { bone: foot, local: foot.worldToLocal(ankle.clone().addScaledVector(this.fwd, -0.055).addScaledVector(this.up, ballY - ankle.y)) },
+        { bone: ball, local: ball.worldToLocal(bw.clone()) },
+        { bone: ball, local: ball.worldToLocal(bw.clone().addScaledVector(this.fwd, 0.065)) },
+      );
+    }
+    this.floor = this.lowest();
+    // the arms rest held out from the body: swing them in until they hang (the sign that brings the hand nearer the middle)
+    this.hang = {};
+    for (const s of ['l', 'r']) {
+      const upper = at('upperarm_' + s), lower = at('lowerarm_' + s), hand = at('hand_' + s);
+      const out = (a, b) => { const d = b.clone().sub(a); return Math.atan2(Math.abs(d.dot(this.side)), -d.dot(this.up)) / D2R; }; // degrees out from straight down
+      const upperOut = out(upper, lower), lowerOut = out(lower, hand);
+      const dir = Math.sign(lower.clone().sub(upper).dot(this.side)) || 1; // which side the arm sticks out to
+      const sign = Math.sign(probe.dot(this.fwd)) * dir; // (a turn about the forward axis: which way brings it in is settled below)
+      this.hang[s] = { sign, upper: Math.max(0, upperOut - 7), lower: 0, lowerOut };
+      this.hang[s].lower = Math.max(0, lowerOut - (upperOut - this.hang[s].upper) - 4);
+    }
+    this.checkHang();
+  }
+
+  /** Makes sure each arm is turned the way that brings it in (tries one way and keeps it if the hand comes nearer the middle). */
+  checkHang() {
+    for (const s of ['l', 'r']) {
+      const h = this.hang[s];
+      const handDist = () => { this.root.updateMatrixWorld(true); return Math.abs(this.root.getObjectByName('hand_' + s).getWorldPosition(this.v).dot(this.side)); };
+      const before = handDist();
+      this.swing('upperarm_' + s, h.upper, this.fwd.clone().multiplyScalar(h.sign));
+      const after = handDist();
+      if (after > before) h.sign = -h.sign;
+      this.rest['upperarm_' + s].bone.quaternion.copy(this.rest['upperarm_' + s].q);
+    }
+    this.root.updateMatrixWorld(true);
   }
 
   /** Turns bone `n` by `deg` degrees about a world axis, whatever the bone's own orientation is. */
   swing(n, deg, axis = this.axis) {
     const R = this.rest[n];
-    this.qa.setFromAxisAngle(axis, THREE.MathUtils.degToRad(deg));
+    this.qa.setFromAxisAngle(axis, deg * D2R);
     this.qb.copy(R.parent).invert().multiply(this.qa).multiply(R.parent);
     R.bone.quaternion.copy(this.qb).multiply(R.q);
   }
 
-  pose(phi) {
-    const hl = SWING * Math.cos(phi), hr = -hl;
-    const bend = (p) => 5 + KNEE * Math.pow(Math.max(0, -Math.sin(p)), 1.2); // a knee bends while its leg travels forward
-    const kl = bend(phi), kr = bend(phi + Math.PI);
-    this.swing('thigh_l', hl); this.swing('thigh_r', hr);
-    this.swing('calf_l', -kl); this.swing('calf_r', -kr);
-    this.swing('foot_l', -(hl - kl) * 0.85); this.swing('foot_r', -(hr - kr) * 0.85); // (the feet stay nearly flat)
-    this.swing('upperarm_l', -0.55 * hl); this.swing('upperarm_r', -0.55 * hr); // (the arms swing against the legs)
-    this.swing('lowerarm_l', 12 + 14 * Math.max(0, 0.5 - (0.5 * hl) / SWING)); this.swing('lowerarm_r', 12 + 14 * Math.max(0, 0.5 - (0.5 * hr) / SWING));
-    const bob = 0.012 * (Math.abs(Math.cos(phi)) - 0.5); // (the body rises as the legs come together)
-    const pelvis = this.rest.pelvis;
-    pelvis.bone.position.copy(pelvis.p).addScaledVector(this.v.copy(this.up).applyQuaternion(this.qb.copy(pelvis.parent).invert()), bob);
-    this.swing('spine_03', 4 * Math.sin(phi), this.up); this.swing('pelvis', -3 * Math.sin(phi), this.up); // (the shoulders turn against the hips)
+  /** The height of the lowest of the heel, ball and toe points of both feet. */
+  lowest() {
+    let low = Infinity;
+    for (const c of this.contacts) low = Math.min(low, c.bone.localToWorld(this.v.copy(c.local)).y);
+    return low;
+  }
+
+  /** Where a foot's ankle is along the walking direction. */
+  ankle(side) {
+    return this.root.getObjectByName('foot_' + side).getWorldPosition(this.v).dot(this.fwd);
+  }
+
+  pose(p) {
+    const R = this.rest, arm = { l: 0, r: 0 };
+    for (const [s, off] of [['l', 0], ['r', 0.5]]) {
+      const q = p + off, hip = HIP.mid + HIP.amp * Math.cos(2 * Math.PI * q), knee = curve(KNEE, q), ankle = curve(ANKLE, q);
+      this.swing('thigh_' + s, hip);
+      this.swing('calf_' + s, -knee);
+      this.swing('foot_' + s, ankle); // (relative to the shin: so the foot lands heel first and rolls flat)
+      arm[s] = -ARM * Math.cos(2 * Math.PI * (q + 0.5)) * (HIP.amp / 16); // (the arm goes forward with the opposite leg)
+    }
+    for (const s of ['l', 'r']) {
+      const h = this.hang[s];
+      this.swing('upperarm_' + s, arm[s]);
+      // the arm hangs in from its resting pose, then swings; the elbow bends more as the arm comes forward
+      R['upperarm_' + s].bone.quaternion.premultiply(this.qb.setFromAxisAngle(this.fwd.clone().multiplyScalar(h.sign), h.upper * D2R));
+      this.swing('lowerarm_' + s, 18 + 10 * (arm[s] / ARM));
+      R['lowerarm_' + s].bone.quaternion.premultiply(this.qb.setFromAxisAngle(this.fwd.clone().multiplyScalar(h.sign), h.lower * D2R));
+    }
+    // the body: the shoulders turn against the hips, the head stays facing the way they walk, and a slight stoop
+    const twist = Math.sin(2 * Math.PI * p);
+    this.swing('pelvis', -4 * twist, this.up);
+    this.swing('spine_03', 5 * twist, this.up);
+    this.swing('neck_01', 0, this.up);
+    // the pelvis: sways over the foot it stands on, and rises and falls so that the lowest foot is always on the ground
+    const pelvis = R.pelvis;
+    this.root.updateMatrixWorld(true);
+    const sway = 0.018 * Math.sin(2 * Math.PI * (p - 0.05)); // (towards the left foot while it is on the ground)
+    const lift = this.floor - this.lowest();
+    this.v.copy(this.up).multiplyScalar(lift).addScaledVector(this.side, sway).applyQuaternion(this.qb.copy(pelvis.parent).invert());
+    pelvis.bone.position.copy(pelvis.p).add(this.v);
+  }
+
+  /** The ground one full cycle covers (two steps): how far the planted foot goes back while the foot is flat on the ground. */
+  stride() {
+    const at = (p) => { this.pose(p); this.root.updateMatrixWorld(true); return this.ankle('l'); };
+    return (at(0.12) - at(0.45)) / 0.33;
   }
 }
 
@@ -82,7 +174,7 @@ export class SkinnedFigure {
     for (const p of this.parts) { p.computeBoundingBox(); box.union(p.boundingBox.clone().applyMatrix4(p.matrixWorld)); }
     this.height = box.max.y - box.min.y;
     this.rig = new WalkRig(this.scene);
-    this.stride = 4 * this.rig.hipHeight * Math.sin(THREE.MathUtils.degToRad(SWING)); // ground covered by one full cycle (two steps), in the model's own size
+    this.stride = this.rig.stride(); // the ground one full cycle (two steps) covers, in the model's own size
     this.texture = this.bake();
   }
 
@@ -90,7 +182,7 @@ export class SkinnedFigure {
   bake() {
     const width = this.bones * 4, data = new Float32Array(width * 4 * FRAMES);
     for (let f = 0; f < FRAMES; f++) {
-      this.rig.pose((2 * Math.PI * f) / FRAMES);
+      this.rig.pose(f / FRAMES);
       this.scene.updateMatrixWorld(true);
       this.skeleton.update();
       data.set(this.skeleton.boneMatrices.subarray(0, this.bones * 16), f * width * 4);
