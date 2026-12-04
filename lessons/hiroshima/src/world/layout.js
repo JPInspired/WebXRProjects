@@ -36,6 +36,7 @@ export const PARK = {
 
 // streets on the east bank (a grid, as Hiroshima's was) and on the island
 export const AIOI_ST = { z: -78, w: 22 }; // Aioi-dori, with the tram, running east from the bridge
+export const TRAM_STOPS = [52, 182, 360]; // where the trams wait (a platform on each pavement): each on a clear stretch of pavement, away from the side streets that cross at x = 32, 72, 115, 160, 205, 250
 export const EAST_STREETS = {
   ns: [-10, 32, 72, 115, 160, 205, 250], // north–south streets (x of their centre); -10 is the riverside path
   ew: [-112, -78, -32, 32, 72, 120, 165, 210, 255, 300], // east–west streets (z of their centre)

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
-  WATER_Y, FORK_Z, OTA, MOTOYASU, HONKAWA, ISLAND, BRIDGE, HALL, HYPO, PARK, AIOI_ST, EAST_STREETS, ISLAND_STREETS,
+  WATER_Y, FORK_Z, TRAM_STOPS, OTA, MOTOYASU, HONKAWA, ISLAND, BRIDGE, HALL, HYPO, PARK, AIOI_ST, EAST_STREETS, ISLAND_STREETS,
   BOUNDS, inWater, onStreet, rng, WalkMap,
 } from './layout.js';
 import { houseTextures, townHouseTextures, facadeTexture, barkTextures, leafTextures, detail } from './textures.js';
@@ -1263,7 +1263,7 @@ export class City {
     }
     // the tram stops (where the trams wait: see update): a platform and a blue sign on each pavement
     const platforms = [], masts = [], signs = [];
-    for (const x of [40, 200, 360]) {
+    for (const x of TRAM_STOPS) {
       for (const side of [-1, 1]) {
         const z = A.z + side * (A.w / 2 - 1.5);
         platforms.push(new THREE.BoxGeometry(14, 0.2, 2).translate(x, 0.1, z));
@@ -1274,7 +1274,7 @@ export class City {
     group.add(new THREE.Mesh(mergeGeometries(platforms, false), M.deck), new THREE.Mesh(mergeGeometries(masts, false), M.pole), new THREE.Mesh(mergeGeometries(signs, false), M.stopSign));
 
     // ───── the small things along Aioi-dori's pavements ─────
-    const stops = [40, 200, 360];
+    const stops = TRAM_STOPS;
     const inGap = (x) => nsGaps.some(([g0, g1]) => x > g0 - 1 && x < g1 + 1);
     const free = (x) => x > 0 && x < 410 && !inGap(x) && !stops.some((s) => Math.abs(x - s) < 9); // not at a crossing, not at a tram stop
     const edgeZ = (side, out) => A.z + side * (A.w / 2 - out); // out = how far in from the building side of the pavement
@@ -1304,7 +1304,7 @@ export class City {
       const marks = [];
       const bar = (x0, x1, z0, z1) => marks.push(new THREE.BoxGeometry(x1 - x0, 0.012, z1 - z0).translate((x0 + x1) / 2, 0.006, (z0 + z1) / 2));
       // dashes only on the open stretches between junctions
-      for (const dz of [-6.4, 6.4]) for (let x = 0; x < 410; x += 6) if (!nsGaps.some(([g0, g1]) => x + 3 > g0 - 1.5 && x < g1 + 1.5)) bar(x, x + 3, A.z + dz - 0.125, A.z + dz + 0.125);
+      for (const dz of [-6.9, 6.9]) for (let x = 0; x < 410; x += 6) if (!nsGaps.some(([g0, g1]) => x + 3 > g0 - 1.5 && x < g1 + 1.5)) bar(x, x + 3, A.z + dz - 0.125, A.z + dz + 0.125);
       // a zebra crossing over each side street's mouth, exactly where the pavement ends with its dropped kerbs (RL 0.7 m into the gap): bars run along the side street, across the pavement's depth
       for (const [g0, g1] of nsGaps) {
         if (g0 < 0 || g1 > 410) continue;
@@ -1696,7 +1696,7 @@ export class City {
           g.add(m);
         }
         g.scale.setScalar((today ? 3.6 + r() * 0.9 : 3.7 + r() * 0.5) / 4.2);
-        g.position.set(BRIDGE.x0 - 20 + ((k + r() * 0.4) / n) * span, 0, AIOI_ST.z + (dir > 0 ? -1 : 1) * 5.2); // (eastbound on the north side: they drive on the left)
+        g.position.set(BRIDGE.x0 - 20 + ((k + r() * 0.4) / n) * span, 0, AIOI_ST.z + (dir > 0 ? -1 : 1) * 5.7); // (eastbound on the north side: they drive on the left)
         g.rotation.y = dir > 0 ? 0 : Math.PI;
         e.group.add(g);
         e.traffic.push({ mesh: g, dir, speed });
@@ -2280,7 +2280,7 @@ export class City {
     // painted dashes down each side of the tram lanes in 1958 and today, as on Aioi-dori
     if (era === 'rebuilt' || era === 'today') {
       const dashes = [];
-      for (const dz of [-6.4, 6.4]) for (let x = BRIDGE.x0 + 1; x < BRIDGE.x1 - 3; x += 6) if (dz < 0 || Math.abs(x + 1.5 - s.x) > s.w / 2 + 1) dashes.push(new THREE.BoxGeometry(3, 0.012, 0.25).translate(x + 1.5, 0.014, z + dz));
+      for (const dz of [-6.9, 6.9]) for (let x = BRIDGE.x0 + 1; x < BRIDGE.x1 - 3; x += 6) if (dz < 0 || Math.abs(x + 1.5 - s.x) > s.w / 2 + 1) dashes.push(new THREE.BoxGeometry(3, 0.012, 0.25).translate(x + 1.5, 0.014, z + dz));
       g.add(new THREE.Mesh(mergeFlat(dashes), new THREE.MeshLambertMaterial({ color: era === 'today' ? 0xeeeeea : 0xc9c6b8, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })));
     }
     // the tram tracks down the middle

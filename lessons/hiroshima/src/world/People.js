@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { rng, AIOI_ST, EAST_STREETS, ISLAND_STREETS, BRIDGE } from './layout.js';
+import { rng, AIOI_ST, TRAM_STOPS, EAST_STREETS, ISLAND_STREETS, BRIDGE } from './layout.js';
 import { FaceSheet, headUV, eyeUV, whiteUV } from './faces.js';
 import { headGeometry, skullPoint } from './head.js';
 
@@ -513,7 +513,7 @@ const CAST = {
   today: [['man', 7], ['woman', 7], ['boy', 3], ['girl', 3], ['elderM', 2], ['elderW', 2]],
 };
 
-const STOPS = [40, 200, 360]; // where the trams wait on Aioi-dori
+const STOPS = TRAM_STOPS; // where the trams wait on Aioi-dori
 
 /** The routes people walk: pavements along Aioi-dori (and the bridge), the side streets, and the island's streets. Each is a straight line with a height. */
 function routes(era) {

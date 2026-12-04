@@ -91,6 +91,7 @@ class App extends LessonApp {
   showEra(era, { blast = false, keepLook = false } = {}) {
     const visual = era === 'blast' ? 'before' : era;
     const e = this.city.show(visual);
+    if (visual === 'before' && !blast && this.blast?.e) this.blast.reset(this.blast.e); // (a finished 8:15 leaves the morning's houses fallen: stand them up again)
     this.walker.walk = e.walk;
     if (!keepLook) this.atmos.set(visual);
     else this.atmos.apply();
