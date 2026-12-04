@@ -21,7 +21,7 @@ function loft(stations, n = 3.2, N = 22) {
   for (let i = 0; i < stations.length - 1; i++) {
     for (let j = 0; j < N; j++) {
       const a = i * N + j, b = i * N + ((j + 1) % N), c = (i + 1) * N + j, d = (i + 1) * N + ((j + 1) % N);
-      idx.push(a, b, c, b, d, c);
+      idx.push(a, c, b, b, c, d);
     }
   }
   const g = new THREE.BufferGeometry();

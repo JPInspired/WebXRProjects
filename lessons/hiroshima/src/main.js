@@ -53,7 +53,7 @@ class App extends LessonApp {
     this.grid.visible = false;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping; // (richer contrast; the sky, ground and water shaders apply it too)
     this.camera.fov = 70;
-    this.camera.near = 0.1;
+    this.camera.near = 0.2; // (nothing is closer to the eyes; the depth buffer is twice as precise as at 0.1, so surfaces a few centimetres apart do not flicker)
     this.camera.far = 60000;
     this.camera.updateProjectionMatrix();
     this.controls.dispose();

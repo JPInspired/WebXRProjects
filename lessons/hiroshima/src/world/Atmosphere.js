@@ -28,6 +28,8 @@ LOOKS.blast = LOOKS.before;
 const KEYS_COLOR = ['top', 'horizon', 'fog', 'sunColor', 'hemiSky', 'hemiGround', 'waterDeep'];
 const KEYS_NUM = ['fogDensity', 'sunPower', 'hemiPower', 'ground', 'sunDisc', 'skyMix', 'exposure', 'cloud'];
 
+const _sunDir = new THREE.Vector3(), _sunRight = new THREE.Vector3(), _sunUp = new THREE.Vector3();
+
 export class Atmosphere {
   constructor(app) {
     this.app = app;
@@ -181,8 +183,13 @@ export class Atmosphere {
     this.sky.material.uniforms.time.value = this.app.time ?? 0;
     const ground = this.app.city?.current?.ground?.material?.uniforms;
     if (ground) ground.skyTime.value = this.app.time ?? 0;
-    this.sun.position.copy(viewer).addScaledVector(this.now.sun, 200);
-    this.sun.target.position.copy(viewer);
+    // the shadow map moves in whole texels, so the shadows stay put on the ground as you walk (a smooth glide made every edge crawl)
+    const d = _sunDir.copy(this.now.sun).normalize();
+    const right = _sunRight.set(d.z, 0, -d.x).normalize(), up = _sunUp.crossVectors(d, right);
+    const texel = (this.sun.shadow.camera.right - this.sun.shadow.camera.left) / this.sun.shadow.mapSize.x;
+    const sx = Math.round(viewer.dot(right) / texel) * texel, sy = Math.round(viewer.dot(up) / texel) * texel;
+    this.sun.target.position.copy(right).multiplyScalar(sx).addScaledVector(up, sy).addScaledVector(d, viewer.dot(d));
+    this.sun.position.copy(this.sun.target.position).addScaledVector(d, 200);
     this.shadowSheet.position.set(viewer.x, 0.02, viewer.z);
     this.shadowSheet.visible = this.sun.castShadow && this.now.skyMix > 0.5;
   }

@@ -1200,14 +1200,15 @@ export class City {
     // the pavements stand a step above the road: Aioi-dori in every moment, the side streets too in 1958 and today
     // every pavement is one continuous strip with the same paving and a stone kerb along the road edge, so they all match
     const KB = 0.14, FA = 3, FW = 2, KW = 0.2;
+    const OUT = 0.02, IN = 0.01; // the kerb stands 2 cm proud of the pavement edge and 1 cm short of its ends: faces on the same plane would flicker
     const slabs = [], edges = [];
     const slab = (x0, x1, z0, z1, roadSide) => {
       if (x1 - x0 < 0.5 || z1 - z0 < 0.5) return;
       slabs.push(pavingUV(new THREE.BoxGeometry(x1 - x0, KB, z1 - z0).translate((x0 + x1) / 2, KB / 2, (z0 + z1) / 2)));
       // the kerb: a stone strip along the edge facing the road (roadSide is -1 for the low side, 1 for the high side, on the axis across the pavement)
       const along = x1 - x0 > z1 - z0 ? 'x' : 'z';
-      if (along === 'x') edges.push(pavingUV(new THREE.BoxGeometry(x1 - x0, KB + 0.02, KW).translate((x0 + x1) / 2, (KB + 0.02) / 2, roadSide < 0 ? z0 + KW / 2 : z1 - KW / 2)));
-      else edges.push(pavingUV(new THREE.BoxGeometry(KW, KB + 0.02, z1 - z0).translate(roadSide < 0 ? x0 + KW / 2 : x1 - KW / 2, (KB + 0.02) / 2, (z0 + z1) / 2)));
+      if (along === 'x') edges.push(pavingUV(new THREE.BoxGeometry(x1 - x0 - 2 * IN, KB + 0.02, KW + OUT).translate((x0 + x1) / 2, (KB + 0.02) / 2, roadSide < 0 ? z0 + KW / 2 - OUT / 2 : z1 - KW / 2 + OUT / 2)));
+      else edges.push(pavingUV(new THREE.BoxGeometry(KW + OUT, KB + 0.02, z1 - z0 - 2 * IN).translate(roadSide < 0 ? x0 + KW / 2 - OUT / 2 : x1 - KW / 2 + OUT / 2, (KB + 0.02) / 2, (z0 + z1) / 2)));
     };
     // runs along an axis, minus the places where a street crosses: [from, to] pieces
     const pieces = (from, to, gaps) => {
@@ -1390,13 +1391,14 @@ export class City {
         if (!open(i, j)) continue;
         const x = BOUNDS.x0 + i + r(), z = BOUNDS.z0 + j + r();
         if (onDeck(x, z)) continue; // nothing grows or pools on the bridge's concrete
+        const paved = onStreet(x, z); // nor on the asphalt and pavements: only stones and puddles lie there
         const byWall = !open(i + 1, j) || !open(i - 1, j) || !open(i, j + 1) || !open(i, j - 1);
-        if (byWall) {
+        if (byWall && !paved) {
           const wet = inWater(x + 1.6, z) || inWater(x - 1.6, z) || inWater(x, z + 1.6) || inWater(x, z - 1.6);
           if (wet && r() < 0.3) reeds.push({ x, z, y: 0, sx: 1.6 + r(), sy: 1.4 + r() * 1.1, sz: 1, ry: r() * Math.PI, c: new THREE.Color().setHSL(0.15 + r() * 0.05, 0.2, 0.7 + r() * 0.3) });
           else if (!wet && r() < 0.03 * wild) clumps.push({ x, z, y: 0, sx: 0.9 + r() * 0.7, sy: 0.6 + r() * 0.8, sz: 1, ry: r() * Math.PI, c: new THREE.Color().setHSL(0.2 + r() * 0.06, 0.25, 0.7 + r() * 0.3) });
-        } else if (r() < 0.0022 * wild) flowers.push({ x, z, y: 0, sx: 0.8 + r() * 0.8, sy: 0.7 + r() * 0.8, sz: 1, ry: r() * Math.PI });
-        if (byWall && r() < 0.08) tufts.push({ x, z, y: 0, sx: 1.3 + r() * 1.1, sy: 1 + r() * 1.1, sz: 1, ry: r() * Math.PI, c: new THREE.Color().setHSL(0.2 + r() * 0.06, 0.3, 0.42 + r() * 0.25) });
+        } else if (!byWall && !paved && r() < 0.0022 * wild) flowers.push({ x, z, y: 0, sx: 0.8 + r() * 0.8, sy: 0.7 + r() * 0.8, sz: 1, ry: r() * Math.PI });
+        if (byWall && !paved && r() < 0.08) tufts.push({ x, z, y: 0, sx: 1.3 + r() * 1.1, sy: 1 + r() * 1.1, sz: 1, ry: r() * Math.PI, c: new THREE.Color().setHSL(0.2 + r() * 0.06, 0.3, 0.42 + r() * 0.25) });
         else if (r() < 0.005) stones.push({ x, z, y: 0.02, sx: 0.12 + r() * 0.26, sy: 0.07 + r() * 0.12, sz: 0.12 + r() * 0.26, ry: r() * Math.PI, c: new THREE.Color().setHSL(0.09, 0.07, 0.4 + r() * 0.25) });
         else if (!byWall && r() < 0.0006) puddles.push({ x, z, y: 0.03, sx: 1.2 + r() * 2.4, sy: 1, sz: 0.9 + r() * 1.6, ry: r() * Math.PI });
       }
@@ -2988,7 +2990,7 @@ function hills() {
     const pos = [], col = [], nor = [], idx = [];
     for (let j = 0; j <= ROWS; j++) {
       for (let i = s * W; i <= (s + 1) * W; i++) {
-        const k = (j * COLS + i) * 3;
+        const k = at(i, j); // (the last column of the last sector is the first column again)
         pos.push(P[k], P[k + 1], P[k + 2]);
         col.push(C[k], C[k + 1], C[k + 2]);
         nor.push(V[k], V[k + 1], V[k + 2]);
