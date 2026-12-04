@@ -558,6 +558,40 @@ export function stoneTexture() {
   return tex(c, { repeat: true });
 }
 
+/**
+ * Moss on the river walls: patches of green on a see-through picture, thick at the bottom (where the wall is damp) and thinning upwards, with a few
+ * hair-fine runs where water seeps from the joints. Repeats along the wall.
+ */
+export function mossTexture() {
+  const [c, g] = canvas(1024, 256);
+  const r = rng(41);
+  // a damp wash at the bottom, fading upwards
+  const wash = g.createLinearGradient(0, 256, 0, 90);
+  wash.addColorStop(0, 'rgba(58,70,40,0.32)');
+  wash.addColorStop(1, 'rgba(48,66,30,0)');
+  g.fillStyle = wash;
+  g.fillRect(0, 0, 1024, 256);
+  for (let i = 0; i < 340; i++) {
+    const x = r() * 1024, low = Math.pow(r(), 1.7), y = 256 - low * 256, size = 8 + r() * 30 * (1 - low * 0.5);
+    g.fillStyle = `hsla(${72 + r() * 34}, ${26 + r() * 18}%, ${16 + r() * 14}%, ${0.14 + r() * 0.3})`;
+    for (const dx of [0, x < size ? 1024 : 0, x > 1024 - size ? -1024 : 0]) { // (so the picture repeats without a seam)
+      g.beginPath();
+      g.ellipse(x + dx, y, size, size * (0.45 + r() * 0.4), r() * 3, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  g.strokeStyle = 'rgba(40,54,26,0.4)';
+  g.lineWidth = 2;
+  for (let i = 0; i < 30; i++) {
+    const x = r() * 1024, y0 = 256 - r() * 110;
+    g.beginPath();
+    g.moveTo(x, y0);
+    g.lineTo(x + (r() - 0.5) * 6, y0 - 25 - r() * 80);
+    g.stroke();
+  }
+  return tex(c, { repeat: true });
+}
+
 /** A soft round puff for smoke, dust and flames (white; tinted by the material). */
 export function puffTexture() {
   const [c, g] = canvas(128, 128);

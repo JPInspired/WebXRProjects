@@ -4,7 +4,7 @@ import {
   WATER_Y, FORK_Z, TRAM_STOPS, OTA, MOTOYASU, HONKAWA, ISLAND, BRIDGE, HALL, HYPO, PARK, AIOI_ST, EAST_STREETS, ISLAND_STREETS,
   BOUNDS, inWater, onStreet, rng, WalkMap,
 } from './layout.js';
-import { houseTextures, townHouseTextures, facadeTexture, barkTextures, leafTextures, detail } from './textures.js';
+import { houseTextures, townHouseTextures, facadeTexture, barkTextures, leafTextures, mossTexture, detail } from './textures.js';
 import { trunkGeometry, limbGeometry, clusterGeometry } from './treeParts.js';
 import { Puffs } from './Puffs.js';
 import { hallIntact, hallRuin, hallFootprint } from './Hall.js';
@@ -101,6 +101,7 @@ function mats() {
     stone: new THREE.MeshLambertMaterial({ map: detail('stone_d'), normalMap: detail('stone_n'), ...relief(0.9) }),
     deck: new THREE.MeshLambertMaterial({ color: 0x8f8a80 }), // the bridge's concrete slab
     bridgeRoad: { before: bridgeRoad(0xcfcbc2), rebuilt: bridgeRoad(0xe6e4de), today: bridgeRoad(0xdcdee4), after: bridgeRoad(0x7a746c) }, // its road surface
+    moss: new THREE.MeshLambertMaterial({ map: mossTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), // moss on the river walls, above the stain
     waterline: new THREE.MeshLambertMaterial({ color: 0x35402f, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), // the green stain along the river walls
     pole: new THREE.MeshLambertMaterial({ color: 0x4a443e }),
     baluster: new THREE.MeshLambertMaterial({ map: balusterTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // the bridge's balustrade
@@ -1084,6 +1085,7 @@ export class City {
     const walls = [];
     const stains = [];
     const coping = [];
+    const moss = [];
     const bank = (x0, z0, x1, z1, cuts = []) => {
       const len = Math.hypot(x1 - x0, z1 - z0);
       const h = -WATER_Y + 1.2;
@@ -1092,10 +1094,15 @@ export class City {
       for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * len / 4, uv.getY(i) * h / 4);
       w.rotateY(-Math.atan2(z1 - z0, x1 - x0)).translate((x0 + x1) / 2, WATER_Y - 1.2 + h / 2, (z0 + z1) / 2);
       walls.push(w);
-      const wl = new THREE.PlaneGeometry(len, 1);
-      const nx = -(z1 - z0) / len * 0.04, nz = (x1 - x0) / len * 0.04;
-      wl.rotateY(-Math.atan2(z1 - z0, x1 - x0)).translate((x0 + x1) / 2 + nx, WATER_Y + 0.2, (z0 + z1) / 2 + nz);
-      stains.push(wl);
+      // the stain and the moss lie just off the wall on both sides (the plane's front is not always the side the water is on, and the land side is buried)
+      for (const side of [1, -1]) {
+        const nx = -(z1 - z0) / len * 0.04 * side, nz = (x1 - x0) / len * 0.04 * side, yaw = -Math.atan2(z1 - z0, x1 - x0) + (side < 0 ? Math.PI : 0);
+        stains.push(new THREE.PlaneGeometry(len, 1).rotateY(yaw).translate((x0 + x1) / 2 + nx, WATER_Y + 0.2, (z0 + z1) / 2 + nz));
+        const mw = new THREE.PlaneGeometry(len, 2); // (the moss climbs the wall, thick near the water)
+        const mu = mw.attributes.uv;
+        for (let i = 0; i < mu.count; i++) mu.setX(i, mu.getX(i) * len / 7 + ((x0 + z0) % 5));
+        moss.push(mw.rotateY(yaw).translate((x0 + x1) / 2 + nx * 1.5, WATER_Y + 1, (z0 + z1) / 2 + nz * 1.5));
+      }
       // the coping, in pieces: it stops where a bridge's road crosses the wall (a 25 cm step across the road otherwise)
       const alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0), a0 = Math.min(alongX ? x0 : z0, alongX ? x1 : z1), a1 = Math.max(alongX ? x0 : z0, alongX ? x1 : z1);
       let from = a0;
@@ -1120,7 +1127,7 @@ export class City {
     const wm = M.stone.clone();
     wm.side = THREE.DoubleSide;
     g.add(new THREE.Mesh(mergeGeometries(walls.map((x) => x.toNonIndexed()), false), wm));
-    g.add(new THREE.Mesh(mergeGeometries(coping.map((x) => x.toNonIndexed()), false), M.concreteLight), new THREE.Mesh(mergeGeometries(stains.map((x) => x.toNonIndexed()), false), M.waterline));
+    g.add(new THREE.Mesh(mergeGeometries(coping.map((x) => x.toNonIndexed()), false), M.concreteLight), new THREE.Mesh(mergeGeometries(stains.map((x) => x.toNonIndexed()), false), M.waterline), new THREE.Mesh(mergeGeometries(moss.map((x) => x.toNonIndexed()), false), M.moss));
     // stone landing steps down to the water at intervals (Hiroshima's river banks had them for the boats), each 3 m wide, ten steps
     const steps = [];
     this.landings = []; // (where boats are moored: see moor)
