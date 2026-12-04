@@ -976,7 +976,7 @@ export class City {
     this.root = new THREE.Group();
     app.scene.add(this.root);
     this.smoke = new Puffs(900); // chimney smoke (see chimneys and update)
-    this.test = { smoke: true, trees: true, houses: true, details: true, people: true }; // the frame-rate test: each part can be switched off to see what it costs (see App.setTest)
+    this.test = { smoke: true, trees: true, plants: true, houses: true, details: true, people: true }; // the frame-rate test: each part can be switched off to see what it costs (see App.setTest)
     this.root.add(this.smoke.mesh);
     mats();
     this.geo = {
@@ -1925,7 +1925,9 @@ export class City {
     if (signs.length) group.add(instanced(this.geo.box, M.tinted, signs));
     group.add(instanced(this.geo.box, today ? M.modern : M.concreteNew, blocks));
     group.add(instanced(this.geo.box, M.flatRoof, flat));
-    group.add(this.park(walk, era));
+    const park = this.park(walk, era);
+    group.add(park);
+    e.parkPlants = park.userData.plants;
     this.parkLawn(e, era);
     e.trees = this.trees(e, era);
     this.trams(e, era);
@@ -2121,7 +2123,8 @@ export class City {
     if (benches.length) g.add(instanced(this.geo.bench, M.benchWood, benches));
     if (lampPosts.length) g.add(instanced(this.geo.parkLampPole, M.concreteLight, lampPosts), instanced(this.geo.parkLampGlobe, M.globe, lampPosts));
     if (soil.length) g.add(instanced(this.geo.stone, M.tinted, soil));
-    plants.forEach((list, i) => { if (list.length) g.add(instanced(this.geo.tuft, M.beds[i], list)); });
+    g.userData.plants = []; // (the park's flower beds, bushes and blossoms: one switch in the frame test)
+    plants.forEach((list, i) => { if (list.length) g.userData.plants.push(g.add(instanced(this.geo.tuft, M.beds[i], list)).children.at(-1)); });
     // oleanders in flower along the riverside
     const bushes = [], blossoms = [];
     const fr = rng(today ? 8 : 9);
@@ -2157,7 +2160,10 @@ export class City {
         }
       }
     }
-    g.add(instanced(this.geo.canopy.leafy, M.foliage.leafy, bushes), instanced(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), blossoms));
+    const bushMesh = instanced(this.geo.canopy.leafy, M.foliage.leafy, bushes), blossomMesh = instanced(new THREE.OctahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), blossoms);
+    blossomMesh.castShadow = false; // (a thousand specks the size of a thumb: no shadows worth drawing)
+    g.add(bushMesh, blossomMesh);
+    g.userData.plants.push(bushMesh, blossomMesh);
     return g;
   }
 
@@ -2451,6 +2457,7 @@ export class City {
     }
     // (the squares of detail are shown by distance, above, and by their own switch: not by these)
     const near = (e.nearSquares ??= new Set((e.details ?? []).map((d) => d.mesh)));
+    for (const m of e.parkPlants ?? []) m.visible = this.test.plants;
     for (const s of e.treeMeshes ?? []) if (!near.has(s.mesh)) s.mesh.visible = this.test.trees;
     for (const s of e.houses ?? []) if (!near.has(s.mesh)) s.mesh.visible = this.test.houses;
     for (const b of e.boats ?? []) { // the moored boats ride the water

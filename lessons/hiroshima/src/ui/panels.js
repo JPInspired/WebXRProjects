@@ -125,6 +125,7 @@ export function drawSettings(ui, app) {
     item('shadows', 'Shadows', app.shadowsOn !== false),
     item('smoke', 'Smoke', t.smoke),
     item('trees', 'Trees', t.trees),
+    item('plants', 'Park plants', t.plants),
     item('houses', 'Houses', t.houses),
     item('details', 'House details', t.details),
     item('people', 'People', t.people),
