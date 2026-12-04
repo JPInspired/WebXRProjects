@@ -80,7 +80,12 @@ export class Atmosphere {
             // the clear-sky photograph, turned so its sun is where this moment's sun is, melting into the haze at the horizon
             float u = (atan(d.z, d.x) + yaw) / 6.2831853 + 0.5;
             float v = asin(clamp(d.y, -1.0, 1.0)) / 3.1415927 + 0.5;
-            vec3 sky = texture2D(photo, vec2(u, v)).rgb;
+            // (behind you the angle jumps from one edge of the picture to the other: the slopes the graphics card measures there are wrong and draw a bright
+            // line down the sky, so they are taken from whichever copy of the angle is continuous at this pixel)
+            float u2 = fract(u + 0.5);
+            vec2 gx = fwidth(u) < fwidth(u2) ? dFdx(vec2(u, v)) : dFdx(vec2(u2, v));
+            vec2 gy = fwidth(u) < fwidth(u2) ? dFdy(vec2(u, v)) : dFdy(vec2(u2, v));
+            vec3 sky = textureGrad(photo, vec2(u, v), gx, gy).rgb;
             sky = mix(sky, horizon, (1.0 - smoothstep(0.0, 0.2, d.y)) * 0.92);
             col = mix(col, sky, skyMix);
             // a few drifting fair-weather clouds, flat-bottomed, lit from the sun side and thinning towards the horizon
