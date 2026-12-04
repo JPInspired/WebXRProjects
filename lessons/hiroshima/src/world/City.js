@@ -1037,7 +1037,7 @@ export class City {
     const walls = [];
     const stains = [];
     const coping = [];
-    const bank = (x0, z0, x1, z1, bridged = false) => {
+    const bank = (x0, z0, x1, z1, cuts = []) => {
       const len = Math.hypot(x1 - x0, z1 - z0);
       const h = -WATER_Y + 1.2;
       const w = new THREE.PlaneGeometry(len, h);
@@ -1049,21 +1049,26 @@ export class City {
       const nx = -(z1 - z0) / len * 0.04, nz = (x1 - x0) / len * 0.04;
       wl.rotateY(-Math.atan2(z1 - z0, x1 - x0)).translate((x0 + x1) / 2 + nx, WATER_Y + 0.2, (z0 + z1) / 2 + nz);
       stains.push(wl);
-      if (!bridged) coping.push(new THREE.BoxGeometry(len, 0.25, 0.6).rotateY(-Math.atan2(z1 - z0, x1 - x0)).translate((x0 + x1) / 2, 0.02, (z0 + z1) / 2));
+      // the coping, in pieces: it stops where a bridge's road crosses the wall (a 25 cm step across the road otherwise)
+      const alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0), a0 = Math.min(alongX ? x0 : z0, alongX ? x1 : z1), a1 = Math.max(alongX ? x0 : z0, alongX ? x1 : z1);
+      let from = a0;
+      for (const [c0, c1] of [...cuts, [a1, a1]].sort((p, q) => p[0] - q[0])) {
+        if (c0 > from) {
+          const mid = (from + c0) / 2, span = c0 - from;
+          coping.push(alongX ? new THREE.BoxGeometry(span, 0.25, 0.6).translate(mid, 0.02, z0) : new THREE.BoxGeometry(0.6, 0.25, span).translate(x0, 0.02, mid));
+        }
+        from = Math.max(from, c1);
+      }
     };
-    // (the coping of the island's tip wall is laid in two pieces, leaving the bridge's stem clear: the stem's road runs over that wall)
-    const stemX = BRIDGE.stem.x, stemW = BRIDGE.stem.w / 2;
-    const copeAlongFork = (x0, x1) => coping.push(new THREE.BoxGeometry(x1 - x0, 0.25, 0.6).translate((x0 + x1) / 2, 0.02, FORK_Z));
+    const deckCut = [[BRIDGE.z - BRIDGE.w / 2 - 0.5, BRIDGE.z + BRIDGE.w / 2 + 0.5]], stemCut = [[BRIDGE.stem.x - BRIDGE.stem.w / 2 - 0.5, BRIDGE.stem.x + BRIDGE.stem.w / 2 + 0.5]];
     // (each wall faces the water: the plane's front is to the left of the direction drawn)
-    bank(OTA.x1, FORK_Z, OTA.x1, -2500); // east bank, north of the fork
+    bank(OTA.x1, FORK_Z, OTA.x1, -2500, deckCut); // east bank, north of the fork
     bank(MOTOYASU.x1, 2500, MOTOYASU.x1, FORK_Z); // east bank, south
     bank(MOTOYASU.x0, FORK_Z, MOTOYASU.x0, 2500); // island, east side
     bank(HONKAWA.x1, 2500, HONKAWA.x1, FORK_Z); // island, west side
-    bank(HONKAWA.x1, FORK_Z, MOTOYASU.x0, FORK_Z, true); // the island's tip
-    copeAlongFork(HONKAWA.x1, stemX - stemW);
-    copeAlongFork(stemX + stemW, MOTOYASU.x0);
+    bank(HONKAWA.x1, FORK_Z, MOTOYASU.x0, FORK_Z, stemCut); // the island's tip
     bank(HONKAWA.x0, FORK_Z, HONKAWA.x0, 2500); // west bank, south
-    bank(OTA.x0, -2500, OTA.x0, FORK_Z); // west bank, north
+    bank(OTA.x0, -2500, OTA.x0, FORK_Z, deckCut); // west bank, north
     bank(OTA.x0, FORK_Z, HONKAWA.x0, FORK_Z);
     const wm = M.stone.clone();
     wm.side = THREE.DoubleSide;
@@ -2510,8 +2515,9 @@ function streetDetail(g, X, Z, k, era, road) {
     h(A.z - A.w / 2, FA, pave); h(A.z + A.w / 2 - FA, FA, pave);
     h(A.z - A.w / 2 + FA - KB, KB, kerb); h(A.z + A.w / 2 - FA, KB, kerb);
   }
+  // where a side street meets Aioi-dori only the pavements are cut (they give way to the street's own surface); the roadway stays asphalt all the way across
   g.fillStyle = modern ? asphalt : road;
-  for (const sx of EAST_STREETS.ns) g.fillRect(X(sx - W / 2), Z(A.z - A.w / 2), W * k, A.w * k);
+  for (const sx of EAST_STREETS.ns) for (const zz of [A.z - A.w / 2, A.z + A.w / 2 - FA]) g.fillRect(X(sx - W / 2), Z(zz), W * k, FA * k);
 }
 
 /**
