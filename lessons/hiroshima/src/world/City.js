@@ -1460,11 +1460,11 @@ export class City {
     const stacks = this.chimneys(e, list, 311, 0.003, 0.12); // bathhouse chimneys, and the thin smoke of the morning's cooking fires
     this.vegetablePlots(e);
     const houses = [];
-    bodies.forEach((b, i) => { if (b.length) houses.push({ mesh: instanced(this.geo.body[i], M.house, b), list: b }); });
-    houses.push({ mesh: instanced(this.geo.roof, M.roof, roofs), list: roofs, roof: true });
-    houses.push({ mesh: instanced(this.geo.eave, M.eave, eaves), list: eaves, roof: true });
-    houses.push(...this.houseTrim(bodies, roofs, walk, true));
-    e.details = this.houseDetail('old', bodies, roofs);
+    bodies.forEach((b, i) => { if (b.length) houses.push({ mesh: instanced(this.geo.body[i], M.house, b), list: b, house: 'wall' }); });
+    houses.push({ mesh: instanced(this.geo.roof, M.roof, roofs), list: roofs, roof: true, house: 'roof' });
+    houses.push({ mesh: instanced(this.geo.eave, M.eave, eaves), list: eaves, roof: true, house: 'bits' });
+    houses.push(...this.houseTrim(bodies, roofs, walk, true).map((h) => Object.assign(h, { house: 'bits' }))); // (the blast breaks a house into pieces: see Blast.js)
+    e.details = this.houseDetail('old', bodies, roofs).map((h) => Object.assign(h, { house: 'bits' }));
     houses.push(...e.details);
     houses.push({ mesh: instanced(this.geo.box, M.concrete, concrete), list: concrete, concrete: true });
     houses.push({ mesh: instanced(this.geo.box, M.flatRoof, flat), list: flat, concrete: true });

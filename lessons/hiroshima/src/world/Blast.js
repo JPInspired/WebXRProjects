@@ -17,6 +17,8 @@ import { BLAST_CAPTIONS } from '../data/text.js';
 // Nothing in it shows people. Bright flash: soft (⚙) keeps the flash and the boom gentler.
 
 export const T = { DET: 7, SWITCH: 19, FADE1: 23.5, HILL: 24.5, FADE2: 59, END: 60 };
+const SHARDS = 9000; // pieces of broken houses in the air and on the ground, at most (lower it for a lighter blast)
+const WALL_BITS = 14, ROOF_BITS = 9; // pieces the walls and the roof of a house within 80 m of you break into (further away, fewer; beyond 300 m the house is only flattened)
 const WAVE = 260; // the blast wave's speed here (m/s): slower than the real one at first, so you can see it come
 const HILL = new THREE.Vector3(2610, 1500, -3250); // the viewpoint: high in the sky to the north-east, looking down on the city and across to the cloud
 const DUST = { fog: new THREE.Color(0.4, 0.33, 0.27), sky: new THREE.Color(0.28, 0.22, 0.18) };
@@ -80,7 +82,16 @@ export class Blast {
     scene.add(this.debris);
     this.debrisBits = Array.from({ length: 170 }, () => ({ a: Math.random() * Math.PI * 2, lag: Math.random() * 120, y: 1 + Math.random() * 10, w: 0.3 + Math.random() * 1.1, h: 0.05 + Math.random() * 0.25, ph: Math.random() * 6, spin: 2 + Math.random() * 5 }));
     // the blast wave's dust (lobed puffs), and the bomber's trail
-    this.dust = new Puffs(320, { billow: true });
+    // the houses, blown to pieces: panels, beams, chunks and roof tiles thrown outwards and falling on the street
+    this.shards = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), SHARDS);
+    this.shards.frustumCulled = false;
+    this.shards.visible = false;
+    this.shards.count = 0;
+    scene.add(this.shards);
+    this.pool = Array.from({ length: SHARDS }, () => ({ sec0: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, tl: 0, rest: 0, w: 0, axis: new THREE.Vector3(), q0: new THREE.Quaternion(), sx: 1, sy: 1, sz: 1 }));
+    this.flying = [];
+    this.bursts = []; // the puff of dust where each house went
+    this.dust = new Puffs(560, { billow: true });
     this.trail = new Puffs(70, { fog: false });
     scene.add(this.dust.mesh, this.trail.mesh);
     this.cloud = new MushroomCloud(scene);
@@ -105,6 +116,7 @@ export class Blast {
     this.veil.visible = true;
     this.dust.clear();
     this.dust.commit();
+    this.clearShards();
     if (offset > 0) {
       // catch up quietly
       this.silent = true;
@@ -122,6 +134,7 @@ export class Blast {
     this.fireball.visible = false;
     this.shock.visible = false;
     this.debris.visible = false;
+    this.clearShards();
     this.cloud.visible = false;
     this.dust.clear();
     this.dust.commit();
@@ -151,6 +164,7 @@ export class Blast {
       s.head = 0;
       s.active = [];
       s.list.forEach((it, i) => {
+        it.burst = false;
         this.place(s, i, 0);
         if (s.mesh.instanceColor) s.mesh.setColorAt(i, s.base[i]);
       });
@@ -162,9 +176,75 @@ export class Blast {
     if (e.hallRuin) e.hallRuin.visible = false;
   }
 
+  clearShards() {
+    this.shards.count = 0;
+    this.shards.visible = false;
+    this.flying.length = 0;
+    this.bursts.length = 0;
+    this.nextShard = 0;
+  }
+
+  /** A house the wave has just reached: it bursts into pieces (as many as the budget and its distance from you allow). */
+  burst(s, i, sec) {
+    const it = s.list[i];
+    it.burst = true;
+    if (s.house === 'wall' && s.mesh.instanceColor) {
+      _c.copy(s.base[i]).lerp(_char, 0.8);
+      s.mesh.setColorAt(i, _c);
+      s.mesh.instanceColor.needsUpdate = true;
+    }
+    if (s.house === 'bits') return;
+    const wall = s.house === 'wall', v = this.home;
+    const vd = Math.hypot(it.x - v[0], it.z - v[2]);
+    const n = Math.round((wall ? WALL_BITS : ROOF_BITS) * (vd < 80 ? 1 : vd < 170 ? 0.3 : vd < 300 ? 0.1 : 0));
+    if (!n) return;
+    if (wall && this.bursts.length < 260) this.bursts.push({ x: it.x, z: it.z, sec, size: 5 + Math.random() * 4, a: Math.random() * 6 });
+    const dx = it.x - HYPO.x, dz = it.z - HYPO.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
+    const near = 1.35 - Math.min(1, d / 1500) * 0.7; // (closer to the explosion, harder thrown)
+    const sin = Math.sin(it.ry ?? 0), cos = Math.cos(it.ry ?? 0);
+    for (let k = 0; k < n && this.nextShard < SHARDS; k++) {
+      const idx = this.nextShard++, o = this.pool[idx], r = Math.random;
+      const lx = (r() - 0.5) * it.sx, lz = (r() - 0.5) * it.sz;
+      o.x = it.x + lx * cos + lz * sin;
+      o.z = it.z - lx * sin + lz * cos;
+      o.y = (it.y ?? 0) + (wall ? r() * it.sy : r() * it.sy * 0.8);
+      const speed = (5 + 38 * r() ** 1.6) * near, side = (r() - 0.5) * 10;
+      o.vx = ux * speed - uz * side;
+      o.vz = uz * speed + ux * side;
+      o.vy = (3 + r() * 15) * near * (wall ? 1 : 1.25);
+      const kind = r();
+      if (wall) {
+        if (kind < 0.45) { o.sx = 0.4 + r() * 0.7; o.sy = 0.35 + r() * 0.6; o.sz = 0.07; _c.copy(s.base[i]).lerp(_char, 0.3 + r() * 0.4); } // a panel of wall
+        else if (kind < 0.8) { o.sx = 0.12; o.sy = 0.12; o.sz = 1 + r() * 2.2; _c.setRGB(0.29, 0.23, 0.19).multiplyScalar(0.6 + r() * 0.6); } // a beam
+        else { o.sx = o.sy = o.sz = 0.3 + r() * 0.3; _c.copy(s.base[i]).lerp(_char, 0.5); } // a chunk
+      } else if (kind < 0.7) { o.sx = 0.45; o.sy = 0.05; o.sz = 0.35 + r() * 0.2; _c.copy(s.base[i]).multiplyScalar(0.6 + r() * 0.5); } // roof tiles
+      else if (kind < 0.9) { o.sx = 1.2 + r() * 0.8; o.sy = 0.08; o.sz = 0.9 + r() * 0.6; _c.copy(s.base[i]).multiplyScalar(0.5 + r() * 0.4); } // a slab of roof
+      else { o.sx = 0.12; o.sy = 0.12; o.sz = 1.2 + r() * 2.4; _c.setRGB(0.25, 0.2, 0.16); } // a rafter
+      o.rest = 0.05 + Math.min(o.sx, o.sy, o.sz) * 0.5;
+      o.tl = (o.vy + Math.sqrt(o.vy * o.vy + 19.6 * Math.max(0, o.y - o.rest))) / 9.8;
+      o.sec0 = sec;
+      o.axis.set(r() - 0.5, r() - 0.5, r() - 0.5).normalize();
+      o.w = (r() - 0.5) * 14;
+      o.q0.set(r() - 0.5, r() - 0.5, r() - 0.5, r() - 0.5).normalize();
+      this.shards.setColorAt(idx, _c);
+      this.shards.setMatrixAt(idx, _m.compose(_p.set(o.x, o.y, o.z), o.q0, _s.set(o.sx, o.sy, o.sz)));
+      this.flying.push(idx);
+    }
+    this.shards.count = this.nextShard;
+    this.shards.visible = true;
+    this.shards.instanceMatrix.needsUpdate = true;
+    this.shards.instanceColor.needsUpdate = true;
+  }
+
   /** One house (or tree) part-way through falling: p 0 = standing, 1 = down. */
   place(s, i, p) {
     const it = s.list[i];
+    if (s.house && p > 0) { // a house the wave has reached: its walls are a low heap, everything else on it has gone to pieces
+      _q.setFromAxisAngle(_up, it.ry ?? 0);
+      const keep = s.house === 'wall' ? 1 - 0.88 * Math.min(1, p * 4) : 0; // (the walls drop to a heap, the rest is gone)
+      s.mesh.setMatrixAt(i, _m.compose(_p.set(it.x, it.y ?? 0, it.z), _q, _s.set(it.sx * (keep ? 1 : 0), it.sy * keep, it.sz * (keep ? 1 : 0))));
+      return;
+    }
     const dx = it.x - HYPO.x, dz = it.z - HYPO.z;
     const d = Math.hypot(dx, dz) || 1;
     const k = p * p * (3 - 2 * p);
@@ -270,6 +350,7 @@ export class Blast {
       const keep = [];
       for (const i of set.active) {
         const p = Math.min(1, (R - (set.list[i].dist ?? 0)) / span);
+        if (set.house && p > 0 && !set.list[i].burst) this.burst(set, i, s);
         this.place(set, i, p);
         if (p < 1) keep.push(i);
       }
@@ -307,6 +388,18 @@ export class Blast {
       this.debris.instanceMatrix.needsUpdate = true;
     }
 
+    // the pieces of the houses in flight (each lands where its arc ends and then lies still)
+    if (this.flying.length) {
+      for (let n = this.flying.length - 1; n >= 0; n--) {
+        const idx = this.flying[n], o = this.pool[idx], tt = Math.min(s - o.sec0, o.tl);
+        _p.set(o.x + o.vx * tt, tt >= o.tl ? o.rest : o.y + o.vy * tt - 4.9 * tt * tt, o.z + o.vz * tt);
+        _q.setFromAxisAngle(o.axis, o.w * tt).multiply(o.q0);
+        this.shards.setMatrixAt(idx, _m.compose(_p, _q, _s.set(o.sx, o.sy, o.sz)));
+        if (tt >= o.tl) { this.flying[n] = this.flying[this.flying.length - 1]; this.flying.pop(); }
+      }
+      this.shards.instanceMatrix.needsUpdate = true;
+    }
+
     // the dust: a wall rolling outwards, then all round you once it has passed
     this.dust.clear();
     if (s < 16) {
@@ -316,6 +409,10 @@ export class Blast {
         const fade = Math.min(1, (1700 - r) / 600);
         this.dust.add(HYPO.x + Math.cos(p.a) * r, p.y * (1 + r / 400), HYPO.z + Math.sin(p.a) * r, p.s * (1 + r / 500), [0.52, 0.45, 0.37], 0.55 * fade, p.a);
       }
+    }
+    for (const b of this.bursts) { // a billow of dust where each house stood
+      const age = s - b.sec;
+      if (age < 5) this.dust.add(b.x, 1.5 + age * 3.2, b.z, b.size * (1 + age * 0.9), [0.55, 0.47, 0.38], 0.55 * (1 - age / 5), b.a);
     }
     if (arrived) {
       if (!f.boom) {
