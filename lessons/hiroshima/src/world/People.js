@@ -25,8 +25,11 @@ const NEAR_FACE = 24, EYE_CELL = 48; // where in the picture sheet the close-up 
 const NEAR = 12; // within this many metres a person is drawn with the sculpted head
 
 // The first person made in Blender (models/oldman.glb: a man in a suit, with a real skeleton): a few of him walk among the others in every moment.
-const OLD_MAN = SkinnedFigure.load(new URL('../../models/oldman.glb', import.meta.url).toString());
-const OLD_MEN = 6, OLD_MAN_HEIGHT = 1.6; // how many, and how tall (m)
+// The men made in Blender (models/*.glb): how many of each walk the streets, and how tall (m)
+const MEN = [
+  { model: SkinnedFigure.load(new URL('../../models/oldman.glb', import.meta.url).toString()), count: 4, height: 1.6 },
+  { model: SkinnedFigure.load(new URL('../../models/bizman.glb', import.meta.url).toString()), count: 4, height: 1.74 },
+];
 
 // the dress of each moment, as lists of colours to choose from
 const DRESS = {
@@ -639,7 +642,8 @@ export class Crowd {
     this.rand = r;
     this.pickRoute = pickRoute;
     this.disposed = false;
-    OLD_MAN.then((figure) => { if (!this.disposed) this.addFigure(figure); });
+    this.figureCrowds = [];
+    for (const man of MEN) man.model.then((figure) => { if (!this.disposed) this.addFigure(figure, man); });
     this.m = new THREE.Matrix4();
     this.q = new THREE.Quaternion();
     this.p = new THREE.Vector3();
@@ -652,15 +656,15 @@ export class Crowd {
     this.place(0, null);
   }
 
-  /** The man made in Blender, walking along the same routes as everybody else (he joins once his model has loaded). */
-  addFigure(figure) {
-    const r = this.rand, scale = OLD_MAN_HEIGHT / figure.height;
-    this.figure = figure;
-    this.figureCrowd = figure.crowd(OLD_MEN, this.time);
-    this.group.add(this.figureCrowd.group);
-    for (let i = 0; i < OLD_MEN; i++) {
+  /** The men made in Blender, walking along the same routes as everybody else (each kind joins once its model has loaded). */
+  addFigure(figure, { count, height }) {
+    const r = this.rand, scale = height / figure.height;
+    const crowd = figure.crowd(count, this.time);
+    this.figureCrowds.push(crowd);
+    this.group.add(crowd.group);
+    for (let i = 0; i < count; i++) {
       const route = this.pickRoute(), len = Math.hypot(route.x1 - route.x0, route.z1 - route.z0), dir = r() < 0.5 ? 1 : -1;
-      const w = { figure, route, len, u: r() * len, dir, lateral: (r() - 0.5) * 2 * route.spread, scale: scale * (0.97 + r() * 0.06), yaw: 0, ph: r(), tint: 0.95 + r() * 0.1, swing: 0, type: { amp: 0 } };
+      const w = { crowd, route, len, u: r() * len, dir, lateral: (r() - 0.5) * 2 * route.spread, scale: scale * (0.97 + r() * 0.06), yaw: 0, ph: r(), tint: 0.95 + r() * 0.1, swing: 0, type: { amp: 0 } };
       w.speed = 1.0 + r() * 0.3;
       w.rate = w.speed / (figure.stride * w.scale); // (cycles per second: the stride is the ground one cycle covers, so the feet do not skate)
       w.freq = 2 * Math.PI * w.rate;
@@ -681,7 +685,7 @@ export class Crowd {
       this.eye.setFromMatrixPosition(camera.matrixWorld);
     }
     for (const m of this.meshes) m.count = 0;
-    this.figureCrowd?.reset();
+    for (const c of this.figureCrowds) c.reset();
     for (const w of this.walkers) {
       const q = w.route;
       w.u += w.dir * w.speed * dt;
@@ -711,7 +715,7 @@ export class Crowd {
         if (this.sphere.center.distanceToSquared(this.eye) > 180 * 180 || !this.frustum.intersectsSphere(this.sphere)) continue;
       }
       this.m.compose(this.p, this.q, this.s);
-      if (w.figure) { this.figureCrowd.add(this.m, w.ph, w.rate, w.tint); continue; }
+      if (w.crowd) { w.crowd.add(this.m, w.ph, w.rate, w.tint); continue; }
       const mesh = camera && this.sphere.center.distanceToSquared(this.eye) < NEAR * NEAR ? w.nearMesh : w.mesh, n = mesh.count++;
       mesh.setMatrixAt(n, this.m);
       mesh.geometry.attributes.gait.setXYZ(n, w.ph, w.speed > 0 ? w.type.amp * w.swing : 0, w.freq);
@@ -722,7 +726,7 @@ export class Crowd {
       m.instanceColor.needsUpdate = true;
       m.geometry.attributes.gait.needsUpdate = true;
     }
-    this.figureCrowd?.flush();
+    for (const c of this.figureCrowds) c.flush();
   }
 
   update(dt, t, show, camera) {
@@ -734,7 +738,7 @@ export class Crowd {
 
   dispose() {
     this.disposed = true;
-    this.figureCrowd?.dispose();
+    for (const c of this.figureCrowds) c.dispose();
     for (const m of this.meshes) m.geometry.dispose();
     this.meshes[0]?.material.dispose();
     this.nearMaterial.dispose();

@@ -55,6 +55,8 @@ The mountains round the city have no picture files: their shapes, colours and ro
 
 The coloured figures that show the others in a class session are [Kenney](https://kenney.nl)'s **Blocky Characters** 2.0 (`character-a`), **CC0** (public domain, no attribution needed): 72 triangles, jointed, with idle and walk movements. `tools/hiroshima/make-figure.cjs` takes the picture file out, leaving `models/figure.glb` (109 KB), and the lesson colours it (one colour per person; the teacher is white with a gold ring). The dark band across the face is added in code.
 
-## The man in the suit (4 Dec 2026)
+## The men in suits (4 Dec 2026)
 
 `models/oldman.glb` is a person made by the owner in [MakeHuman](https://static.makehumancommunity.org/makehuman.html) (the models it exports, and its bundled skin, eye, eyebrow, suit and shoe pieces, are **CC0**, public domain), then reduced in Blender to about 6,700 triangles with smaller pictures (0.6 MB). It has a skeleton but no recorded movement: the walk is made in code (`src/world/SkinnedFigures.js`) and shown on a few men in every moment of the lesson.
+
+`models/bizman.glb` is the second man, a middle-aged businessman made the same way (MakeHuman, **CC0**, including its hair, suit and shoe pieces), reduced to about 7,800 triangles with smaller pictures (0.9 MB). Four of each man walk the streets.
