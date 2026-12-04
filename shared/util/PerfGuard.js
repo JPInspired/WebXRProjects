@@ -24,6 +24,8 @@ export class PerfGuard {
     this.frames = 0;
     this.acc = 0;
     this.fps = 0;
+    this.worst = 0; // the longest single frame in the last second (ms)
+    this.longest = 0;
     this.slow = 0;
     this.wait = WARMUP;
     this.last = performance.now();
@@ -84,9 +86,12 @@ export class PerfGuard {
     if (dt <= 0 || dt > 1) return;
     this.frames++;
     this.acc += dt;
+    this.longest = Math.max(this.longest, dt * 1000);
     if (this.acc < 1) return;
     // once a second
     this.fps = this.frames / this.acc;
+    this.worst = this.longest;
+    this.longest = 0;
     this.frames = 0;
     this.acc = 0;
     if (this.mode === 'light') {
@@ -166,10 +171,11 @@ export class PerfGuard {
     g.fillStyle = ok ? '#7ee2a8' : '#ff8a5c';
     g.font = '800 46px system-ui, sans-serif';
     g.textBaseline = 'middle';
-    g.fillText(`${Math.round(this.fps)} fps`, 20, 40);
+    g.fillText(`${Math.round(this.fps)} fps`, 20, 34);
     g.fillStyle = '#c8d0e0';
-    g.font = '600 20px system-ui, sans-serif';
-    g.fillText(this.mode === 'light' ? 'light mode (teacher)' : this.app.presenting ? `target ${this.target}${this.level ? ` · lighter effects ${this.level}` : ''}` : 'on screen', 20, 74);
+    g.font = '600 18px system-ui, sans-serif';
+    g.fillText(`${(1000 / Math.max(this.fps, 1)).toFixed(1)} ms · worst ${Math.round(this.worst)}`, 20, 64);
+    g.fillText(this.mode === 'light' ? 'light mode (teacher)' : this.app.presenting ? `target ${this.target}${this.level ? ` · lighter effects ${this.level}` : ''}` : 'on screen', 20, 84);
     this.tex.needsUpdate = true;
   }
 }

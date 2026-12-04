@@ -114,6 +114,21 @@ export function drawSettings(ui, app) {
     { id: 'markers', label: L.markers(s.markers), active: s.markers, onClick: () => app.toggleMarkers() },
     { id: 'flash', label: L.flash(s.flash), active: s.flash, onClick: () => app.toggleFlash() },
   ], { cols: 2, height: 50, size: 19, gap: 8 });
+  // the frame-rate test: what each part of the city costs (temporary, English only): the number shows in the corner of the view
+  const t = app.city.test;
+  const item = (key, name, value) => ({ id: `ft-${key}`, label: `${name}: ${value ? 'On' : 'Off'}`, active: value, onClick: () => app.setTest(key) });
+  ui.gap(10);
+  ui.heading('Frame test', { size: 22 });
+  ui.text('Switch a part off and watch the frame time in the corner of your view.', { size: 18, color: THEME.dim });
+  ui.buttons([
+    item('fps', 'Frame time', app.perf.forced),
+    item('shadows', 'Shadows', app.shadowsOn !== false),
+    item('smoke', 'Smoke', t.smoke),
+    item('trees', 'Trees', t.trees),
+    item('houses', 'Houses', t.houses),
+    item('details', 'House details', t.details),
+    item('people', 'People', t.people),
+  ], { cols: 2, height: 50, size: 19, gap: 8 });
 }
 
 // ───────────────────────── Right: the point you opened ─────────────────────────

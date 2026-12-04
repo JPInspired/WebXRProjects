@@ -976,6 +976,7 @@ export class City {
     this.root = new THREE.Group();
     app.scene.add(this.root);
     this.smoke = new Puffs(900); // chimney smoke (see chimneys and update)
+    this.test = { smoke: true, trees: true, houses: true, details: true, people: true }; // the frame-rate test: each part can be switched off to see what it costs (see App.setTest)
     this.root.add(this.smoke.mesh);
     mats();
     this.geo = {
@@ -1641,7 +1642,7 @@ export class City {
     const sm = this.smoke;
     sm.clear();
     const list = e.chimneys;
-    if (list?.length && !this.app.blast?.running) {
+    if (list?.length && this.test.smoke && !this.app.blast?.running) {
       const v = this.app.viewerHead(), fog = this.app.scene.fog;
       for (const c of list) {
         if (Math.hypot(c.x - v.x, c.z - v.z) > 320) continue;
@@ -2446,14 +2447,16 @@ export class City {
       this.cullTimer = 0.2;
       this.culled = e;
       const p = this.app.viewerHead();
-      for (const s of e.details ?? []) s.mesh.visible = Math.hypot(s.cx - p.x, s.cz - p.z) < (s.radius ?? DETAIL_RADIUS);
+      for (const s of e.details ?? []) s.mesh.visible = this.test.details && Math.hypot(s.cx - p.x, s.cz - p.z) < (s.radius ?? DETAIL_RADIUS);
     }
+    for (const s of e.treeMeshes ?? []) s.mesh.visible = this.test.trees;
+    for (const s of e.houses ?? []) s.mesh.visible = this.test.houses;
     for (const b of e.boats ?? []) { // the moored boats ride the water
       b.position.y = WATER_Y - 0.12 + Math.sin(t * 0.9 + b.userData.phase) * 0.035;
       b.rotation.z = Math.sin(t * 0.7 + b.userData.phase * 2) * 0.02;
     }
     this.chimneySmoke(e, dt, t);
-    e.crowd?.update(dt, t, !this.app.blast.running, this.app.camera); // (nobody is drawn during the blast)
+    e.crowd?.update(dt, t, !this.app.blast.running && this.test.people, this.app.camera); // (nobody is drawn during the blast)
     for (const c of e.traffic ?? []) {
       const m = c.mesh;
       m.position.x += c.dir * c.speed * dt;

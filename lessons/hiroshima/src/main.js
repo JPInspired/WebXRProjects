@@ -750,7 +750,21 @@ class App extends LessonApp {
 
   /** The headset is struggling: the sun's shadows are the first thing to go. */
   onLite(level) {
-    this.atmos.sun.castShadow = level === 0;
+    this.lite = level;
+    this.atmos.sun.castShadow = level === 0 && this.shadowsOn !== false;
+  }
+
+  /** The frame-rate test (⚙ › Frame test): switch one part of the city off, or back on, to see what it costs in the frame time. */
+  setTest(key) {
+    if (key === 'shadows') {
+      this.shadowsOn = this.shadowsOn === false;
+      this.atmos.sun.castShadow = !this.lite && this.shadowsOn;
+    } else if (key === 'fps') {
+      this.perf.forced = !this.perf.forced;
+      this.perf.draw();
+    } else this.city.test[key] = !this.city.test[key];
+    sound.tap();
+    this.refresh();
   }
 
   update(dt) {
