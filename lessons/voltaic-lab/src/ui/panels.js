@@ -24,12 +24,12 @@ export function drawControls(ui, app) {
   if (s.mode === 'predict') {
     if (app.soloTeacher) {
       const ch = app.challenge();
-      ui.text('Read the question out and let everyone pick, then reveal the answer.', { size: 21, color: THEME.dim });
+      ui.hint('Read the question out and let everyone pick, then reveal the answer.');
       ui.buttons(app.predictions().map((p, i) => ({ id: `round-${i}`, label: `${i + 1}. ${p.name}`, active: s.round === i, onClick: () => app.setRound(i) })), { cols: 2, height: 50, size: 20, gap: 8 });
       ui.buttons([{ id: 'reveal', label: ch.revealed ? 'Hide the Answer' : 'Reveal the Answer', active: ch.revealed, onClick: () => app.reveal() }], { height: 58, size: 24 });
       const t = app.tally(ch);
       ui.text(`${t.votes} answer${t.votes === 1 ? '' : 's'} in so far.`, { size: 22, weight: 700 });
-    } else ui.text('Read the question on the class board and pick your answer in Activity. Your teacher will reveal it.', { size: 22, color: THEME.dim });
+    } else ui.text('Pick your answer in Activity.', { size: 22, color: THEME.dim });
   } else if (s.mode === 'lab') {
     const c = b.cell;
     ui.heading(adv ? 'Cells (two beakers each)' : 'Cells', { size: 22 });
@@ -53,7 +53,7 @@ export function drawControls(ui, app) {
     ], { height: 46, size: 17, gap: 6 });
     if (adv) ui.buttons([{ id: 'mode-meter', label: b.mode === 'V' ? 'Meter: volts (switch to mA)' : 'Meter: milliamps (switch to V)', onClick: () => app.toggleMeterMode() }], { height: 42, size: 17 });
   } else {
-    ui.text('Tap each battery on the bench to read about it. How is each one like the cells you built?', { size: 21, color: THEME.dim });
+    ui.hint('Tap each battery on the bench to read about it. How is each one like the cells you built?');
   }
 
 }

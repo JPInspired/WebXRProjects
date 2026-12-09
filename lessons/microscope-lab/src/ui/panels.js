@@ -18,7 +18,8 @@ export function drawControls(ui, app) {
     ui.tabs(MODES.map(([id, label]) => ({ id: `mode-${id}`, label, active: s.mode === id, onClick: () => app.setMode(id) })), { height: 52, size: 20, gap: 8 });
   }
   if (s.mode === 'parts') {
-    ui.text(`Tap each part of the microscope to find out what it does. ${s.seen.length} of ${PART_IDS.length} found.`, { size: 21, color: THEME.dim });
+    ui.hint('Tap each part of the microscope to find out what it does.');
+    ui.text(`${s.seen.length} of ${PART_IDS.length} parts found`, { size: 24, weight: 700 });
     ui.buttons(PART_IDS.map((id) => ({ id: `part-${id}`, label: PARTS[id].name.replace(' knob', '').replace('Revolving ', ''), active: s.part === id, color: s.seen.includes(id) ? '#2c4a3c' : null, onClick: () => app.tapPart(id) })), { cols: 2, height: 44, size: 18, gap: 6 });
   } else if (s.mode === 'lab') {
     ui.heading('Steps', { size: 24 });
@@ -34,7 +35,7 @@ export function drawControls(ui, app) {
     ], { cols: 4, height: 48, size: 18, gap: 6 });
     ui.text(`Total magnification: ×10 × ×${s.mag} = ×${s.mag * 10}`, { size: 20, color: THEME.dim });
   } else {
-    ui.text('Answer the quiz in Activity. Your score goes on the class board.', { size: 21, color: THEME.dim });
+    ui.hint('Answer the quiz in Activity. Your score goes on the class board.');
   }
 }
 

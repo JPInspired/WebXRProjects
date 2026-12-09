@@ -25,9 +25,9 @@ export function drawControls(ui, app) {
 function diveControls(ui, app) {
   const s = app.state;
   ui.text(`Logbook: ${s.logbook.size} of ${ORDER.length} species photographed`, { size: 27, weight: 700, color: s.logbook.size === ORDER.length ? '#7ee2a8' : THEME.text });
-  ui.text(app.presenting
+  ui.hint(app.presenting
     ? 'Point at any creature and pinch (or pull the trigger) to photograph it and open its ID card. Plankton clouds and the reef itself count too!'
-    : 'Click any creature to photograph it and open its ID card. Plankton clouds and the reef itself count too!', { size: 22, color: THEME.dim });
+    : 'Click any creature to photograph it and open its ID card. Plankton clouds and the reef itself count too!');
   ui.buttons([
     { id: 'names', label: s.names ? 'Names: on' : 'Names: off', active: s.names, onClick: () => app.toggleNames() },
     ...(app.presence && !app.isAdmin ? [] : [{ id: 'water', label: `Water: ${app.water.levelInfo.label.toLowerCase()}`, onClick: () => app.cycleWater() }]),
@@ -37,7 +37,7 @@ function diveControls(ui, app) {
   const sort = s.sort;
   if (!sort) {
     const sp = s.selected;
-    if (!sp) ui.text('Photograph a species first, then classify it with the key.', { size: 22, color: THEME.dim });
+    if (!sp) ui.hint('Photograph a species first, then classify it with the key.');
     ui.buttons([{ id: 'sort', label: sp ? `Sort the ${SPECIES[sp].name.toLowerCase()}` : 'Sort it', disabled: !sp, onClick: () => app.startSort() }], { height: 54, size: 22 });
     if (s.sorted.size) ui.text(`Sorted correctly: ${s.sorted.size}`, { size: 22, color: '#7ee2a8' });
     return;
@@ -67,7 +67,7 @@ function labControls(ui, app) {
     ui.kv('pH', env.ph.toFixed(2), { size: 24 });
     ui.kv('Nutrients', pct(env.nutrients), { size: 24 });
     ui.kv('Turbidity', pct(env.turbidity), { size: 24 });
-    ui.text(`${app.hostName} controls the reef conditions. Make your prediction, then watch.`, { size: 21, color: THEME.dim });
+    ui.hint(`${app.hostName} controls the reef conditions. Make your prediction, then watch.`);
   }
   ui.heading('Your prediction: coral cover will…');
   ui.buttons(['rise', 'stay', 'fall'].map((p) => ({ id: `pred-${p}`, label: p[0].toUpperCase() + p.slice(1), active: s.prediction === p, disabled: app.running, onClick: () => app.set({ prediction: p }) })), { height: 52, size: 23 });

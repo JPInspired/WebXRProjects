@@ -21,7 +21,7 @@ export function drawControls(ui, app) {
   // see inside, magnified (also the glowing Look Inside button beside the apparatus)
   ui.heading('Inside a solution', { size: 22 });
   ui.buttons([{ id: 'ions', label: app.ions.on ? 'Ions: Shown (Tap to Hide)' : 'See the Ions', active: app.ions.on, onClick: () => app.toggleIons() }], { height: 52, size: 21 });
-  ui.text('See the ions in a solution, ten million times bigger.', { size: 19, color: THEME.dim });
+  ui.hint('See the ions in a solution, ten million times bigger.');
   ui.gap(6);
 
   if (s.mode === 'scale') {
@@ -29,13 +29,13 @@ export function drawControls(ui, app) {
     const n = q.placed.length;
     ui.text(`${n} of ${q.total} placed${q.wrong ? ` · ${q.wrong} wrong tr${q.wrong === 1 ? 'y' : 'ies'}` : ''}`, { size: 28, weight: 700, color: n === q.total ? GOOD : THEME.text });
     ui.buttons([{ id: 'sort-restart', label: 'Start Again', onClick: () => app.restartSort() }], { height: 52, size: 23 });
-    ui.text(`Drag each bottle to where you think it belongs on the pH scale. ${app.presenting ? 'Pinch' : 'Click'} a bottle to find out about it.`, { size: 21, color: THEME.dim });
+    ui.hint(`Drag each bottle to where you think it belongs on the pH scale. ${app.presenting ? 'Pinch' : 'Click'} a bottle to find out about it.`);
   } else if (s.mode === 'paper' || s.mode === 'meter') {
     if (!s.goggles) {
       ui.box(`Safety first. ${SAFETY}`, { size: 21, color: WARN });
       ui.buttons([{ id: 'goggles', label: 'Put My Goggles On', onClick: () => app.putGogglesOn() }], { height: 60, size: 25 });
     } else if (s.mode === 'paper') {
-      ui.text('1. Take a strip from a dispenser and dip it in a solution.\n2. It lands on the tile: look at its colour.\n3. Record what you see in Activity.\nUse a fresh strip every time.', { size: 21, color: THEME.dim });
+      ui.hint('1. Take a strip from a dispenser and dip it in a solution.\n2. It lands on the tile: look at its colour.\n3. Record what you see in Activity.\nUse a fresh strip every time.');
     } else {
       const m = app.bench.m;
       ui.kv('Probe', m.probe === 'clean' ? 'clean' : 'needs rinsing', { size: 24, color: m.probe === 'clean' ? GOOD : WARN });
@@ -43,13 +43,13 @@ export function drawControls(ui, app) {
         ui.kv('Calibration', m.calibrated ? 'done' : 'needed', { size: 24, color: m.calibrated ? GOOD : BAD });
         ui.buttons([{ id: 'calibrate', label: m.calibrated ? 'Calibrated at pH 7.00' : 'Calibrate (Probe in the Buffer)', active: m.calibrated, disabled: m.calibrated || m.in !== 'buffer' || m.stable < 1, onClick: () => app.calibrate() }], { height: 52, size: 22 });
       }
-      ui.text(`${s.level === 'advanced' ? '1. Calibrate: stand the probe in the pH 7.00 buffer, wait, press Calibrate.\n2' : '1'}. Dip the probe in a solution (let go: it stands in the beaker).\n• Wait for STABLE, then record.\n• Rinse in distilled water before the next one.`, { size: 21, color: THEME.dim });
+      ui.hint(`${s.level === 'advanced' ? '1. Calibrate: stand the probe in the pH 7.00 buffer, wait, press Calibrate.\n2' : '1'}. Dip the probe in a solution (let go: it stands in the beaker).\n• Wait for STABLE, then record.\n• Rinse in distilled water before the next one.`);
     }
   } else {
     const done = app.progress();
     ui.text(`${done} of 18 results recorded`, { size: 26, weight: 700 });
     ui.buttons([{ id: 'check', label: s.checked ? 'Hide the Answers' : 'Check My Results', active: s.checked, onClick: () => app.toggleCheck() }], { height: 58, size: 25 });
-    ui.text('See how close each method got to the real pH, then decide: which would you trust, and when?', { size: 21, color: THEME.dim });
+    ui.hint('See how close each method got to the real pH, then decide: which would you trust, and when?');
   }
 
   if (app.soloTeacher) drawTeacher(ui, app);

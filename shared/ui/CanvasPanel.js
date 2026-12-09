@@ -201,6 +201,7 @@ export class CanvasPanel {
       ctx.restore();
     }
     this.buttons = [];
+    this.hints = []; // how-to sentences the lesson left out of the panel (ui.hint): the Activity / Help card shows them
     if (!this.builder) {
       this.texture.needsUpdate = true;
       return;
@@ -589,6 +590,11 @@ class PanelDrawer {
     const col = i - row * cols;
     const w = (this.contentWidth - gap * (inRow - 1)) / inRow;
     return { x: this.pad + col * (w + gap), y: this.y + row * (height + gap), w };
+  }
+
+  /** A how-to sentence for this panel. It is not drawn here: the Activity or Help card shows it, so the panel keeps to its buttons. */
+  hint(str) {
+    this.panel.hints.push(str);
   }
 
   /** Horizontal bar with a label and value, e.g. for energy. */

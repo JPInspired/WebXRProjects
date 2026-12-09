@@ -1074,7 +1074,17 @@ export class LessonApp {
   infoSection() {
     const activity = this.infoPanel.buttons.length >= 2;
     const title = activity ? 'Activity' : 'Help';
-    return { pill: true, id: 'dock-info', label: title, active: this.popupOpen === title, color: activity && this.questionOpen() && this.popupOpen !== title ? '#9a6a12' : null, onClick: () => this.togglePopup(title, (pui) => this.infoPanel.builder?.(pui), { height: 0.72 }) };
+    return { pill: true, id: 'dock-info', label: title, active: this.popupOpen === title, color: activity && this.questionOpen() && this.popupOpen !== title ? '#9a6a12' : null, onClick: () => this.togglePopup(title, (pui) => this.drawInfoCard(pui), { height: 0.72 }) };
+  }
+
+  /** The Activity or Help card: the info panel's content, then how to use the lesson (the sentences its panel leaves out). */
+  drawInfoCard(ui) {
+    this.infoPanel.builder?.(ui);
+    const hints = [...new Set(this.controlPanel.hints)];
+    if (!hints.length) return;
+    ui.gap(10);
+    ui.heading('How to Use', { size: 22 });
+    for (const h of hints) ui.text(h, { size: 21, color: THEME.dim });
   }
 
   /** A prediction question is waiting for an answer (not yet revealed). */

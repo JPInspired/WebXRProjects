@@ -24,12 +24,12 @@ export function drawControls(ui, app) {
   if (s.mode === 'predict') {
     if (app.soloTeacher) {
       const ch = app.challenge();
-      ui.text('Read the question out and let everyone pick, then reveal the answer and test it by dropping the balls.', { size: 21, color: THEME.dim });
+      ui.hint('Read the question out and let everyone pick, then reveal the answer and test it by dropping the balls.');
       ui.buttons(PREDICTIONS.map((p, i) => ({ id: `round-${i}`, label: `${i + 1}. ${p.name}`, active: s.round === i, onClick: () => app.setRound(i) })), { cols: 2, height: 52, size: 21, gap: 8 });
       ui.buttons([{ id: 'reveal', label: ch.revealed ? 'Hide the Answer' : 'Reveal the Answer', active: ch.revealed, onClick: () => app.reveal() }], { height: 60, size: 24 });
       const t = app.tally(ch);
       ui.text(`${t.votes} answer${t.votes === 1 ? '' : 's'} in so far.`, { size: 22, weight: 700 });
-    } else ui.text('Read the question on the class board and pick your prediction in Activity. Your teacher will reveal the answer.', { size: 22, color: THEME.dim });
+    } else ui.text('Pick your prediction in Activity.', { size: 22, color: THEME.dim });
   } else {
     ui.heading('Ball', { size: 24 });
     ui.buttons(BALL_IDS.map((id) => ({ id: `ball-${id}`, label: BALLS[id].short, active: s.ball === id, onClick: () => app.selectBall(id) })), { cols: 3, height: 48, size: 21, gap: 8 });
@@ -38,9 +38,9 @@ export function drawControls(ui, app) {
       ui.buttons(SURFACE_IDS.map((id) => ({ id: `surf-${id}`, label: short(id), active: s.surf === id, onClick: () => app.selectSurface(id) })), { cols: 4, height: 48, size: 19, gap: 6 });
       ui.stepper('Drop height', `${s.height} cm`, { id: 'height', onMinus: () => app.setHeight(s.height - 10), onPlus: () => app.setHeight(s.height + 10), size: 26 });
       ui.buttons([{ id: 'drop', label: `Drop the ${BALLS[s.ball].short.toLowerCase()}`, onClick: () => app.dropButton() }], { height: 58, size: 24 });
-      ui.text('Or pick a ball up from the shelf, hold it over a mat at any height and let go. Repeat each drop three times.', { size: 19, color: THEME.dim });
+      ui.hint('Or pick a ball up from the shelf, hold it over a mat at any height and let go. Repeat each drop three times.');
     } else {
-      ui.text('Your means are in Activity; the class board shows everyone’s for the chosen ball. Which surface keeps the most bounce? Which results do not fit, and why?', { size: 21, color: THEME.dim });
+      ui.hint('Your means are in Activity; the class board shows everyone’s for the chosen ball. Which surface keeps the most bounce? Which results do not fit, and why?');
       ui.buttons([{ id: 'odd', label: s.showOdd ? 'Odd Results: Shown' : 'Find Odd Results', active: s.showOdd, onClick: () => app.toggleOdd() }], { height: 56, size: 22 });
     }
   }

@@ -26,9 +26,9 @@ export function drawControls(ui, app) {
 
   ui.gap(4);
   if (s.mode === 'explore') {
-    ui.text(app.presenting
+    ui.hint(app.presenting
       ? 'Point at a part to see its name; pinch it (or pull the trigger) to learn about it. Grab the heart and move your hand to turn it.'
-      : 'Hover over a part to see its name, click it to learn about it, or drag the heart to turn it.', { size: 21, color: THEME.dim });
+      : 'Hover over a part to see its name, click it to learn about it, or drag the heart to turn it.');
   } else if (s.mode === 'flow') {
     ui.buttons(JOURNEY.map((j, i) => ({ id: `step-${i}`, label: `${i + 1}. ${j.title}`, active: s.step === i, onClick: () => app.journeyTo(i) })), { cols: 1, height: 44, size: 21, gap: 6 });
   } else if (s.mode === 'cycle') {
@@ -50,7 +50,7 @@ export function drawControls(ui, app) {
     const q = app.quiz;
     ui.text(`${q.right} of ${q.total} labelled${q.wrong ? ` · ${q.wrong} wrong tr${q.wrong === 1 ? 'y' : 'ies'}` : ''}`, { size: 28, weight: 700, color: q.right === q.total && q.total ? '#7ee2a8' : THEME.text });
     ui.buttons([{ id: 'quiz-restart', label: 'Start Again', onClick: () => app.restartQuiz() }], { height: 52, size: 23 });
-    ui.text('Drag each name onto the spot whose line points to that part. Open it up to see the valves and the septum.', { size: 21, color: THEME.dim });
+    ui.hint('Drag each name onto the spot whose line points to that part. Open it up to see the valves and the septum.');
   }
 
   if (app.soloTeacher) drawTeacher(ui, app);

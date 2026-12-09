@@ -25,12 +25,12 @@ export function drawControls(ui, app) {
   if (s.mode === 'predict') {
     if (app.soloTeacher) {
       const ch = app.challenge();
-      ui.text('Read the question out and let everyone pick, then reveal the answer.', { size: 21, color: THEME.dim });
+      ui.hint('Read the question out and let everyone pick, then reveal the answer.');
       ui.buttons(app.predictions().map((p, i) => ({ id: `round-${i}`, label: `${i + 1}. ${p.name}`, active: s.round === i, onClick: () => app.setRound(i) })), { cols: 2, height: 50, size: 20, gap: 8 });
       ui.buttons([{ id: 'reveal', label: ch.revealed ? 'Hide the Answer' : 'Reveal the Answer', active: ch.revealed, onClick: () => app.reveal() }], { height: 58, size: 24 });
       const t = app.tally(ch);
       ui.text(`${t.votes} answer${t.votes === 1 ? '' : 's'} in so far.`, { size: 22, weight: 700 });
-    } else ui.text('Read the question on the class board and pick your answer in Activity. Your teacher will reveal it.', { size: 22, color: THEME.dim });
+    } else ui.text('Pick your answer in Activity.', { size: 22, color: THEME.dim });
   } else if (s.mode === 'lab') {
     ui.heading('Station', { size: 22 });
     ui.buttons(STATIONS.map(([id, label]) => ({ id: `st-${id}`, label, active: b.station === id, onClick: () => app.setStation(id) })), { cols: 2, height: 46, size: 19, gap: 8 });
@@ -64,7 +64,7 @@ export function drawControls(ui, app) {
     ui.heading('Chart shows', { size: 20 });
     ui.buttons([['s', 'Displacement'], ['v', 'Velocity'], ['a', 'Acceleration']].map(([id, label]) => ({ id: `q-${id}`, label, active: s.qty === id, onClick: () => app.setQty(id) })), { height: 44, size: 17, gap: 6 });
   } else {
-    ui.text('In your group: which variable changed the motion, and which did not? Pick your key insight in Activity; the class board counts them.', { size: 20, color: THEME.dim });
+    ui.hint('In your group: which variable changed the motion, and which did not? Pick your key insight in Activity; the class board counts them.');
   }
 
 }

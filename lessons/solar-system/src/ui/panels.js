@@ -10,9 +10,9 @@ const BAD = '#ff8a8a';
 const WARN = '#ffc36b';
 
 const ROW_NOTE = {
-  order: 'Not to scale. The worlds are spaced evenly and their sizes squeezed, so that every one can be seen at once.',
-  size: 'True relative sizes: Earth is the small blue ball. The Sun is 109 times wider than Earth, so it looms behind.',
-  distance: 'True relative distances, but the worlds are drawn much bigger than they are. Even so, the planets are tiny dots in a huge gap.',
+  order: 'Not to scale: spaced evenly so all eight fit.',
+  size: 'True sizes. The Sun is 109 times wider than Earth.',
+  distance: 'True distances; the worlds are drawn far too big.',
 };
 
 // ───────────────────────── Left: where to look, and the activities ─────────────────────────
@@ -40,7 +40,7 @@ export function drawControls(ui, app) {
     if (st.id === 'venus') options.push({ id: 'peel', label: s.peel ? 'Clouds: Peeled Away' : 'Peel Away the Clouds', active: s.peel, onClick: () => app.togglePeel() });
     if (options.length) ui.buttons(options, { cols: 1, height: 48, size: 19, gap: 6 });
   } else {
-    ui.text(`${app.presenting ? 'Pull the sky sideways' : 'Drag across the sky'} to turn it, and ${app.presenting ? 'press' : 'click'} a world to look closer.`, { size: 19, color: THEME.dim });
+    ui.hint(`${app.presenting ? 'Pull the sky sideways' : 'Drag across the sky'} to turn it, and ${app.presenting ? 'press' : 'click'} a world to look closer.`);
     ui.heading('Show the worlds', { size: 22 });
     ui.buttons(VIEWS.map(([id, label]) => ({ id: `view-${id}`, label, active: s.view === id, onClick: () => app.setView(id) })), { cols: 3, height: 50, size: 17, gap: 6 });
     ui.text(ROW_NOTE[s.view], { size: 17, color: THEME.dim });
@@ -53,21 +53,21 @@ export function drawControls(ui, app) {
 
 function drawOrderControls(ui, app) {
   const s = app.state;
-  ui.text('Put the eight planets in order from the Sun. Drag each one to a number, or press one planet and then another to swap them.', { size: 20 });
-  ui.text('The Sun is at the left: number 1 is the closest to it.', { size: 19, color: THEME.dim });
+  ui.hint('Put the eight planets in order from the Sun. Drag each one to a number, or press one planet and then another to swap them.');
+  ui.hint('The Sun is at the left: number 1 is the closest to it.');
   ui.buttons([
     { id: 'order-check', label: 'Check My Order', onClick: () => app.orderCheck() },
     { id: 'order-hint', label: 'Give Me a Hint', onClick: () => app.orderHint() },
     { id: 'order-shuffle', label: 'Shuffle Again', onClick: () => app.orderShuffle() },
     { id: 'labels', label: s.labels ? 'Names: Shown' : 'Names: Hidden', active: s.labels, onClick: () => app.toggleLabels() },
   ], { cols: 1, height: 50, size: 20, gap: 8 });
-  ui.text('Hide the names for a harder challenge: you will have to know each planet by its look.', { size: 18, color: THEME.dim });
+  ui.hint('Hide the names for a harder challenge: you will have to know each planet by its look.');
 }
 
 function drawGuessControls(ui, app) {
   const g = app.state.guess;
   ui.text(`Score: ${g.score} of ${g.played}`, { size: 28, weight: 700 });
-  ui.text('A planet appears with no name. Read the clues in Activity, and pick its name as soon as you can: the fewer clues you needed, the more points.', { size: 20, color: THEME.dim });
+  ui.hint('A planet appears with no name. Read the clues in Activity, and pick its name as soon as you can: the fewer clues you needed, the more points.');
   ui.buttons([{ id: 'guess-next', label: g.answer == null && g.round ? 'Skip This One' : 'Next Planet', onClick: () => app.newRound() }], { height: 52, size: 21 });
 }
 

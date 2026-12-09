@@ -28,20 +28,20 @@ export function drawControls(ui, app) {
       { id: 'names', label: s.names ? 'Names: On' : 'Names: Off', active: s.names, onClick: () => app.toggleNames() },
       { id: 'restore', label: 'Put All Back', onClick: () => app.restoreAll() },
     ], { height: 56, size: 23 });
-    ui.text(app.presenting
+    ui.hint(app.presenting
       ? 'Point at a part to see its name. Pinch it (or pull the trigger) to learn about it. Reach in, grab an organelle and pull it out to put it on the specimen stand.'
-      : 'Hover over a part to see its name, click it to learn about it, or drag an organelle out onto the specimen stand.', { size: 22, color: THEME.dim });
+      : 'Hover over a part to see its name, click it to learn about it, or drag an organelle out onto the specimen stand.');
   } else if (s.mode === 'label') {
     const q = app.quiz;
     ui.text(`${q.right} of ${q.total} labelled${q.wrong ? ` · ${q.wrong} wrong tr${q.wrong === 1 ? 'y' : 'ies'}` : ''}`, { size: 30, weight: 700, color: q.right === q.total ? '#7ee2a8' : THEME.text });
     ui.buttons([{ id: 'quiz-restart', label: 'Start Again', onClick: () => app.restartQuiz() }], { height: 56, size: 24 });
-    ui.text('Drag each name tag onto the spot whose line points to that part. Right answers stick; wrong ones come back with a hint.', { size: 22, color: THEME.dim });
+    ui.hint('Drag each name tag onto the spot whose line points to that part. Right answers stick; wrong ones come back with a hint.');
   } else if (s.mode === 'process') {
     ui.buttons(TOURS[s.cellType].map((step, i) => ({
       id: `step-${i}`, label: step.title, active: s.tourStep === i, onClick: () => app.tourTo(i),
     })), { cols: 1, height: 50, size: 23, gap: 8 });
   } else {
-    ui.text('Every cell here is shown at the same magnification (10,000×), so you can compare their real sizes. A bacterium is about 10 times smaller than an animal cell.', { size: 23, color: THEME.dim });
+    ui.hint('Every cell here is shown at the same magnification (10,000×), so you can compare their real sizes. A bacterium is about 10 times smaller than an animal cell.');
   }
 
 }

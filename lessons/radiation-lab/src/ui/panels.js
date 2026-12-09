@@ -41,15 +41,15 @@ export function drawControls(ui, app) {
       ui.buttons(SOURCE_IDS.map((id) => ({ id: `src-${id}`, label: SOURCES[id].short, active: b.inHolder?.id === id, onClick: () => (b.inHolder?.id === id ? app.emptyHolder() : app.toHolder(id)) })), { cols: 3, height: 42, size: 17, gap: 6 });
       ui.heading('Absorber', { size: 24 });
       ui.buttons(ABSORBER_IDS.map((id) => ({ id: `abs-${id}`, label: ABSORBERS[id].short, active: b.absorber === id, onClick: () => app.setAbsorber(id) })), { height: 44, size: 19, gap: 6 });
-    } else ui.text('First, count with nothing in the holder: that is the background. Do it three times: are the counts the same?', { size: 20, color: THEME.dim });
+    } else ui.hint('First, count with nothing in the holder: that is the background. Do it three times: are the counts the same?');
     ui.buttons([{ id: 'xray', label: s.xray ? 'X-Ray Vision: On' : 'X-Ray Vision: Off', active: s.xray, onClick: () => app.toggleXray() }], { height: 46, size: 20 });
   } else if (s.mode === 'halflife') {
-    ui.text('Protactinium-234m is separated from uranium by shaking the bottle; then it decays with a half-life of about a minute. The counter counts every 10 s by itself.', { size: 19, color: THEME.dim });
+    ui.hint('Protactinium-234m is separated from uranium by shaking the bottle; then it decays with a half-life of about a minute. The counter counts every 10 s by itself.');
     ui.buttons([
       { id: 'shake', label: app.bench.pa.on ? 'Shake Again (Restart)' : 'Shake the Bottle: Start', onClick: () => app.shake() },
       { id: 'fast', label: s.fast ? 'Time: ×4' : 'Time: Real', active: s.fast, onClick: () => app.toggleFast() },
     ], { height: 52, size: 20, gap: 8 });
-  } else if (!app.soloTeacher) ui.text('Look at the class board: does the class agree about each source? Your teacher will reveal the answers.', { size: 21, color: THEME.dim });
+  } else if (!app.soloTeacher) ui.hint('Look at the class board: does the class agree about each source? Your teacher will reveal the answers.');
 
   if (app.soloTeacher) drawTeacher(ui, app);
 }

@@ -35,9 +35,9 @@ export function drawControls(ui, app) {
   ui.buttons(TRAY_CATS.map(([cat, label]) => ({
     id: `tray-${cat}`, label: `${hasPart(b, cat) ? '✓ ' : ''}${label}`, active: s.trayCat === cat, onClick: () => app.set({ trayCat: cat }),
   })), { cols: 3, height: 60, size: 25, gap: 10 });
-  ui.text(app.presenting
+  ui.hint(app.presenting
     ? 'Pinch or grab a part on the tray and bring it to the case. When the preview turns green, let go. Pull a part out to remove it.'
-    : 'Drag a part from the tray into the case. When the preview turns green, let go. Drag a part out to remove it.', { size: 22, color: THEME.dim });
+    : 'Drag a part from the tray into the case. When the preview turns green, let go. Drag a part out to remove it.');
 
   ui.buttons([{ id: 'next-test', label: 'Next: Test It  ›', onClick: () => setMenuTab(app, 'pc', 'test') }], { height: 50, size: 20 });
   } else {

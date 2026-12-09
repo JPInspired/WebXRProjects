@@ -22,30 +22,30 @@ export function drawControls(ui, app) {
   // see inside, magnified (also the glowing Look Inside button beside the apparatus)
   ui.heading('Inside the reaction', { size: 22 });
   ui.buttons([{ id: 'collisions', label: app.collisions.on ? 'Collisions: Shown (Tap to Hide)' : 'See the Collisions', active: app.collisions.on, onClick: () => app.toggleCollisions() }], { height: 52, size: 21 });
-  ui.text('See the particles colliding, ten million times bigger.', { size: 19, color: THEME.dim });
+  ui.hint('See the particles colliding, ten million times bigger.');
 
   if (s.mode === 'predict') {
     if (app.soloTeacher) {
       const ch = app.challenge();
-      ui.text('Read the question out and let everyone pick, then reveal the answer.', { size: 21, color: THEME.dim });
+      ui.hint('Read the question out and let everyone pick, then reveal the answer.');
       ui.buttons(app.predictions().map((p, i) => ({ id: `round-${i}`, label: `${i + 1}. ${p.name}`, active: s.round === i, onClick: () => app.setRound(i) })), { cols: 2, height: 52, size: 20, gap: 8 });
       ui.buttons([{ id: 'reveal', label: ch.revealed ? 'Hide the Answer' : 'Reveal the Answer', active: ch.revealed, onClick: () => app.reveal() }], { height: 60, size: 24 });
       const t = app.tally(ch);
       ui.text(`${t.votes} answer${t.votes === 1 ? '' : 's'} in so far.`, { size: 22, weight: 700 });
-    } else ui.text('Read the question on the class board and pick your answer in Activity.', { size: 22, color: THEME.dim });
+    } else ui.text('Pick your answer in Activity.', { size: 22, color: THEME.dim });
   } else if (s.mode === 'lab') {
     if (!app.followsAdmin) {
       ui.heading('Factor', { size: 24 });
       ui.buttons(FACTOR_IDS.map((id) => ({ id: `factor-${id}`, label: FACTORS[id].name, active: s.factor === id, onClick: () => app.setFactor(id) })), { cols: 2, height: 50, size: 20, gap: 8 });
     }
     const f = FACTORS[s.factor];
-    ui.text(f.method === 'timing'
+    ui.hint(f.method === 'timing'
       ? (s.factor === 'temperature' ? 'Drop a magnesium strip into each flask. Each flask times its own strip until it has gone.' : 'Drop each kind of marble into a flask of acid. Each flask times its own until it has gone.')
-      : (s.factor === 'concentration' ? 'Tap an acid bottle to fill the flask, then drag the marble chips in. The gas pushes the syringe out for 30 s.' : 'Drag a catalyst into the flask of hydrogen peroxide (or tap “Start: no catalyst”). The oxygen pushes the syringe out for 30 s.'), { size: 19, color: THEME.dim });
+      : (s.factor === 'concentration' ? 'Tap an acid bottle to fill the flask, then drag the marble chips in. The gas pushes the syringe out for 30 s.' : 'Drag a catalyst into the flask of hydrogen peroxide (or tap “Start: no catalyst”). The oxygen pushes the syringe out for 30 s.'));
     ui.heading('Without the mouse', { size: 22 });
     ui.buttons(f.options.map(([opt, label]) => ({ id: `quick-${opt}`, label, onClick: () => app.quick(opt) })), { cols: 3, height: 44, size: 17, gap: 6 });
   } else {
-    ui.text('Fill in the summary table in Activity: how did each factor change the rate, and why?', { size: 21, color: THEME.dim });
+    ui.hint('Fill in the summary table in Activity: how did each factor change the rate, and why?');
   }
 
   if (app.soloTeacher) drawTeacher(ui, app);

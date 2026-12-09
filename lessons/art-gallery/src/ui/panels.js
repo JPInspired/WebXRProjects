@@ -29,13 +29,13 @@ export function drawControls(ui, app) {
     else ui.text(`Shown at its real size: ${p.w} × ${p.h} cm.`, { size: 19, color: THEME.dim });
     ui.heading('The paintings', { size: 22 });
     ui.buttons(PAINTINGS.map((x) => ({ id: `p-${x.id}`, label: short(x.title), active: x.id === p.id, onClick: () => app.choose(x.id) })), { cols: 2, height: 42, size: 17, gap: 6 });
-    ui.text(`${app.presenting ? 'Pinch' : 'Click'} a glowing ring on the painting to look closer.`, { size: 19, color: THEME.dim });
+    ui.hint(`${app.presenting ? 'Pinch' : 'Click'} a glowing ring on the painting to look closer.`);
   } else if (s.mode === 'quiz') {
-    ui.text('Answer the questions in Activity. The stories and the timeline in the Gallery hold every answer.', { size: 20, color: THEME.dim });
+    ui.hint('Answer the questions in Activity. The stories and the timeline in the Gallery hold every answer.');
   } else {
     const g = app.state.game;
     ui.text(`Score: ${g.score} of ${g.played}`, { size: 28, weight: 700 });
-    ui.text('A tiny part of a painting slowly zooms out. Pick its name in Activity as soon as you know it: the sooner, the more points.', { size: 20, color: THEME.dim });
+    ui.hint('A tiny part of a painting slowly zooms out. Pick its name in Activity as soon as you know it: the sooner, the more points.');
     ui.buttons([{ id: 'game-next', label: g.answer == null && g.round ? 'Skip This One' : 'Next Painting', onClick: () => app.newRound() }], { height: 52, size: 21 });
   }
 }

@@ -32,7 +32,7 @@ export function drawControls(ui, app) {
       ui.buttons([{ id: 'reveal', label: ch.revealed ? 'Hide the Answer' : 'Reveal the Answer', active: ch.revealed, onClick: () => app.reveal() }], BIG);
       const t = app.tally(ch);
       ui.text(`${t.votes} answer${t.votes === 1 ? '' : 's'} in so far.`, { size: 21, weight: 700 });
-    } else ui.text('Answer the question in Activity. Your teacher will reveal it.', { size: 22, color: THEME.dim });
+    } else ui.hint('Answer the question in Activity. Your teacher will reveal it.');
     return;
   }
 
@@ -54,7 +54,7 @@ export function drawControls(ui, app) {
         { id: 'watch', label: w.running ? 'Stop' : 'Start', active: w.running, onClick: () => app.pressStartStop() },
         { id: 'count', label: `Count  (${w.n})`, disabled: !w.running, onClick: () => app.pressCount() },
       ], BIG);
-      ui.text('Start as you let go · count each swing · stop after 10.', { size: 18, color: THEME.dim });
+      ui.hint('Start as you let go · count each swing · stop after 10.');
     }
     return;
   }
@@ -79,7 +79,7 @@ export function drawControls(ui, app) {
   ui.tabs(WORLD.map(([id, label]) => ({ id: `w-${id}`, label: label.replace(' & pirate ship', ''), active: s.world === id, onClick: () => app.setWorld(id) })), { height: 50, size: 18, cols: 2 });
   const w = app.world;
   if (s.world === 'clock') {
-    ui.text('Shorten or lengthen the pendulum until the clock keeps time.', { size: 19, color: THEME.dim });
+    ui.hint('Shorten or lengthen the pendulum until the clock keeps time.');
     ui.buttons([['-0.01', '− 1 cm'], ['0.01', '+ 1 cm']].map(([d, label]) => ({ id: `c${d}`, label, onClick: () => app.adjustClock(+d) })), BIG);
     ui.buttons([['-0.001', '− 1 mm'], ['0.001', '+ 1 mm']].map(([d, label]) => ({ id: `c${d}`, label, onClick: () => app.adjustClock(+d) })), BIG);
   } else if (s.world === 'swing') {

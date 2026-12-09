@@ -24,7 +24,7 @@ export function drawControls(ui, app) {
   if (!b) {
     ui.text('Loading the skeleton…', { size: 22, color: WARN });
   } else if (s.mode === 'notes') {
-    ui.text('Pick an organ and what it does in Activity, then stick the pair on the class board.', { size: 20, color: THEME.dim });
+    ui.hint('Pick an organ and what it does in Activity, then stick the pair on the class board.');
   } else if (s.mode === 'build') {
     ui.heading('Skeleton', { size: 22 });
     ui.buttons([['solid', 'Ribs solid'], ['clear', 'See-through'], ['hidden', 'Ribs hidden']].map(([id, label]) => ({ id: `ribs-${id}`, label, active: b.ribs === id, onClick: () => app.setRibs(id) })), { height: 46, size: 17, gap: 6 });
@@ -35,7 +35,7 @@ export function drawControls(ui, app) {
     }
     ui.buttons([{ id: 'restart', label: 'Start Again', onClick: () => app.restart() }], { height: 46, size: 19 });
   } else if (s.mode === 'functions') {
-    ui.text('Drag each card onto the dashed spot whose line points to the organ that does that job. Right: it sticks. Wrong: it goes back.', { size: 20, color: THEME.dim });
+    ui.hint('Drag each card onto the dashed spot whose line points to the organ that does that job. Right: it sticks. Wrong: it goes back.');
     ui.buttons([{ id: 'cards-reset', label: 'Take All the Cards Back', onClick: () => app.resetCards() }], { height: 46, size: 19 });
   } else if (s.mode === 'systems') {
     if (app.controlsSystem) {
@@ -46,7 +46,7 @@ export function drawControls(ui, app) {
       ui.heading('What if it was missing?', { size: 22 });
       ui.buttons(MISSING_IDS.map(([id, label]) => ({ id: `miss-${id}`, label, active: s.missing === id, onClick: () => app.setMissing(id) })), { cols: 2, height: 46, size: 18, gap: 8 });
       if (s.missing) ui.buttons([{ id: 'miss-back', label: 'Put It Back', onClick: () => app.setMissing(null) }], { height: 46, size: 19 });
-    } else ui.text('Your teacher picks the system, or takes an organ out to show what would happen. Watch your skeleton.', { size: 20, color: THEME.dim });
+    } else ui.hint('Your teacher picks the system, or takes an organ out to show what would happen. Watch your skeleton.');
   } else if (s.mode === 'quiz') {
     const done = s.quiz.filter((a) => a != null).length;
     ui.text(`${done} of ${QUIZ.length} answered`, { size: 24, weight: 700 });

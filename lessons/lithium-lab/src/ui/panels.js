@@ -24,23 +24,23 @@ export function drawControls(ui, app) {
   if (s.mode === 'predict') {
     if (app.soloTeacher) {
       const ch = app.challenge();
-      ui.text('Read the question out and let everyone pick, then reveal the answer.', { size: 21, color: THEME.dim });
+      ui.hint('Read the question out and let everyone pick, then reveal the answer.');
       ui.buttons(app.predictions().map((p, i) => ({ id: `round-${i}`, label: `${i + 1}. ${p.name}`, active: s.round === i, onClick: () => app.setRound(i) })), { cols: 2, height: 52, size: 19, gap: 8 });
       ui.buttons([{ id: 'reveal', label: ch.revealed ? 'Hide the Answer' : 'Reveal the Answer', active: ch.revealed, onClick: () => app.reveal() }], { height: 60, size: 24 });
       const t = app.tally(ch);
       ui.text(`${t.votes} answer${t.votes === 1 ? '' : 's'} in so far.`, { size: 22, weight: 700 });
-    } else ui.text('Read the question on the class board and pick your answer in Activity.', { size: 22, color: THEME.dim });
+    } else ui.text('Pick your answer in Activity.', { size: 22, color: THEME.dim });
   } else if (s.mode === 'lab') {
     ui.heading('Steps', { size: 24 });
     const done = app.steps();
     STEPS.forEach(([id, label], i) => ui.text(`${done[id] ? '✓' : `${i + 1}.`}  ${label}`, { size: 20, weight: done[id] ? 400 : 700, color: done[id] ? GOOD : THEME.text }));
     ui.heading('Safety screen', { size: 24 });
     ui.buttons([{ id: 'screen', label: app.bench.screenOn ? 'Screen: Across the Tank' : 'Screen: Moved Away', active: app.bench.screenOn, onClick: () => app.toggleScreen() }], { height: 50, size: 21 });
-    ui.text('Pull it across before testing anything that reacts violently.', { size: 19, color: THEME.dim });
+    ui.hint('Pull it across before testing anything that reacts violently.');
     ui.heading('Without the mouse', { size: 22 });
     ui.buttons(SLOTS.map((sl) => ({ id: `drop-${sl}`, label: `${sl} in water`, disabled: !!app.bench.reaction, onClick: () => app.quickDrop(sl) })), { cols: 3, height: 42, size: 17, gap: 6 });
     ui.buttons(SLOTS.map((sl) => ({ id: `flame-${sl}`, label: `${sl} in flame`, onClick: () => app.bench.flameTest(sl) })), { cols: 3, height: 42, size: 17, gap: 6 });
-  } else if (!app.soloTeacher) ui.text('Look at the class board: does the class agree? Your teacher will reveal the answers.', { size: 21, color: THEME.dim });
+  } else if (!app.soloTeacher) ui.hint('Look at the class board: does the class agree? Your teacher will reveal the answers.');
 
   if (app.soloTeacher) drawTeacher(ui, app);
 }

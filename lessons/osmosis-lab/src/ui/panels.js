@@ -23,17 +23,17 @@ export function drawControls(ui, app) {
   // see inside, magnified (also the glowing Look Inside button beside the apparatus)
   ui.heading('Inside the potato', { size: 22 });
   ui.buttons([{ id: 'membrane', label: app.membrane.on ? 'Membrane: Shown (Tap to Hide)' : 'See the Membrane', active: app.membrane.on, onClick: () => app.toggleMembrane() }], { height: 52, size: 21 });
-  ui.text('See water crossing the potato’s membrane, ten million times bigger.', { size: 19, color: THEME.dim });
+  ui.hint('See water crossing the potato’s membrane, ten million times bigger.');
 
   if (s.mode === 'predict') {
     if (app.soloTeacher) {
       const ch = app.challenge();
-      ui.text('Read the question out and let everyone pick, then reveal the answer.', { size: 21, color: THEME.dim });
+      ui.hint('Read the question out and let everyone pick, then reveal the answer.');
       ui.buttons(app.predictions().map((p, i) => ({ id: `round-${i}`, label: `${i + 1}. ${p.name}`, active: s.round === i, onClick: () => app.setRound(i) })), { cols: 2, height: 52, size: 20, gap: 8 });
       ui.buttons([{ id: 'reveal', label: ch.revealed ? 'Hide the Answer' : 'Reveal the Answer', active: ch.revealed, onClick: () => app.reveal() }], { height: 60, size: 24 });
       const t = app.tally(ch);
       ui.text(`${t.votes} answer${t.votes === 1 ? '' : 's'} in so far.`, { size: 22, weight: 700 });
-    } else ui.text('Read the question on the class board and pick your answer in Activity. Your teacher will reveal it.', { size: 22, color: THEME.dim });
+    } else ui.text('Pick your answer in Activity.', { size: 22, color: THEME.dim });
   } else if (s.mode === 'lab') {
     ui.heading('Steps', { size: 24 });
     const done = app.steps();
@@ -46,7 +46,7 @@ export function drawControls(ui, app) {
     ], { height: 50, size: 19, gap: 8 });
     ui.buttons([{ id: 'new', label: 'New Potato (Repeat)', onClick: () => app.newPotato() }], { height: 50, size: 20 });
   } else {
-    ui.text('The class graph is on the board. Where does it cross zero? What is special about that concentration?', { size: 21, color: THEME.dim });
+    ui.hint('The class graph is on the board. Where does it cross zero? What is special about that concentration?');
   }
 
 }
