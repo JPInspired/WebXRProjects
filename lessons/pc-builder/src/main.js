@@ -370,6 +370,9 @@ class App extends LessonApp {
   }
 
   /** The card is only a caption while there is no tour and the computer is off (it is the monitor otherwise). */
+  /** This lesson's ready-made quiz (the teacher's quiz screen offers it): a file next to the lesson page. */
+  quizFile = 'quiz.json';
+
   captionActive() {
     return this.state.tourStep == null && this.state.power === 'off';
   }

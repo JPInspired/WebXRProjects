@@ -68,6 +68,13 @@ class Quiz {
     this.console?.render();
   }
 
+  /** The lesson's ready-made quiz, from the site (a file next to the lesson page). */
+  async loadPreset() {
+    const res = await fetch(this.app.quizFile, { cache: 'no-cache' });
+    if (!res.ok) throw new Error('The ready-made quiz could not be loaded.');
+    this.load(await res.json());
+  }
+
   start(mode) {
     if (!this.loaded || !this.app.isAdmin) return;
     this.host = new HostQuiz(this.loaded, mode);

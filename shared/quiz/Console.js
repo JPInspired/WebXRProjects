@@ -93,7 +93,16 @@ export class QuizConsole {
   renderStart(root) {
     const quiz = this.quiz;
     if (!quiz.loaded) {
-      root.append(el('p', '', 'Open a quiz file to begin.'));
+      root.append(el('p', '', quiz.app.quizFile ? 'Use this lesson’s quiz, or open a quiz file.' : 'Open a quiz file to begin.'));
+      if (quiz.app.quizFile) {
+        const use = this.button('Use the Ready-Made Quiz', async () => {
+          try { await quiz.loadPreset(); this.error = ''; } catch (e) { this.error = e.message; }
+          this.render();
+        }, 'primary');
+        const row = el('div', 'row');
+        row.append(use);
+        root.append(row);
+      }
       const label = el('label', 'file', 'Open a Quiz File');
       const input = el('input');
       input.type = 'file';
