@@ -130,7 +130,7 @@ function page({ title, description, up, current, body }) {
         <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="10" width="28" height="15" rx="6" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="10.5" cy="17.5" r="3.2" fill="currentColor"/><circle cx="21.5" cy="17.5" r="3.2" fill="currentColor"/><path d="M13.5 25c1-2.3 4-2.3 5 0" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16 2 28 6.5 16 11 4 6.5z" fill="var(--brand)"/></svg>
         WebXR Library
       </a>
-      <nav aria-label="Site"><a href="${up}#lessons">Lessons</a><a href="${up}guide/"${current ? ' aria-current="page"' : ''}>Teacher Guides</a></nav>
+      <nav aria-label="Site"><a href="${up}#lessons">Lessons</a><a href="${up}guide/"${current === 'guide' ? ' aria-current="page"' : ''}>Teacher Guides</a><a href="${up}help/"${current === 'help' ? ' aria-current="page"' : ''}>Help</a></nav>
       <button class="theme" id="theme" type="button" aria-label="Switch between light and dark">
         <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
         <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>
@@ -230,7 +230,7 @@ ${/virtual reality/i.test(g.mode) ? '' : g.id === 'reef-dive' ? CLASS.replace('W
     </nav>`;
   const dir = join(ROOT, 'guide', g.id);
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'index.html'), page({ title: `${g.title}: Teacher Guide · WebXR Library`, description: g.intro, up: '../../', current: false, body }));
+  writeFileSync(join(dir, 'index.html'), page({ title: `${g.title}: Teacher Guide · WebXR Library`, description: g.intro, up: '../../', current: '', body }));
 });
 
 // the list of every guide
@@ -272,8 +272,73 @@ const index = `    <div style="padding:52px 0 30px">
     </section>
 ${groups}`;
 mkdirSync(join(ROOT, 'guide'), { recursive: true });
-writeFileSync(join(ROOT, 'guide', 'index.html'), page({ title: 'Teacher Guides · WebXR Library', description: 'Learning aims, lesson structure and teaching tips for every WebXR Library lesson.', up: '../', current: true, body: index }));
+writeFileSync(join(ROOT, 'guide', 'index.html'), page({ title: 'Teacher Guides · WebXR Library', description: 'Learning aims, lesson structure and teaching tips for every WebXR Library lesson.', up: '../', current: 'guide', body: index }));
 console.log(`${GUIDES.length} guides written`);
+
+// the help page: the basics for anyone who is not sure what to do (linked from the lessons page)
+const help = `    <div style="padding:52px 0 30px">
+      <span class="eyebrow">Help</span>
+      <h1>Not Sure <em>What to Do?</em></h1>
+      <p class="lede">Everything you need to get started, find your way around a lesson and leave when you have finished. If something here is missing, tell the person who gave you the link.</p>
+      <div class="btns">
+        <a class="btn primary" href="../#lessons">Back to the Lessons</a>
+        <a class="btn" href="../guide/">Teacher Guides</a>
+      </div>
+    </div>
+
+    <section class="part" aria-labelledby="start">
+      <h2 id="start">Getting Started</h2>
+      <ol class="steps">
+        <li><b>Open the Library</b>Visit the lessons page in the Meta Quest Browser, or on any computer. There is nothing to install.</li>
+        <li><b>Choose a Lesson</b>Choose a lesson, then Open Independently to work on your own, or Start a Class Session to lead a class. Students who are joining a class type the code and their name at the top of the lessons page instead.</li>
+        <li><b>Enter the Lesson</b>On the lesson’s start screen, press Enter Mixed Reality (Enter VR in Hiroshima), then put on the headset. The lab appears in front of you. On a computer, press Explore on Screen.</li>
+      </ol>
+    </section>
+
+    <section class="part cols" aria-label="Finding your way around">
+      <div>
+        <h2>With Controllers</h2>
+        <ul class="tips">
+          <li>Point at a button or a part and pull the trigger to press it or pick it up.</li>
+          <li>Squeeze the grip on empty space to move the whole lab. Bring Lab to Me, in Settings, puts it back in front of you.</li>
+          <li>Press B on the right controller to hide or show every menu.</li>
+          <li>To scroll a long panel, point at it and use the thumbstick.</li>
+        </ul>
+        <h2 style="margin-top:28px">On a Computer</h2>
+        <ul class="tips">
+          <li>Drag with the mouse to turn the view, use the wheel to zoom, and click to press or pick things up. Reset View, in Settings, brings the lab back.</li>
+          <li>In Hiroshima, walk with W A S D and drag to look around.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>With Bare Hands</h2>
+        <ul class="tips">
+          <li>Pinch to point, press and pick things up. Close your hand round something to grab it, and open your hand to let go.</li>
+          <li>Turn a palm towards your face to show two round buttons. Touch them with your other hand: Menus hides or shows every panel, and Move lets you move the whole lab.</li>
+        </ul>
+        <h2 style="margin-top:28px">Settings</h2>
+        <ul class="tips">
+          <li>Every lesson has a ⚙ button at the top of its control panel. Settings holds the lab buttons: Bring Lab to Me, Seated, Voice, Sound and the ways to leave.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="part" aria-labelledby="leave">
+      <h2 id="leave">Leaving a Lesson</h2>
+      <ol class="steps">
+        <li><b>Open Settings</b>Press the ⚙ button at the top of the control panel.</li>
+        <li><b>Choose How to Leave</b>Exit Headset View takes the headset view off and keeps you on the lesson’s page, so you can enter again. Back to Lessons returns to the lessons page: press it twice, so nobody leaves by accident.</li>
+      </ol>
+      <p style="color:var(--ink-3);font-size:14px;margin:16px 0 0">The Meta button on the right controller also opens the Quest menu at any time. If your teacher has locked the menus for the class, ask them to unlock them or to close the lesson.</p>
+    </section>
+
+    <section class="part" aria-labelledby="class">
+      <h2 id="class">Teaching a Class</h2>
+      <p class="lede" style="font-size:16px">Choose Start a Class Session in the lesson and share the six-character code with the class. Students enter it at the top of the lessons page, with their name. You lead from the Teacher menu: choose the activity for everyone, pause the class, start a timer and see who has joined. Every teacher guide explains how its lesson runs.</p>
+      <div class="btns"><a class="btn primary" href="../guide/">Read the Teacher Guides</a></div>
+    </section>`;
+mkdirSync(join(ROOT, 'help'), { recursive: true });
+writeFileSync(join(ROOT, 'help', 'index.html'), page({ title: 'Help · WebXR Library', description: 'How to get started, find your way around a lesson and leave it, in a headset or on a computer.', up: '../', current: 'help', body: help }));
 
 // every page gets the site's security rule again (tools/security/csp.mjs)
 await import('../security/csp.mjs');

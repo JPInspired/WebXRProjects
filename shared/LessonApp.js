@@ -309,6 +309,7 @@ export class LessonApp {
     b.push({ id: 'lock', label: s.locked ? 'Lab Locked' : 'Lab Unlocked', active: s.locked, onClick: () => this.toggleLocked() });
     b.push({ id: 'speak', label: s.speak ? 'Voice: On' : 'Voice: Off', active: s.speak, onClick: () => this.toggleSpeak(), disabled: !('speechSynthesis' in window) });
     b.push({ id: 'sound', label: sound.muted ? 'Sound: Off' : 'Sound: On', active: !sound.muted, onClick: () => { sound.muted = !sound.muted; this.refresh(); } });
+    if (this.presenting) b.push(this.exitHeadsetButton());
     b.push(this.lessonsButton());
     return b;
   }
@@ -410,17 +411,22 @@ export class LessonApp {
     });
   }
 
-  /** "← Lessons": back to the lessons page. Press twice (within 3 s) so nobody leaves by accident. */
+  /** "Exit Headset View": takes the headset view off and stays on the lesson's page (the lesson can be entered again). */
+  exitHeadsetButton() {
+    return { id: 'exitvr', label: 'Exit Headset View', color: '#3a2f55', onClick: () => this.renderer.xr.getSession()?.end() };
+  }
+
+  /** "Back to Lessons": the lessons page. Press twice (within 3 s) so nobody leaves by accident. */
   lessonsButton() {
     const armed = this.leaveArmed && performance.now() - this.leaveArmed < 3000;
-    return { id: 'lessons', label: armed ? 'Tap Again to Leave' : '← Lessons', active: armed, color: '#3a2f55', onClick: () => this.backToLessons() };
+    return { id: 'lessons', label: armed ? 'Tap Again to Leave' : 'Back to Lessons', active: armed, color: '#3a2f55', onClick: () => this.backToLessons() };
   }
 
   backToLessons() {
     const armed = this.leaveArmed && performance.now() - this.leaveArmed < 3000;
     if (!armed) {
       this.leaveArmed = performance.now();
-      setTimeout(() => this.refresh(), 3100); // the button goes back to "← Lessons"
+      setTimeout(() => this.refresh(), 3100); // the button goes back to "Back to Lessons"
       return;
     }
     const url = this.lessonsURL();

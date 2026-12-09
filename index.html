@@ -97,6 +97,8 @@
     :root[data-theme="dark"] .theme .moon { display: block; }
 
     /* ── opening ── */
+    .helpline { margin: 18px 0 0; font-size: 15px; color: var(--ink-2); }
+    .helpline a { color: var(--brand); font-weight: 600; }
     .joinbar { border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--brand) 7%, var(--bg)); }
     .joinbar .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding-top: 14px; padding-bottom: 14px; }
     .joinbar .say { font-size: 15px; color: var(--ink-2); }
@@ -279,7 +281,7 @@
         <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="10" width="28" height="15" rx="6" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="10.5" cy="17.5" r="3.2" fill="currentColor"/><circle cx="21.5" cy="17.5" r="3.2" fill="currentColor"/><path d="M13.5 25c1-2.3 4-2.3 5 0" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16 2 28 6.5 16 11 4 6.5z" fill="var(--brand)"/></svg>
         WebXR Library
       </a>
-      <nav aria-label="Page"><a href="#how">How It Works</a><a href="#lessons">Lessons</a><a href="guide/">Teacher Guides</a></nav>
+      <nav aria-label="Page"><a href="#how">How It Works</a><a href="#lessons">Lessons</a><a href="guide/">Teacher Guides</a><a href="help/">Help</a></nav>
       <button class="theme" id="theme" type="button" aria-label="Switch between light and dark">
         <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
         <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>
@@ -310,6 +312,7 @@
             <a class="btn primary" href="#lessons">Explore the Lessons</a>
             <a class="btn" href="#how">How It Works</a>
           </div>
+          <p class="helpline">Not sure what to do? <a href="help/">Click here for help.</a></p>
           <div class="facts">
             <div><b>22</b>lessons</div>
             <div><b>6</b>subjects</div>
@@ -612,7 +615,7 @@
   <footer>
     <div class="wrap">
       <div><b>WebXR Library</b><br>Immersive lessons that run in the browser.</div>
-      <div><a href="guide/">Teacher Guides</a></div>
+      <div><a href="guide/">Teacher Guides</a><br><a href="help/">Help</a></div>
       <div>Heart model: BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 Japan.<br>Skull model: “Skull and Eyes – Visible Human Male” by kbrowne, NIH 3D (NLM 3D: Anatomy project), CC BY 4.0, changed: eyes and textures removed.<br>Saturn’s surface picture: Solar System Scope, CC BY 4.0.<br>Other third-party models and scans are credited in each lesson’s CREDITS.md.</div>
     </div>
   </footer>

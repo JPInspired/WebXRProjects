@@ -29,7 +29,7 @@ Mixed reality lessons built with [WebXR](https://immersiveweb.dev/) and [three.j
 
 **The lessons page** (`index.html`, titled *WebXR Library*) groups the lessons into subject sections (Chemistry, Physics, Biology, Computer Science, Art, Humanities), with a row of subject buttons that show one section at a time. To add a lesson, copy a `<button class="card">` block inside the right `<section>`; to add a subject, copy a whole `<section>` and give it a new `data-subject` (its button and counts appear by themselves; its colour is one line in the page’s styles).
 
-**Getting around:** every lesson has a **← Lessons** button in its control panel (press it twice, so nobody leaves by accident) and an *All lessons* link on its start screen. Panels that hold more than fits get a scrollbar: use its ▲ ▼ buttons, the thumbstick while pointing at the panel, or pinch / pull the trigger on the panel and drag (mouse wheel or drag on a computer).
+**Getting around:** every lesson has **Back to Lessons** (press it twice, so nobody leaves by accident) and, in a headset, **Exit Headset View** under ⚙ Settings, and an *All lessons* link on its start screen. The Help page (`help/`, linked from the lessons page: "Not sure what to do?") explains the basics. Panels that hold more than fits get a scrollbar: use its ▲ ▼ buttons, the thumbstick while pointing at the panel, or pinch / pull the trigger on the panel and drag (mouse wheel or drag on a computer).
 
 **Moving the project** to another GitHub account, organisation or computer, the outside services it uses, and which licences to check before commercial use: see [HANDOVER.md](HANDOVER.md).
 
@@ -161,7 +161,7 @@ Each person has **their own models**, and sees the teacher's bench (or the stude
 - **Identifying Organs:** **Activity for everyone** (Sticky notes / Build the body / Functions / Body systems / Quiz), **Level for everyone**, **Show the answers in every skeleton** (a glowing ghost of each missing organ in its place, like the original "Load Answers"), **System for everyone** (in Body systems), and how many organs each student has in place. The teacher's own controls mark the sticky notes and show the class quiz results.
 - **Heart Lab:** **Activity for everyone**, **Level for everyone** (Core / Advanced). The class heart mirrors the teacher’s own heart; a part the teacher taps lights up for everyone. While students label, the menu shows each student’s score.
 - **Reef Dive:** the reef is centred on each student; the teacher's activity and water level reach everyone.
-- **Students:** **Menus: locked** hides students' settings (moving the panels, placing, seated mode, water level, leaving with ← Lessons; only Voice stays). Each student is listed with **Show** (their bench on every board, see above) and a **Remove** button (press twice) that takes them out of the session.
+- **Students:** **Menus: locked** hides students' settings (moving the panels, placing, seated mode, water level, leaving the lesson; only Voice stays). Each student is listed with **Show** (their bench on every board, see above) and a **Remove** button (press twice) that takes them out of the session.
 
 Only the person who started the session is ever admin. If their headset drops out (for example it goes to sleep), nobody else gets admin powers: everything carries on as they left it, students see “Your teacher isn’t connected right now”, and the admin gets everything back when they return (same page or link, which keeps `host=1`). The shared world (e.g. the reef) keeps running on another device meanwhile.
 
