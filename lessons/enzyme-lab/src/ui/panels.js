@@ -3,7 +3,7 @@ import { drawGraph } from '../model/Board.js';
 import { THEME, font } from '../../../../shared/ui/CanvasPanel.js';
 import { drawCaption } from '../../../../shared/ui/Caption.js';
 
-export const MODES = [['quiz', 'Starter quiz'], ['experiment', 'Experiment'], ['results', 'Class graph']];
+export const MODES = [['experiment', 'Experiment'], ['results', 'Class graph']];
 const GOOD = '#7ee2a8';
 const BAD = '#ff8a8a';
 const WARN = '#ffd166';
@@ -37,8 +37,6 @@ export function drawControls(ui, app) {
     ui.buttons([{ id: 'next', label: 'Next Run: Fresh Flask', onClick: () => app.nextRun() }], { height: 52, size: 22 });
   } else if (s.mode === 'results') {
     ui.hint('The class graph is on the board. Where is the peak? Why does the oxygen fall away on both sides?');
-  } else {
-    ui.hint('Answer the questions in Activity. Your score goes up on the class board.');
   }
 
 }
@@ -47,8 +45,7 @@ export function drawControls(ui, app) {
 
 export function drawInfo(ui, app) {
   const s = app.state;
-  if (s.mode === 'quiz') drawQuiz(ui, app);
-  else if (s.mode === 'experiment') drawExperiment(ui, app);
+  if (s.mode === 'experiment') drawExperiment(ui, app);
   else drawResults(ui, app);
   ui.gap(8);
   ui.buttons([app.askButton('Ask the biologist', (ui) => {
@@ -57,31 +54,6 @@ export function drawInfo(ui, app) {
     ui.buttons(qs.map((q) => ({ id: `q-${q.id}`, label: q.label, active: s.bio.qid === q.id, onClick: () => app.ask(q.id) })), { cols: 2, height: 46, size: 18, gap: 8 });
     if (s.bio.answer) ui.box(s.bio.answer, { size: 20 });
   })], { height: 56, size: 20 });
-}
-
-function drawQuiz(ui, app) {
-  const s = app.state;
-  const qs = app.quiz();
-  const q = s.quiz;
-  if (q.i >= qs.length) {
-    ui.title(`Score: ${q.score} / ${qs.length}`, { size: 34 });
-    ui.text(q.score === qs.length ? 'Full marks. You are ready for the experiment.' : 'Read the explanations, then on to the experiment.', { size: 22 });
-    ui.buttons([{ id: 'quiz-again', label: 'Try the Quiz Again', onClick: () => app.restartQuiz() }], { height: 50, size: 21 });
-    return;
-  }
-  const cur = qs[q.i];
-  ui.text(`QUESTION ${q.i + 1} OF ${qs.length}  ·  score ${q.score}`, { size: 20, weight: 700, color: THEME.accent });
-  ui.title(cur.q, { size: 28 });
-  ui.gap(4);
-  cur.options.forEach((o, i) => {
-    const picked = q.picked === i;
-    const right = q.picked != null && i === cur.answer;
-    ui.buttons([{ id: `quiz-${i}`, label: `${'ABCD'[i]}   ${o}`, active: right, color: picked && !right ? '#5a2f3a' : null, disabled: q.picked != null && !picked && !right, onClick: () => app.answer(i) }], { height: 54, size: 19, gap: 8 });
-  });
-  if (q.picked != null) {
-    ui.box(`${q.picked === cur.answer ? '✓ Right. ' : '✗ Not quite. '}${cur.why}`, { size: 20, color: q.picked === cur.answer ? GOOD : WARN });
-    ui.buttons([{ id: 'quiz-next', label: q.i + 1 < qs.length ? 'Next Question' : 'See My Score', onClick: () => app.nextQuestion() }], { height: 52, size: 22 });
-  }
 }
 
 function drawExperiment(ui, app) {

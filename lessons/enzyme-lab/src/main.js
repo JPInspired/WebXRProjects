@@ -5,7 +5,7 @@ import { addContactShadows } from '../../../shared/util/contactShadows.js';
 import { studioReflections } from '../../../shared/util/reflections.js';
 import { CanvasPanel } from '../../../shared/ui/CanvasPanel.js';
 import { sound } from '../../../shared/util/sound.js';
-import { TEMPS, MARKS, QUIZ, QUIZ_ADVANCED, ANSWERS } from './data/enzymes.js';
+import { TEMPS, MARKS, ANSWERS } from './data/enzymes.js';
 import { Bench } from './model/Bench.js';
 import { makeLabel } from '../../../shared/ui/labels.js';
 import { Board } from './model/Board.js';
@@ -27,10 +27,9 @@ class App extends LessonApp {
     super({ labPos: new THREE.Vector3(0, 1.2, 0), camPos: new THREE.Vector3(0, 1.45, 1.35) });
     this.state = {
       ...this.state,
-      mode: 'quiz',
+      mode: 'experiment',
       level: 'core',
       big: false, // (the class board starts hidden: switched on in Settings, or by the teacher: Teacher menu → Board)
-      quiz: { i: 0, picked: null, score: 0, answered: 0 },
       run: { reads: {}, tries: 0, rate: null },
       results: {}, // T → cm³ after 2 min (the student's own reading)
       rates: {}, // T → cm³/min (advanced)
@@ -38,7 +37,7 @@ class App extends LessonApp {
       bio: { qid: null, answer: null },
       explain: {
         title: 'Welcome to the Enzyme Lab',
-        text: 'Liver, hydrogen peroxide and a way of catching gas: what will happen? Start with the quiz in Activity, then do the experiment.',
+        text: 'Liver, hydrogen peroxide and a way of catching gas: what will happen? Take the quiz, then do the experiment.',
       },
     };
     this.jitter = 1;
@@ -73,11 +72,15 @@ class App extends LessonApp {
 
   // ───────────── choosing what to do ─────────────
 
+  /** The lesson's quiz file (shared/quiz): the core questions, or all of them at Advanced. */
+  get quizFile() {
+    return this.state.level === 'advanced' ? 'quiz-advanced.json' : 'quiz.json';
+  }
+
   setMode(mode, quiet = false) {
     this.state.mode = mode;
     if (quiet) return;
     const text = {
-      quiz: ['Starter quiz', 'A few questions about enzymes before the experiment. Pick an answer in Activity.'],
       experiment: ['The experiment', 'Set the temperature on the hot plate first. Then: cut the liver in half with the scalpel, put one half in the flask, and put the stopper on straight away. Watch the water level in the cylinder go down.'],
       results: ['The class graph', 'Everyone’s results are on the board. Where does catalase work best? What happens either side of that temperature?'],
     }[mode];
@@ -89,33 +92,6 @@ class App extends LessonApp {
     if (level === this.state.level) return;
     this.state.level = level;
     this.refresh();
-  }
-
-  // ───────────── quiz ─────────────
-
-  quiz() {
-    return this.state.level === 'advanced' ? [...QUIZ, ...QUIZ_ADVANCED] : QUIZ;
-  }
-
-  answer(i) {
-    const q = this.state.quiz;
-    if (q.picked != null) return;
-    q.picked = i;
-    q.answered++;
-    const right = i === this.quiz()[q.i].answer;
-    if (right) q.score++;
-    sound[right ? 'bond' : 'refuse']();
-  }
-
-  nextQuestion() {
-    const q = this.state.quiz;
-    q.i++;
-    q.picked = null;
-    if (q.i >= this.quiz().length) this.explain({ title: `Quiz done: ${q.score} / ${this.quiz().length}`, text: 'Now for the real thing: the Experiment.' });
-  }
-
-  restartQuiz() {
-    this.state.quiz = { i: 0, picked: null, score: 0, answered: 0 };
   }
 
   // ───────────── the experiment ─────────────
@@ -272,9 +248,8 @@ class App extends LessonApp {
   boardView() {
     const d = this.demo;
     const me = this.presence?.people.find((p) => p.you);
-    const people = [{ name: this.presence?.name ?? 'You', color: me?.color ?? 0x5b9bff, me: true, r: this.state.results, score: this.state.quiz.score, n: this.state.quiz.answered, total: this.quiz().length }];
-    for (const p of this.presence?.peers.values() ?? []) people.push({ name: p.name, color: p.color, me: false, r: p.replica?.r ?? {}, score: p.replica?.q ?? 0, n: p.replica?.qn ?? 0, total: p.replica?.qt ?? 0 });
-    if (d.mode === 'quiz') return { kind: 'quiz', people: people.map(({ name, color, score, n, total }) => ({ name, color, score, n, total })) };
+    const people = [{ name: this.presence?.name ?? 'You', color: me?.color ?? 0x5b9bff, me: true, r: this.state.results }];
+    for (const p of this.presence?.peers.values() ?? []) people.push({ name: p.name, color: p.color, me: false, r: p.replica?.r ?? {} });
     return { kind: 'graph', people: people.map(({ color, me: m, r }) => ({ color, me: m, r })) };
   }
 
@@ -393,7 +368,7 @@ class App extends LessonApp {
 
   netState() {
     const s = this.state;
-    return { r: s.results, q: s.quiz.score, qn: s.quiz.answered, qt: this.quiz().length };
+    return { r: s.results };
   }
 
   createReplica() {

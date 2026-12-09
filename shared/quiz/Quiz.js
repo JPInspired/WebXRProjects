@@ -134,6 +134,98 @@ class Quiz {
     if (this.host && this.host.phase !== 'ready') this.presence.quizSend({ k: 'wait' }, id);
   }
 
+  // ───────────── on your own (no class): the same questions, at your own pace ─────────────
+
+  toggleSolo() {
+    if (this.app.popupOpen === 'Quiz') return this.app.closePopup();
+    this.openSolo();
+  }
+
+  /** Load the lesson's quiz and ask the first question. No timer, no ranking: it is the rules of Calm mode, with one student. */
+  async openSolo(restart = false) {
+    const app = this.app;
+    if (!this.sol || restart) {
+      try {
+        const res = await fetch(app.quizFile, { cache: 'no-cache' });
+        if (!res.ok) throw new Error('The quiz could not be loaded.');
+        const host = new HostQuiz(validateQuiz(await res.json()), 'calm');
+        host.next(['me']);
+        this.sol = { host, view: 'asking', chosen: -1, answer: -1, res: null };
+      } catch (e) {
+        this.sol = null;
+        app.explain({ title: 'Quiz', text: e.message });
+        return;
+      }
+    }
+    app.openPopup('Quiz', (ui) => this.drawSolo(ui), { height: 0.6 });
+  }
+
+  soloAnswer(i) {
+    const s = this.sol;
+    if (!s || s.view !== 'asking') return;
+    s.host.submit('me', s.host.qid, i);
+    const r = s.host.reveal();
+    s.chosen = i;
+    s.answer = r.answer;
+    s.res = r.results.get('me');
+    s.view = 'revealed';
+    sound[s.res.right ? 'correct' : 'wrong']();
+    this.redraw();
+  }
+
+  soloNext() {
+    const s = this.sol;
+    if (!s || s.view !== 'revealed') return;
+    if (s.host.last) {
+      s.host.finish();
+      s.view = 'done';
+    } else {
+      s.host.next(['me']);
+      s.view = 'asking';
+      s.chosen = -1;
+    }
+    this.redraw();
+  }
+
+  drawSolo(ui) {
+    const s = this.sol;
+    if (!s) return;
+    const h = s.host;
+    const total = h.quiz.questions.length;
+    if (s.view === 'done') {
+      const right = h.scores.get('me').right;
+      ui.text(`Your score: ${right} of ${total}`, { size: 32, weight: 700, color: THEME.accent });
+      ui.text(right === total ? 'Full marks.' : 'Have another go to improve it.', { size: 24, color: THEME.dim });
+      ui.buttons([{ id: 'quiz-again', label: 'Try the Quiz Again', onClick: () => this.openSolo(true) }], { height: 60, size: 24 });
+      return;
+    }
+    const q = h.question;
+    ui.text(`Question ${h.index + 1} of ${total}`, { size: 22, color: THEME.dim });
+    ui.text(q.q, { size: 29, weight: 700 });
+    ui.gap(8);
+    ui.buttons(this.optionSpecs(q, s.view === 'asking', s.chosen, s.answer, (i) => this.soloAnswer(i)), { cols: q.type === 'tf' ? 2 : 1, height: q.type === 'tf' ? 90 : 62, size: 25, gap: 10 });
+    if (s.view === 'revealed') {
+      ui.text(s.res.right ? 'Right!' : 'Not this time.', { size: 26, weight: 700, color: s.res.right ? '#7ee2a8' : THEME.dim });
+      ui.buttons([{ id: 'quiz-next', label: h.last ? 'See My Score' : 'Next Question', onClick: () => this.soloNext() }], { height: 60, size: 24 });
+    } else ui.text('Pick your answer.', { size: 21, color: THEME.dim });
+  }
+
+  /** The answer buttons (coloured, with a shape and a letter). While asking, only the one picked stays lit; after, only the right one. */
+  optionSpecs(q, asking, chosen, answer, pick) {
+    return q.options.map((o, i) => {
+      const right = !asking && i === answer;
+      const mine = i === chosen;
+      return {
+        id: `quiz-${i}`,
+        label: q.type === 'tf' ? o : `${SHAPES[i]} ${LETTERS[i]}   ${o}`,
+        color: q.type === 'tf' ? (i === 0 ? COLOURS[1] : COLOURS[0]) : COLOURS[i],
+        active: asking ? mine : right,
+        disabled: asking ? chosen >= 0 && !mine : !right,
+        onClick: () => pick(i),
+      };
+    });
+  }
+
   // ───────────── a student ─────────────
 
   onMessage(d) {
@@ -216,18 +308,7 @@ class Quiz {
     ui.text(q.q, { size: 29, weight: 700 });
     ui.gap(8);
     const asking = this.view === 'asking';
-    const specs = q.options.map((o, i) => {
-      const right = !asking && this.rev && i === this.rev.answer;
-      const mine = i === this.chosen;
-      return {
-        id: `quiz-${i}`,
-        label: q.type === 'tf' ? o : `${SHAPES[i]} ${LETTERS[i]}   ${o}`,
-        color: q.type === 'tf' ? (i === 0 ? COLOURS[1] : COLOURS[0]) : COLOURS[i],
-        active: asking ? mine : right,
-        disabled: asking ? this.chosen >= 0 && !mine : !right,
-        onClick: () => this.answer(i),
-      };
-    });
+    const specs = this.optionSpecs(q, asking, this.chosen, this.rev?.answer ?? -1, (i) => this.answer(i));
     ui.buttons(specs, { cols: q.type === 'tf' ? 2 : 1, height: q.type === 'tf' ? 90 : 62, size: 25, gap: 10 });
     if (asking) {
       ui.text(this.chosen >= 0 ? 'Answer sent. Waiting for the others…' : 'Pick your answer.', { size: 21, color: THEME.dim });

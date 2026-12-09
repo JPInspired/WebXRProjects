@@ -102,7 +102,7 @@ export const GUIDES = [
     id: 'enzyme-lab', title: 'Enzyme Lab', subject: 'biology', mins: 45, ages: 'Ages 14–16 · KS4', mode: 'Mixed reality · class board',
     intro: 'A complete enzyme practical, from preparing the liver to building a class graph of the results.',
     aims: ['Describe how enzymes speed up reactions', 'Investigate the effect of temperature on enzyme activity', 'Collect gas by displacement and read volumes accurately', 'Explain the results in terms of the active site and denaturing'],
-    steps: [['Starter Quiz', 'A short quiz checks what students already know about enzymes.'], ['Experiment', 'Liver is cut and placed in hydrogen peroxide, and the oxygen produced is measured every 30 seconds at a chosen temperature.'], ['Class Graph', 'Each student’s result is added to a class graph of volume against temperature.']],
+    steps: [['Starter Quiz', 'A short quiz checks what students already know about enzymes: run it for the class from a laptop (Class tab, Run a Quiz), or students take it alone from the Quiz button.'], ['Experiment', 'Liver is cut and placed in hydrogen peroxide, and the oxygen produced is measured every 30 seconds at a chosen temperature.'], ['Class Graph', 'Each student’s result is added to a class graph of volume against temperature.']],
     tips: ['Assign a different temperature to each student so the class graph fills quickly.', 'Ask students to explain the shape of the graph above the optimum temperature.', 'The bubbling sound follows the rate of reaction.'],
   },
   {

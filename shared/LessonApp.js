@@ -113,6 +113,7 @@ export class LessonApp {
     }
     // house style: the explanation card fits round its words (shared/ui/CanvasPanel.js STYLE)
     if (STYLE.enabled) this.explainPanel?.setFit(0.1);
+    this.classQuiz = makeQuiz(this); // the quiz: run by the teacher in a class, or taken alone (shared/quiz/Quiz.js)
     this.initSessionUI(session);
     this.initMenuDock(); // one lesson panel and a dock: Class, Help, Settings, Leave Lesson
     this.initXRButtons();
@@ -666,7 +667,6 @@ export class LessonApp {
     this.panels.push(this.adminPanel);
     this.matchPanelLook(this.adminPanel);
     this.adminClock = 0;
-    this.classQuiz = makeQuiz(this); // the class quiz: the teacher runs it from a laptop, students answer in the lesson (shared/quiz/Quiz.js)
     this.classTools = makeClassTools(this); // Teacher menu → Class: pause, look here, timer (shared/ui/ClassTools.js)
   }
 
@@ -984,6 +984,7 @@ export class LessonApp {
     this.dockPanel.setBuilder((ui) => {
       const sections = [
         ...(this.presence ? [{ pill: true, id: 'dock-class', label: 'Class', active: this.isAdmin ? this.adminShown : this.popupOpen === 'Class', onClick: () => this.openClass() }] : []),
+        ...(this.classQuiz && this.quizFile && !this.presence ? [{ pill: true, id: 'dock-quiz', label: 'Quiz', active: this.popupOpen === 'Quiz', onClick: () => this.classQuiz.toggleSolo() }] : []),
         ...(this.classQuiz?.live && !this.isAdmin && this.classQuiz.view !== 'none' ? [{ pill: true, id: 'dock-quiz', label: 'Quiz', active: this.popupOpen === 'Quiz', color: this.popupOpen !== 'Quiz' && this.classQuiz.view === 'asking' ? '#9a6a12' : null, onClick: () => this.togglePopup('Quiz', (pui) => this.classQuiz.draw(pui), { height: 0.6 }) }] : []),
         this.infoSection(),
         { pill: true, id: 'dock-settings', label: 'Settings', active: this.popupOpen === 'Settings', onClick: () => this.openLessonSettings() },

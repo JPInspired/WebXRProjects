@@ -155,7 +155,7 @@ Each person has **their own models**, and sees the teacher's bench (or the stude
 - **Kinematics Lab:** **Activity for everyone** (Predict / Experiment / Share findings), **Level for everyone**, **Station for everyone** (drop tower, pendulum, spring, ramp; the class board shows the class datasheet for it), and how many datasheet rows each student has. The teacher's own controls choose the prediction and reveal the answer.
 - **Circular Motion:** **Activity for everyone** (Predict / Experiment / Real world), **Level for everyone**, and how many results each student has recorded. The teacher's own controls choose the prediction and reveal the answer.
 - **Radiation Lab:** **Activity for everyone** (The counter / Test sources / Half-life at Advanced / Class results), **Level for everyone**, **Reveal the answers** (class results), and how many sources each student has decided about. The board shows the teacher’s Geiger counter, half-life graph or the class’s verdicts.
-- **Enzyme Lab:** **Activity for everyone** (Starter quiz / Experiment / Class graph), **Level for everyone**, and how many temperatures each student has done. The board shows everyone’s quiz scores, then the class graph.
+- **Enzyme Lab:** **Activity for everyone** (Experiment / Class graph), **Level for everyone** (which also chooses the quiz file), and how many temperatures each student has done. The board shows the class graph.
 - **Microscope Lab:** **Activity for everyone** (Microscope parts / Prepare + view / Quiz), **Level for everyone**, and how many labels each student has placed. The board shows the part the teacher taps, the teacher’s view down the microscope, or everyone’s quiz scores.
 - **Osmosis Lab:** **Activity for everyone** (Predict / Experiment / Class graph), **Level for everyone**, and how many pieces each student has finished. The board shows the prediction question, then everyone’s % mass change plotted against concentration; the teacher’s own controls choose the prediction and reveal the answer.
 - **Identifying Organs:** **Activity for everyone** (Sticky notes / Build the body / Functions / Body systems / Quiz), **Level for everyone**, **Show the answers in every skeleton** (a glowing ghost of each missing organ in its place, like the original "Load Answers"), **System for everyone** (in Body systems), and how many organs each student has in place. The teacher's own controls mark the sticky notes and show the class quiz results.
@@ -547,7 +547,7 @@ Rebuilt from the original EngageVR lesson, with the same set-up and steps: a pie
 
 | Lesson plan | In the Enzyme Lab |
 | --- | --- |
-| (starter) Quiz on enzymes and reaction rates; predict what happens | **Starter quiz:** 6 questions (8 at Advanced) answered on each student’s panel, with an explanation after each; everyone’s score is on the class board. |
+| (starter) Quiz on enzymes and reaction rates; predict what happens | **Starter quiz** (shared/quiz): 6 questions (8 at Advanced) from `quiz.json` / `quiz-advanced.json`: the teacher runs it from a laptop (Class tab › Run a Quiz), or a student alone presses **Quiz** in the dock and answers at their own pace. The right answer is shown after each question. |
 | Prepare the experiment: liver, hydrogen peroxide, apparatus; observe and analyse | **Experiment:** the original steps by hand, the hot plate, the readings every 30 s, and the 2-minute result for each temperature. |
 | (plenary) Explain how the oxygen shows an enzyme is present; summarise; real-life uses | **Class graph:** every student’s 2-minute volumes against temperature on the board, with the class mean joined up and the best temperature named; each student also sees their own graph, with discussion questions. |
 
@@ -796,7 +796,7 @@ lessons/radiation-lab/
   src/data/radiation.js            alpha/beta/gamma, sources and their count rates, absorbers, doses, equations, answers
   src/model/                       Bench (sources, absorbers, tongs, Geiger counter), Rays (X-ray vision), Board (class board)
 lessons/enzyme-lab/
-  src/data/enzymes.js              catalase activity against temperature, the steps, the quiz, answers
+  src/data/enzymes.js              catalase activity against temperature, the steps, answers
   src/model/                       Bench (liver, scalpel, flask, hot plate, stopper and tube, trough and cylinder), Board (class board)
 lessons/microscope-lab/
   src/data/micro.js                samples and stains, labels, microscope parts, quiz, answers
