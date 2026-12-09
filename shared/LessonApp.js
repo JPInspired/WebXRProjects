@@ -984,7 +984,7 @@ export class LessonApp {
     this.dockPanel.setBuilder((ui) => {
       const sections = [
         ...(this.presence ? [{ pill: true, id: 'dock-class', label: 'Class', active: this.isAdmin ? this.adminShown : this.popupOpen === 'Class', onClick: () => this.openClass() }] : []),
-        ...(this.classQuiz && this.quizFile && !this.presence ? [{ pill: true, id: 'dock-quiz', label: 'Quiz', active: this.popupOpen === 'Quiz', onClick: () => this.classQuiz.toggleSolo() }] : []),
+        ...(this.classQuiz && this.quizPool && !this.presence ? [{ pill: true, id: 'dock-quiz', label: 'Quiz', active: this.popupOpen === 'Quiz', onClick: () => this.classQuiz.toggleSolo() }] : []),
         ...(this.classQuiz?.live && !this.isAdmin && this.classQuiz.view !== 'none' ? [{ pill: true, id: 'dock-quiz', label: 'Quiz', active: this.popupOpen === 'Quiz', color: this.popupOpen !== 'Quiz' && this.classQuiz.view === 'asking' ? '#9a6a12' : null, onClick: () => this.togglePopup('Quiz', (pui) => this.classQuiz.draw(pui), { height: 0.6 }) }] : []),
         this.infoSection(),
         { pill: true, id: 'dock-settings', label: 'Settings', active: this.popupOpen === 'Settings', onClick: () => this.openLessonSettings() },

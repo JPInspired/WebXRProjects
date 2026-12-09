@@ -5,6 +5,7 @@ import { CanvasPanel } from '../../../shared/ui/CanvasPanel.js';
 import { sound } from '../../../shared/util/sound.js';
 import { CASES } from './data/parts.js';
 import { emptyBuild } from './data/rules.js';
+import { QUIZ_POOL } from './data/quiz.js';
 import { PCBuild } from './model/PCBuild.js';
 import { PartsTray } from './model/PartsTray.js';
 import { PARTS, CATEGORIES } from './data/parts.js';
@@ -370,8 +371,10 @@ class App extends LessonApp {
   }
 
   /** The card is only a caption while there is no tour and the computer is off (it is the monitor otherwise). */
-  /** This lesson's ready-made quiz (the teacher's quiz screen offers it): a file next to the lesson page. */
-  quizFile = 'quiz.json';
+  /** This lesson's pool of quiz questions (shared/quiz draws a random quiz from it). */
+  get quizPool() {
+    return QUIZ_POOL;
+  }
 
   captionActive() {
     return this.state.tourStep == null && this.state.power === 'off';

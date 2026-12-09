@@ -1,5 +1,5 @@
 import { HostQuiz } from './engine.js';
-import { validateQuiz } from './format.js';
+import { validateQuiz, drawQuiz } from './format.js';
 import { QuizConsole } from './Console.js';
 import { THEME } from '../ui/CanvasPanel.js';
 import { sound } from '../util/sound.js';
@@ -68,11 +68,17 @@ class Quiz {
     this.console?.render();
   }
 
-  /** The lesson's ready-made quiz, from the site (a file next to the lesson page). */
-  async loadPreset() {
-    const res = await fetch(this.app.quizFile, { cache: 'no-cache' });
-    if (!res.ok) throw new Error('The ready-made quiz could not be loaded.');
-    this.load(await res.json());
+  /** A random quiz of n questions from the lesson's pool (the options in a random order too). */
+  loadRandom(n) {
+    this.loaded = drawQuiz(this.app.quizPool, n);
+    this.console?.render();
+  }
+
+  /** How many questions a random quiz can have: 5, 8 or 12, as far as the lesson's pool goes. */
+  randomSizes() {
+    const have = this.app.quizPool.questions.length;
+    const sizes = [5, 8, 12].filter((n) => n <= have);
+    return sizes.length ? sizes : [have];
   }
 
   start(mode) {
@@ -141,21 +147,13 @@ class Quiz {
     this.openSolo();
   }
 
-  /** Load the lesson's quiz and ask the first question. No timer, no ranking: it is the rules of Calm mode, with one student. */
-  async openSolo(restart = false) {
+  /** A random quiz of 8 and the first question. No timer, no ranking: it is the rules of Calm mode, with one student. */
+  openSolo(restart = false) {
     const app = this.app;
     if (!this.sol || restart) {
-      try {
-        const res = await fetch(app.quizFile, { cache: 'no-cache' });
-        if (!res.ok) throw new Error('The quiz could not be loaded.');
-        const host = new HostQuiz(validateQuiz(await res.json()), 'calm');
-        host.next(['me']);
-        this.sol = { host, view: 'asking', chosen: -1, answer: -1, res: null };
-      } catch (e) {
-        this.sol = null;
-        app.explain({ title: 'Quiz', text: e.message });
-        return;
-      }
+      const host = new HostQuiz(drawQuiz(app.quizPool, 8), 'calm');
+      host.next(['me']);
+      this.sol = { host, view: 'asking', chosen: -1, answer: -1, res: null };
     }
     app.openPopup('Quiz', (ui) => this.drawSolo(ui), { height: 0.6 });
   }

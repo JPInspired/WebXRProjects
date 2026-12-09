@@ -6,6 +6,7 @@ import { studioReflections } from '../../../shared/util/reflections.js';
 import { CanvasPanel } from '../../../shared/ui/CanvasPanel.js';
 import { sound } from '../../../shared/util/sound.js';
 import { TEMPS, MARKS, ANSWERS } from './data/enzymes.js';
+import { QUIZ_POOL, QUIZ_POOL_ADVANCED } from './data/quiz.js';
 import { Bench } from './model/Bench.js';
 import { makeLabel } from '../../../shared/ui/labels.js';
 import { Board } from './model/Board.js';
@@ -72,9 +73,9 @@ class App extends LessonApp {
 
   // ───────────── choosing what to do ─────────────
 
-  /** The lesson's quiz file (shared/quiz): the core questions, or all of them at Advanced. */
-  get quizFile() {
-    return this.state.level === 'advanced' ? 'quiz-advanced.json' : 'quiz.json';
+  /** This lesson's pool of quiz questions (shared/quiz draws a random quiz from it): the core ones, or all of them at Advanced. */
+  get quizPool() {
+    return this.state.level === 'advanced' ? QUIZ_POOL_ADVANCED : QUIZ_POOL;
   }
 
   setMode(mode, quiet = false) {

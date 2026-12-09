@@ -93,17 +93,18 @@ export class QuizConsole {
   renderStart(root) {
     const quiz = this.quiz;
     if (!quiz.loaded) {
-      root.append(el('p', '', quiz.app.quizFile ? 'Use this lesson’s quiz, or open a quiz file.' : 'Open a quiz file to begin.'));
-      if (quiz.app.quizFile) {
-        const use = this.button('Use the Ready-Made Quiz', async () => {
-          try { await quiz.loadPreset(); this.error = ''; } catch (e) { this.error = e.message; }
-          this.render();
-        }, 'primary');
+      root.append(el('p', '', 'How would you like to start?'));
+      if (quiz.app.quizPool) {
         const row = el('div', 'row');
-        row.append(use);
+        row.append(this.button('Get a Random Quiz', () => { this.picking = !this.picking; this.render(); }, `primary${this.picking ? ' on' : ''}`));
         root.append(row);
+        if (this.picking) {
+          const sizes = el('div', 'row');
+          for (const n of quiz.randomSizes()) sizes.append(this.button(`${n} questions`, () => { this.picking = false; quiz.loadRandom(n); }));
+          root.append(sizes);
+        }
       }
-      const label = el('label', 'file', 'Open a Quiz File');
+      const label = el('label', 'file', 'Insert a Quiz File');
       const input = el('input');
       input.type = 'file';
       input.accept = '.json,application/json';

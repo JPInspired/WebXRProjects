@@ -15,6 +15,28 @@ const clean = (s, max, what) => {
   return s.replace(/\s+/g, ' ').trim().slice(0, max);
 };
 
+const shuffled = (list) => {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
+/**
+ * A random quiz from a lesson's pool of questions ({ title, questions } in the format above): n questions in a random
+ * order, and the options of every multiple choice question in a random order too. (A teacher's own file is never shuffled.)
+ */
+export function drawQuiz(pool, n) {
+  const questions = shuffled(pool.questions).slice(0, n).map((q) => {
+    if (q.type !== 'mc') return q;
+    const order = shuffled([0, 1, 2, 3]);
+    return { ...q, options: order.map((i) => q.options[i]), answer: order.indexOf(q.answer) };
+  });
+  return validateQuiz({ lesson: pool.lesson, title: pool.title, questions });
+}
+
 /** Returns a safe copy of the quiz, or throws an Error whose message a teacher can read. */
 export function validateQuiz(raw) {
   if (!raw || typeof raw !== 'object') throw new Error('This is not a quiz file.');

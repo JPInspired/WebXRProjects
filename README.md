@@ -547,7 +547,7 @@ Rebuilt from the original EngageVR lesson, with the same set-up and steps: a pie
 
 | Lesson plan | In the Enzyme Lab |
 | --- | --- |
-| (starter) Quiz on enzymes and reaction rates; predict what happens | **Starter quiz** (shared/quiz): 6 questions (8 at Advanced) from `quiz.json` / `quiz-advanced.json`: the teacher runs it from a laptop (Class tab › Run a Quiz), or a student alone presses **Quiz** in the dock and answers at their own pace. The right answer is shown after each question. |
+| (starter) Quiz on enzymes and reaction rates; predict what happens | **Starter quiz** (shared/quiz): a random draw from the lesson's pool (`src/data/quiz.js`, more at Advanced), options shuffled: the teacher runs it from a laptop (Class tab › Run a Quiz › Get a Random Quiz of 5, 8 or 12, or Insert a Quiz File), or a student alone presses **Quiz** in the dock (8 questions, own pace). The right answer is shown after each question. |
 | Prepare the experiment: liver, hydrogen peroxide, apparatus; observe and analyse | **Experiment:** the original steps by hand, the hot plate, the readings every 30 s, and the 2-minute result for each temperature. |
 | (plenary) Explain how the oxygen shows an enzyme is present; summarise; real-life uses | **Class graph:** every student’s 2-minute volumes against temperature on the board, with the class mean joined up and the best temperature named; each student also sees their own graph, with discussion questions. |
 
