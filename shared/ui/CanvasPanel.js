@@ -434,7 +434,7 @@ class PanelDrawer {
     this.y = y0 + h + 12;
   }
 
-  button({ id, label, onClick, active = false, disabled = false, color = null }, x, y, w, h, size) {
+  button({ id, label, onClick, active = false, disabled = false, color = null, pill = false }, x, y, w, h, size) {
     const { ctx } = this;
     id = id ?? `auto-${this.auto++}`;
     const hover = this.panel.hoverId === id && !disabled;
@@ -444,11 +444,11 @@ class PanelDrawer {
     x += inset; y += inset + 1; w -= inset * 2; h -= inset * 2;
     if (!disabled && !pressed) {
       // a soft shadow under the button, so it looks pressable
-      roundRect(ctx, x, y + 3, w, h, 16);
+      roundRect(ctx, x, y + 3, w, h, pill ? h / 2 : 16);
       ctx.fillStyle = 'rgba(0,0,0,0.28)';
       ctx.fill();
     }
-    roundRect(ctx, x, y, w, h, 16);
+    roundRect(ctx, x, y, w, h, pill ? h / 2 : 16);
     ctx.fillStyle = disabled ? THEME.btnDisabled : active ? THEME.btnActive : hover ? THEME.btnHover : (color || THEME.btn);
     if (STYLE.enabled && !disabled && (active || hover)) {
       // lit from within: a soft glow of its own colour around it

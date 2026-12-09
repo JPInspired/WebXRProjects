@@ -1019,9 +1019,9 @@ export class LessonApp {
     this.matchPanelLook(this.dockPanel);
     this.dockPanel.setBuilder((ui) => {
       const sections = [
-        ...(this.presence ? [{ id: 'dock-class', label: 'Class', active: this.isAdmin ? this.adminShown : this.popupOpen === 'Class', onClick: () => this.openClass() }] : []),
-        { id: 'dock-help', label: 'Help', active: this.popupOpen === 'Help', onClick: () => this.togglePopup('Help', (pui) => this.infoPanel.builder?.(pui), { height: 0.72 }) },
-        { id: 'dock-settings', label: 'Settings', active: this.popupOpen === 'Settings', onClick: () => this.openLessonSettings() },
+        ...(this.presence ? [{ pill: true, id: 'dock-class', label: 'Class', active: this.isAdmin ? this.adminShown : this.popupOpen === 'Class', onClick: () => this.openClass() }] : []),
+        { pill: true, id: 'dock-help', label: 'Help', active: this.popupOpen === 'Help', onClick: () => this.togglePopup('Help', (pui) => this.infoPanel.builder?.(pui), { height: 0.72 }) },
+        { pill: true, id: 'dock-settings', label: 'Settings', active: this.popupOpen === 'Settings', onClick: () => this.openLessonSettings() },
       ];
       ui.buttons(sections, { height: 66, size: 26, gap: 12 });
       ui.y += 6;

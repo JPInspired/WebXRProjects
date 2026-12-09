@@ -359,7 +359,16 @@ class App extends LessonApp {
     const s = this.state;
     this.tray.show(s.trayCat);
     this.explainPanel.mesh.visible = !!s.explain || s.power !== 'off' || s.tourStep != null;
+    if (this.newMenus) this.fitCaption(s.tourStep == null && s.power === 'off');
     this.redrawPanels();
+  }
+
+  /** New menus: the explanation is a short caption that fits its words; the tour and the monitor keep the full card. */
+  fitCaption(caption) {
+    const p = this.explainPanel;
+    if (caption === !!p.fit) return;
+    p.fit = caption ? Math.round(0.1 * p.pxPerMeter) : 0;
+    if (!caption) p.applyFit(p.canvas.height);
   }
 
   update(dt) {
