@@ -1,6 +1,7 @@
 import { STEPS, QUESTIONS, EXIT, TERM_WORDS, trueTerm } from '../data/osmosis.js';
 import { drawGraph } from '../model/Board.js';
 import { THEME, font } from '../../../../shared/ui/CanvasPanel.js';
+import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 export const MODES = [['predict', 'Predict'], ['lab', 'Experiment'], ['results', 'Class graph']];
 const GOOD = '#7ee2a8';
@@ -12,7 +13,7 @@ const WARN = '#ffd166';
 export function drawControls(ui, app) {
   const s = app.state;
   const b = app.bench;
-  ui.header('Osmosis Lab', [app.settingsIcon()]);
+  ui.header('Osmosis Lab', []);
   if (app.followsAdmin) {
     ui.text(`${MODES.find(([id]) => id === s.mode)[1]}  ·  ${s.level === 'advanced' ? 'Advanced' : 'Core'}`, { size: 28, weight: 700, color: THEME.accent });
     ui.text(`Chosen by ${app.adminName}`, { size: 21, color: THEME.dim });
@@ -184,6 +185,7 @@ function drawExitTicket(ui, app) {
 export function drawCard(ui, app) {
   const e = app.state.explain;
   if (!e) return;
+  return drawCaption(ui, app, e);
   const { ctx } = ui;
   ui.y = 28;
   ui.text(e.kicker ?? 'BIOLOGIST EXPLAINS', { size: 22, weight: 700, color: THEME.accent });

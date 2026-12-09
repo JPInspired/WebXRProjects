@@ -1,5 +1,6 @@
 import { PARTS, JOURNEY, PHASES, RATES, CONDITIONS, QUESTIONS, EXERCISE_ADV } from '../data/heart.js';
 import { THEME, font } from '../../../../shared/ui/CanvasPanel.js';
+import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 export const MODES = [['explore', 'Explore'], ['flow', 'Blood flow'], ['cycle', 'Cardiac cycle'], ['exercise', 'Exercise'], ['conditions', 'Conditions'], ['label', 'Label it']];
 
@@ -7,7 +8,7 @@ export const MODES = [['explore', 'Explore'], ['flow', 'Blood flow'], ['cycle', 
 
 export function drawControls(ui, app) {
   const s = app.state;
-  ui.header('Heart Lab', [app.settingsIcon()]);
+  ui.header('Heart Lab', []);
   if (app.followsAdmin) {
     const mode = MODES.find(([id]) => id === s.mode)[1];
     ui.text(`${mode}  ·  ${s.level === 'advanced' ? 'Advanced' : 'Core'}`, { size: 28, weight: 700, color: THEME.accent });
@@ -144,6 +145,7 @@ export function drawCard(ui, app) {
   }
   const e = s.explain;
   if (!e) return;
+  return drawCaption(ui, app, e);
   ui.y = 28;
   ui.text(e.kicker ?? 'CARDIOLOGIST EXPLAINS', { size: 22, weight: 700, color: THEME.accent });
   ui.text(e.title, { size: 32, weight: 700, width: ui.contentWidth - 70 });

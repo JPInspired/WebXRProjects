@@ -527,6 +527,11 @@ class App extends LessonApp {
     return [...this.targetsCache, ...this.bigTargetsCache];
   }
 
+  /** The card is only a caption outside the journey (where it shows each step of the blood's route). */
+  captionActive() {
+    return this.state.mode !== 'flow';
+  }
+
   refresh() {
     const s = this.state;
     this.quiz.group.visible = s.mode === 'label';

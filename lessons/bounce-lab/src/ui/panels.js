@@ -1,5 +1,6 @@
 import { BALLS, BALL_IDS, SURFACES, SURFACE_IDS, PREDICTIONS, QUESTIONS, G, G_MOON } from '../data/bounce.js';
 import { THEME, font } from '../../../../shared/ui/CanvasPanel.js';
+import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 export const MODES = [['predict', 'Predict'], ['drop', 'Drop + measure'], ['compare', 'Compare']];
 const GOOD = '#7ee2a8';
@@ -11,7 +12,7 @@ const short = (id) => SURFACES[id].short ?? SURFACES[id].name;
 
 export function drawControls(ui, app) {
   const s = app.state;
-  ui.header('Bounce Lab', [app.settingsIcon()]);
+  ui.header('Bounce Lab', []);
   if (app.followsAdmin) {
     ui.text(`${MODES.find(([id]) => id === s.mode)[1]}  ·  ${s.level === 'advanced' ? 'Advanced' : 'Core'}`, { size: 28, weight: 700, color: THEME.accent });
     ui.text(`Chosen by ${app.adminName}`, { size: 21, color: THEME.dim });
@@ -206,6 +207,7 @@ function drawCompare(ui, app) {
 export function drawCard(ui, app) {
   const e = app.state.explain;
   if (!e) return;
+  return drawCaption(ui, app, e);
   const { ctx } = ui;
   ui.y = 28;
   ui.text(e.kicker ?? 'PHYSICIST EXPLAINS', { size: 22, weight: 700, color: THEME.accent });

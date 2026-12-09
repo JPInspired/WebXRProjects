@@ -1,5 +1,6 @@
 import { BALLS, LENGTHS, HANGING, QUESTIONS, DISCUSS, EXAMPLES, G } from '../data/circular.js';
 import { THEME, font } from '../../../../shared/ui/CanvasPanel.js';
+import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 export const MODES = [['predict', 'Predict'], ['lab', 'Experiment'], ['world', 'Real world']];
 const GOOD = '#7ee2a8';
@@ -12,7 +13,7 @@ export function drawControls(ui, app) {
   const s = app.state;
   const k = app.kit;
   const adv = s.level === 'advanced';
-  ui.header('Circular Motion', [app.settingsIcon()]);
+  ui.header('Circular Motion', []);
   if (app.followsAdmin) {
     ui.text(`${MODES.find(([id]) => id === s.mode)[1]}  ·  ${adv ? 'Advanced' : 'Core'}`, { size: 28, weight: 700, color: THEME.accent });
     ui.text(`Chosen by ${app.adminName}`, { size: 21, color: THEME.dim });
@@ -160,6 +161,7 @@ function drawWorld(ui, app) {
 export function drawCard(ui, app) {
   const e = app.state.explain;
   if (!e) return;
+  return drawCaption(ui, app, e);
   const { ctx } = ui;
   ui.y = 28;
   ui.text(e.kicker ?? 'PHYSICIST EXPLAINS', { size: 22, weight: 700, color: THEME.accent });

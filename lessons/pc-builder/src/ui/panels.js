@@ -2,6 +2,7 @@ import { PARTS, CASES } from '../data/parts.js';
 import { checklist, powerNeeded } from '../data/rules.js';
 import { QUESTIONS, TOUR } from './explain.js';
 import { THEME, font, roundRect } from '../../../../shared/ui/CanvasPanel.js';
+import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 const TRAY_CATS = [['board', 'Motherboard'], ['cpu', 'CPU'], ['cooler', 'Cooler'], ['ram', 'RAM'], ['storage', 'Storage'], ['gpu', 'Graphics'], ['psu', 'Power supply']];
 
@@ -16,7 +17,7 @@ function hasPart(build, cat) {
 export function drawControls(ui, app) {
   const s = app.state;
   const b = s.build;
-  ui.header('Build a PC', [app.settingsIcon()]);
+  ui.header('Build a PC', []);
   const tab = menuTab(app, 'pc', 'case');
   ui.tabs([['case', '1  Case'], ['parts', '2  Parts'], ['test', '3  Test']].map(([id, label]) => ({ id: `tab-${id}`, label, active: tab === id, onClick: () => setMenuTab(app, 'pc', id) })), { height: 54, size: 20 });
   if (tab === 'case') {
@@ -102,23 +103,6 @@ export function drawInfo(ui, app) {
 
 // ───────────────────────── Floating card / monitor ─────────────────────────
 
-/** New menus: a title and the first sentence; "More" shows the rest. */
-function drawCaption(ui, app, e) {
-  const first = e.text.match(/^.*?[.!?](s|$)/)?.[0].trim() ?? e.text;
-  const more = first.length < e.text.length;
-  const open = more && app.captionOpen === e.title;
-  ui.y = 24;
-  ui.text(e.title, { size: 30, weight: 700, width: ui.contentWidth - 70 });
-  ui.gap(2);
-  ui.text(open ? e.text : first, { size: 25, lineHeight: 1.3 });
-  if (more) {
-    ui.gap(6);
-    ui.button({ id: 'caption-more', label: open ? 'Less' : 'More', pill: true, onClick: () => { app.captionOpen = open ? null : e.title; app.refresh(); } }, ui.pad, ui.y, 130, 46, 22);
-    ui.y += 52;
-  }
-  ui.button({ id: 'explain-close', label: '×', pill: true, onClick: () => app.set({ explain: null }) }, ui.right - 56, 20, 56, 56, 36);
-}
-
 export function drawCard(ui, app) {
   const s = app.state;
   const { ctx } = ui;
@@ -160,7 +144,7 @@ export function drawCard(ui, app) {
   }
   const e = s.explain;
   if (!e) return;
-  if (app.newMenus) return drawCaption(ui, app, e);
+  return drawCaption(ui, app, e);
   ui.y = 28;
   ui.text('TECHNICIAN EXPLAINS', { size: 22, weight: 700, color: THEME.accent });
   ui.text(e.title, { size: 34, weight: 700, width: ui.contentWidth - 70 });

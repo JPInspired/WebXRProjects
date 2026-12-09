@@ -1,5 +1,6 @@
 import { ORGANELLES, CELLS, TOURS, QUESTIONS } from '../data/cells.js';
 import { THEME, font } from '../../../../shared/ui/CanvasPanel.js';
+import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 export const MODES = [['explore', 'Explore'], ['label', 'Label it'], ['process', 'Follow a process'], ['compare', 'Compare sizes']];
 
@@ -7,7 +8,7 @@ export const MODES = [['explore', 'Explore'], ['label', 'Label it'], ['process',
 
 export function drawControls(ui, app) {
   const s = app.state;
-  ui.header('Cell Explorer', [app.settingsIcon()]);
+  ui.header('Cell Explorer', []);
   if (app.followsAdmin) {
     // in a session the admin picks the cell and the activity for everyone
     const mode = MODES.find(([id]) => id === s.mode)[1];
@@ -109,6 +110,7 @@ export function drawCard(ui, app) {
   }
   const e = s.explain;
   if (!e) return;
+  return drawCaption(ui, app, e);
   ui.y = 28;
   ui.text('BIOLOGIST EXPLAINS', { size: 22, weight: 700, color: THEME.accent });
   ui.text(e.title, { size: 32, weight: 700, width: ui.contentWidth - 70 });

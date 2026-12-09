@@ -1,5 +1,6 @@
 import { METALS, METAL_IDS, ELECTROLYTES, ELECTROLYTE_IDS, QUESTIONS, DISCUSS, BATTERIES, idealV } from '../data/voltaic.js';
 import { THEME, font } from '../../../../shared/ui/CanvasPanel.js';
+import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 export const MODES = [['predict', 'Predict'], ['lab', 'Experiment'], ['batteries', 'Real batteries']];
 const GOOD = '#7ee2a8';
@@ -12,7 +13,7 @@ export function drawControls(ui, app) {
   const s = app.state;
   const b = app.bench;
   const adv = s.level === 'advanced';
-  ui.header('Voltaic Lab', [app.settingsIcon()]);
+  ui.header('Voltaic Lab', []);
   if (app.followsAdmin) {
     ui.text(`${MODES.find(([id]) => id === s.mode)[1]}  ·  ${adv ? 'Advanced' : 'Core'}`, { size: 28, weight: 700, color: THEME.accent });
     ui.text(`Chosen by ${app.adminName}`, { size: 21, color: THEME.dim });
@@ -182,6 +183,7 @@ function drawBatteries(ui, app) {
 export function drawCard(ui, app) {
   const e = app.state.explain;
   if (!e) return;
+  return drawCaption(ui, app, e);
   const { ctx } = ui;
   ui.y = 28;
   ui.text(e.kicker ?? 'CHEMIST EXPLAINS', { size: 22, weight: 700, color: THEME.accent });

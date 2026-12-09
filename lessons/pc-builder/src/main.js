@@ -35,7 +35,6 @@ class App extends LessonApp {
     // What the admin has chosen for everyone (shared sessions): a fixed case or free choice, and
     // counters for one-off commands ("turn every PC off", "empty every case").
     this.pcAdmin = { case: null, off: 0, reset: 0 };
-    this.newMenusDefault = true; // the new menus (one panel, Help / Settings / Leave Lesson dock)
     this.initLesson();
     this.start();
   }
@@ -360,16 +359,12 @@ class App extends LessonApp {
     const s = this.state;
     this.tray.show(s.trayCat);
     this.explainPanel.mesh.visible = !!s.explain || s.power !== 'off' || s.tourStep != null;
-    if (this.newMenus) this.fitCaption(s.tourStep == null && s.power === 'off');
     this.redrawPanels();
   }
 
-  /** New menus: the explanation is a short caption that fits its words; the tour and the monitor keep the full card. */
-  fitCaption(caption) {
-    const p = this.explainPanel;
-    if (caption === !!p.fit) return;
-    p.fit = caption ? Math.round(0.1 * p.pxPerMeter) : 0;
-    if (!caption) p.applyFit(p.canvas.height);
+  /** The card is only a caption while there is no tour and the computer is off (it is the monitor otherwise). */
+  captionActive() {
+    return this.state.tourStep == null && this.state.power === 'off';
   }
 
   update(dt) {

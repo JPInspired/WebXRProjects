@@ -253,6 +253,11 @@ class App extends LessonApp {
     return this.explorer.grabTargets;
   }
 
+  /** The card is only a caption while the process tour is not running. */
+  captionActive() {
+    return !(this.state.mode === 'process' && this.state.tourStep != null);
+  }
+
   refresh() {
     const s = this.state;
     const compare = s.mode === 'compare';

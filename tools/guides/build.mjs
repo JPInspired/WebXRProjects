@@ -318,7 +318,7 @@ const help = `    <div style="padding:52px 0 30px">
         </ul>
         <h2 style="margin-top:28px">Settings</h2>
         <ul class="tips">
-          <li>Every lesson has a ⚙ button at the top of its control panel. Settings holds the lab buttons: Bring Lab to Me, Seated, Voice, Sound and the ways to leave.</li>
+          <li>Under the lesson’s panel are small buttons: Help, Settings and Leave Lesson (and Class, when you are in a class). Each opens one card in front of you; close it to go back to the lab. Settings holds Bring Lab to Me, Seated, Voice and Sound. Help shows what you are building or learning.</li>
         </ul>
       </div>
     </section>
@@ -326,8 +326,8 @@ const help = `    <div style="padding:52px 0 30px">
     <section class="part" aria-labelledby="leave">
       <h2 id="leave">Leaving a Lesson</h2>
       <ol class="steps">
-        <li><b>Open Settings</b>Press the ⚙ button at the top of the control panel.</li>
-        <li><b>Choose How to Leave</b>Exit Headset View takes the headset view off and keeps you on the lesson’s page, so you can enter again. Back to Lessons returns to the lessons page: press it twice, so nobody leaves by accident.</li>
+        <li><b>Find Leave Lesson</b>It is the last small button under the lesson’s panel.</li>
+        <li><b>Choose How to Leave</b>Leave Lesson returns to the lessons page: press it twice, so nobody leaves by accident. In a headset, Exit Headset View (in Settings) takes the headset view off and keeps you on the lesson’s page, so you can enter again.</li>
       </ol>
       <p style="color:var(--ink-3);font-size:14px;margin:16px 0 0">The Meta button on the right controller also opens the Quest menu at any time. If your teacher has locked the menus for the class, ask them to unlock them or to close the lesson.</p>
     </section>

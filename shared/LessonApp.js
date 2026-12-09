@@ -123,9 +123,7 @@ export class LessonApp {
     // house style: the explanation card fits round its words (shared/ui/CanvasPanel.js STYLE)
     if (STYLE.enabled) this.explainPanel?.setFit(0.1);
     this.initSessionUI(session);
-    // menu rework: one lesson panel and three small buttons (Class, Help, Settings); only with ?menus=new for now
-    this.newMenus = !!this.newMenusDefault || new URLSearchParams(location.search).get('menus') === 'new';
-    if (this.newMenus) this.initMenuDock();
+    this.initMenuDock(); // one lesson panel and a dock: Class, Help, Settings, Leave Lesson
     this.initXRButtons();
     this.loading?.started();
     this.realRoom = makeRealRoom(this); // the real room in mixed reality: lab on a table, board on a wall (shared/fx/RealRoom.js)
@@ -235,6 +233,7 @@ export class LessonApp {
   }
 
   redrawPanels() {
+    this.fitCaption(this.captionActive());
     for (const p of this.panels) p.redraw();
   }
 
@@ -314,7 +313,6 @@ export class LessonApp {
     b.push({ id: 'speak', label: s.speak ? 'Voice: On' : 'Voice: Off', active: s.speak, onClick: () => this.toggleSpeak(), disabled: !('speechSynthesis' in window) });
     b.push({ id: 'sound', label: sound.muted ? 'Sound: Off' : 'Sound: On', active: !sound.muted, onClick: () => { sound.muted = !sound.muted; this.refresh(); } });
     if (this.presenting) b.push(this.exitHeadsetButton());
-    if (!this.newMenus) b.push(this.lessonsButton()); // (the new menus have Leave Lesson in the dock)
     return b;
   }
 
@@ -327,12 +325,6 @@ export class LessonApp {
    */
   get soloTeacher() {
     return !this.presence;
-  }
-
-  /** The ⚙ button for the top corner of a lesson's controls. */
-  settingsIcon() {
-    if (this.newMenus) return null; // the dock's Settings button replaces it
-    return { id: 'settings', label: '⚙', active: this.popupOpen === 'Settings', onClick: () => this.openLessonSettings() };
   }
 
   /** The settings pop-up: the level (unless the teacher chooses it), the class board (solo), the lesson's own extras, the headset's buttons. */
@@ -728,7 +720,7 @@ export class LessonApp {
    *   Class    – pausing the class, Look Here and a timer (ClassTools.js).
    */
   drawAdmin(ui) {
-    ui.header('Teacher', this.newMenus ? [{ id: 'admin-close', label: '×', onClick: () => { this.adminShown = false; sound.close(); this.refresh(); } }] : []);
+    ui.header('Teacher', [{ id: 'admin-close', label: '×', onClick: () => { this.adminShown = false; sound.close(); this.refresh(); } }]);
     const tab = this.adminTab;
     ui.tabs([['lesson', 'Lesson'], ['board', 'Board'], ['students', 'Students'], ...(this.classTools ? [['class', 'Class']] : [])].map(([id, label]) => ({ id: `admin-tab-${id}`, label, active: tab === id, onClick: () => { this.adminTab = id; this.refresh(); } })), { height: 54, size: 20 });
     const sections = this.adminLessonButtons?.() ?? [];
@@ -1039,6 +1031,19 @@ export class LessonApp {
     this.layoutStacks();
   }
 
+  /** True while the explanation card is only a caption (a lesson whose card also does other jobs overrides this). */
+  captionActive() {
+    return true;
+  }
+
+  /** The caption shrinks to fit its words; any other use of the card has its full size (shared/ui/Caption.js). */
+  fitCaption(caption) {
+    const p = this.explainPanel;
+    if (!p || caption === !!p.fit) return;
+    p.fit = caption ? Math.round(0.1 * p.pxPerMeter) : 0;
+    if (!caption) p.applyFit(p.canvas.height);
+  }
+
   openClass() {
     if (this.isAdmin) {
       if (!this.adminShown) this.closePopup();
@@ -1052,7 +1057,6 @@ export class LessonApp {
 
   /** Every frame in the new menus: the panels that moved into Help and Class stay hidden. */
   updateMenuDock() {
-    if (!this.newMenus) return;
     for (const p of [this.infoPanel, this.sessionPanel, this.playersPanel, this.playersListPanel]) if (p) p.mesh.visible = false;
     if (this.dockPanel) this.dockPanel.mesh.visible = !this.menusHidden;
   }
@@ -1060,7 +1064,7 @@ export class LessonApp {
   /** Every frame: the admin menu shows for the admin only; the admin re-sends its settings now and then. */
   updateAdmin(dt) {
     if (!this.adminPanel) return;
-    const show = this.isAdmin && !this.menusHidden && (!this.newMenus || this.adminShown);
+    const show = this.isAdmin && !this.menusHidden && this.adminShown;
     if (show !== this.adminPanel.mesh.visible) {
       this.adminPanel.mesh.visible = show;
       if (show) this.adminPanel.redraw();

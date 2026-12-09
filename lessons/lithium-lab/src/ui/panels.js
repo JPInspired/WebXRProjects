@@ -1,5 +1,6 @@
 import { METALS, MYSTERY_IDS, STEPS, QUESTIONS, SHELLS, equation } from '../data/lithium.js';
 import { THEME, font } from '../../../../shared/ui/CanvasPanel.js';
+import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 export const MODES = [['predict', 'Predict'], ['lab', 'Experiment'], ['results', 'Class results']];
 const GOOD = '#7ee2a8';
@@ -12,7 +13,7 @@ const SLOTS = ['A', 'B', 'C', 'D', 'E'];
 
 export function drawControls(ui, app) {
   const s = app.state;
-  ui.header('Lithium Reactions', [app.settingsIcon()]);
+  ui.header('Lithium Reactions', []);
   if (app.followsAdmin) {
     ui.text(`${MODES.find(([id]) => id === s.mode)[1]}  ·  ${s.level === 'advanced' ? 'Advanced' : 'Core'}`, { size: 28, weight: 700, color: THEME.accent });
     ui.text(`Chosen by ${app.adminName}`, { size: 21, color: THEME.dim });
@@ -174,6 +175,7 @@ function drawResults(ui, app) {
 export function drawCard(ui, app) {
   const e = app.state.explain;
   if (!e) return;
+  return drawCaption(ui, app, e);
   const { ctx } = ui;
   ui.y = 28;
   ui.text(e.kicker ?? 'CHEMIST EXPLAINS', { size: 22, weight: 700, color: THEME.accent });

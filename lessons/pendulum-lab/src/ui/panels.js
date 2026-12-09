@@ -1,5 +1,6 @@
 import { LENGTHS, GIANT_LENGTHS, ANGLES, BOBS, AIR, PLANETS, WORLD, FACTORS, DISCUSS, QUESTIONS, SECONDS_L, periodSmall } from '../data/pendulum.js';
 import { THEME, font } from '../../../../shared/ui/CanvasPanel.js';
+import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 // The side menus, kept short: the left menu has a tab per activity, and inside it a tab per step; the right
 // menu shows only results. Settings (level, class board, the headset's own buttons) and "Ask the physicist"
@@ -289,6 +290,7 @@ function drawGraph(ui, runs, adv) {
 export function drawCard(ui, app) {
   const e = app.state.explain;
   if (!e) return;
+  return drawCaption(ui, app, e);
   const { ctx } = ui;
   ui.y = 28;
   ui.text(e.kicker ?? 'PHYSICIST EXPLAINS', { size: 22, weight: 700, color: THEME.accent });

@@ -1,5 +1,6 @@
 import { STATIONS, HEIGHTS, DROP_OBJECTS, LENGTHS, BOBS, SPRINGS, SPRING_MASSES, ANGLES, TERMS, CHECKS, INSIGHTS, DISCUSS, QUESTIONS, G } from '../data/kinematics.js';
 import { THEME, font } from '../../../../shared/ui/CanvasPanel.js';
+import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 export const MODES = [['predict', 'Predict'], ['lab', 'Experiment'], ['share', 'Share findings']];
 const GOOD = '#7ee2a8';
@@ -13,7 +14,7 @@ export function drawControls(ui, app) {
   const s = app.state;
   const b = app.bench;
   const adv = s.level === 'advanced';
-  ui.header('Kinematics Lab', [app.settingsIcon()]);
+  ui.header('Kinematics Lab', []);
   if (app.followsAdmin) {
     ui.text(`${MODES.find(([id]) => id === s.mode)[1]}  ·  ${adv ? 'Advanced' : 'Core'}`, { size: 28, weight: 700, color: THEME.accent });
     ui.text(`Chosen by ${app.adminName}`, { size: 21, color: THEME.dim });
@@ -185,6 +186,7 @@ function drawShare(ui, app) {
 export function drawCard(ui, app) {
   const e = app.state.explain;
   if (!e) return;
+  return drawCaption(ui, app, e);
   const { ctx } = ui;
   ui.y = 28;
   ui.text(e.kicker ?? 'PHYSICIST EXPLAINS', { size: 22, weight: 700, color: THEME.accent });

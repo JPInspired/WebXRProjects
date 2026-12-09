@@ -1,6 +1,7 @@
 import { ROPE, TANK, MAX, LINKS, SETUPS, PREDICTIONS, TASKS, QUESTIONS, ropeLambda, tankLambda, pct, word, lightName, pitch } from '../data/waves.js';
 import { lambdaWord } from '../model/Board.js';
 import { THEME, font, roundRect } from '../../../../shared/ui/CanvasPanel.js';
+import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 export const MODES = [['predict', 'Predict'], ['rope', 'Rope wave'], ['tank', 'Ripple tank'], ['quiz', 'Mystery wave']];
 const GOOD = '#7ee2a8';
@@ -44,7 +45,7 @@ function slider(ui, label, level, text, id, onChange, color = THEME.accent) {
 export function drawControls(ui, app) {
   const s = app.state;
   const adv = s.level === 'advanced';
-  ui.header('Waves Lab', [app.settingsIcon()]);
+  ui.header('Waves Lab', []);
   if (app.followsAdmin) {
     ui.text(`${MODES.find(([id]) => id === s.mode)[1]}  ·  ${adv ? 'Advanced' : 'Core'}`, { size: 28, weight: 700, color: THEME.accent });
     ui.text(`Chosen by ${app.adminName}`, { size: 21, color: THEME.dim });
@@ -202,6 +203,7 @@ function drawTasks(ui, app) {
 export function drawCard(ui, app) {
   const e = app.state.explain;
   if (!e) return;
+  return drawCaption(ui, app, e);
   const { ctx } = ui;
   ui.y = 28;
   ui.text(e.kicker ?? 'PHYSICIST EXPLAINS', { size: 22, weight: 700, color: THEME.accent });

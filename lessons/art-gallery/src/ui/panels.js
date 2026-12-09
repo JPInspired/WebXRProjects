@@ -1,5 +1,6 @@
 import { PAINTINGS, EVENTS, TIME, QUIZ } from '../data/paintings.js';
 import { THEME, font, roundRect } from '../../../../shared/ui/CanvasPanel.js';
+import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 export const MODES = [['gallery', 'Gallery'], ['guess', 'Guess the Painting'], ['quiz', 'Quiz']];
 const GOOD = '#7ee2a8';
@@ -11,7 +12,7 @@ const short = (t) => t.replace('A Sunday on ', '').replace(' off Kanagawa', '').
 
 export function drawControls(ui, app) {
   const s = app.state;
-  ui.header('Art Gallery', [app.settingsIcon()]);
+  ui.header('Art Gallery', []);
   if (app.teacherShow) {
     ui.text('Your teacher is showing everyone this painting.', { size: 22, weight: 700, color: THEME.accent });
     return;
@@ -147,6 +148,7 @@ function drawQuiz(ui, app) {
 export function drawCard(ui, app) {
   const e = app.state.explain;
   if (!e) return;
+  return drawCaption(ui, app, e);
   ui.header(e.title, [{ id: 'card-close', label: '×', onClick: () => app.set({ explain: null }) || app.refresh() }], { size: 34 });
   ui.text(e.text, { size: 24 });
 }

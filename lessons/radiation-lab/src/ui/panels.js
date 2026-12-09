@@ -1,6 +1,7 @@
 import { TYPES, SOURCES, SOURCE_IDS, ABSORBERS, ABSORBER_IDS, QUESTIONS, DOSES, HALF_LIFE, PA, verdictText } from '../data/radiation.js';
 import { drawDecay } from '../model/Board.js';
 import { THEME, font } from '../../../../shared/ui/CanvasPanel.js';
+import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 export const ALL_MODES = [['start', 'The counter'], ['test', 'Test sources'], ['halflife', 'Half-life'], ['results', 'Class results']];
 export const modesFor = (level) => ALL_MODES.filter(([id]) => id !== 'halflife' || level === 'advanced');
@@ -14,7 +15,7 @@ const css = (c) => `#${c.toString(16).padStart(6, '0')}`;
 export function drawControls(ui, app) {
   const s = app.state;
   const b = app.bench;
-  ui.header('Radiation Lab', [app.settingsIcon()]);
+  ui.header('Radiation Lab', []);
   if (app.followsAdmin) {
     ui.text(`${ALL_MODES.find(([id]) => id === s.mode)[1]}  ·  ${s.level === 'advanced' ? 'Advanced' : 'Core'}`, { size: 28, weight: 700, color: THEME.accent });
     ui.text(`Chosen by ${app.adminName}`, { size: 21, color: THEME.dim });
@@ -243,6 +244,7 @@ function drawMyVerdicts(ui, app) {
 export function drawCard(ui, app) {
   const e = app.state.explain;
   if (!e) return;
+  return drawCaption(ui, app, e);
   const { ctx } = ui;
   ui.y = 28;
   ui.text(e.kicker ?? 'PHYSICIST EXPLAINS', { size: 22, weight: 700, color: THEME.accent });

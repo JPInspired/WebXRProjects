@@ -1,5 +1,6 @@
 import { CARDS, SYSTEMS, QUIZ, QUESTIONS, DISCUSS, NOTES_TASK, MISSING_IDS } from '../data/organs.js';
 import { THEME, font } from '../../../../shared/ui/CanvasPanel.js';
+import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 export const MODES = [['notes', 'Sticky notes'], ['build', 'Build the body'], ['functions', 'Functions'], ['systems', 'Body systems'], ['quiz', 'Quiz']];
 const GOOD = '#7ee2a8';
@@ -11,7 +12,7 @@ const WARN = '#ffd166';
 export function drawControls(ui, app) {
   const s = app.state;
   const b = app.body;
-  ui.header('Identifying Organs', [app.settingsIcon()]);
+  ui.header('Identifying Organs', []);
   if (app.followsAdmin) {
     ui.text(`${MODES.find(([id]) => id === s.mode)[1]}  ·  ${s.level === 'advanced' ? 'Advanced' : 'Core'}`, { size: 28, weight: 700, color: THEME.accent });
     ui.text(`Chosen by ${app.adminName}`, { size: 21, color: THEME.dim });
@@ -184,6 +185,7 @@ function drawQuiz(ui, app) {
 export function drawCard(ui, app) {
   const e = app.state.explain;
   if (!e) return;
+  return drawCaption(ui, app, e);
   const { ctx } = ui;
   ui.y = 28;
   ui.text(e.kicker ?? 'THE DOCTOR EXPLAINS', { size: 22, weight: 700, color: THEME.accent });

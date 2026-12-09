@@ -1,5 +1,6 @@
 import { SPECIES, ORDER, KEY, QUESTIONS } from '../data/species.js';
 import { THEME, font } from '../../../../shared/ui/CanvasPanel.js';
+import { drawCaption } from '../../../../shared/ui/Caption.js';
 import { modelStatus } from '../model/bodies.js';
 
 const MODES = [['dive', 'Identify'], ['lab', 'Reef lab']];
@@ -9,7 +10,7 @@ const pct = (v) => `${Math.round(v * 100)}%`;
 
 export function drawControls(ui, app) {
   const s = app.state;
-  ui.header('Reef Dive', [app.settingsIcon()]);
+  ui.header('Reef Dive', []);
   if (app.presence && !app.isAdmin) {
     // in a session the admin picks the activity for everyone
     ui.text(`Activity: ${MODES.find(([id]) => id === s.mode)[1]}  ·  chosen by ${app.hostName === 'You' ? 'you' : app.hostName}`, { size: 24, weight: 700, color: THEME.accent });
@@ -164,6 +165,7 @@ function chart(ui, hist) {
 export function drawCard(ui, app) {
   const e = app.state.explain;
   if (!e) return;
+  return drawCaption(ui, app, e);
   const { ctx } = ui;
   ui.y = 28;
   ui.text('MARINE BIOLOGIST', { size: 22, weight: 700, color: THEME.accent });

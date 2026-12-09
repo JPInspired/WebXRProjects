@@ -1,5 +1,6 @@
 import { FACTORS, FACTOR_IDS, QUESTIONS, EFFECTS, SUMMARY, REASONS, EQUATIONS, RUN } from '../data/kinetics.js';
 import { THEME, font } from '../../../../shared/ui/CanvasPanel.js';
+import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 export const MODES = [['predict', 'Predict'], ['lab', 'Experiment'], ['summary', 'Summary']];
 const GOOD = '#7ee2a8';
@@ -11,7 +12,7 @@ const CURVES = ['#7ee2a8', '#9ad0ff', '#ffd166', '#ff9ecb', '#c99bff'];
 
 export function drawControls(ui, app) {
   const s = app.state;
-  ui.header('Kinetics Lab', [app.settingsIcon()]);
+  ui.header('Kinetics Lab', []);
   if (app.followsAdmin) {
     ui.text(`${MODES.find(([id]) => id === s.mode)[1]}${s.mode === 'lab' ? ` · ${FACTORS[s.factor].name}` : ''}  ·  ${s.level === 'advanced' ? 'Advanced' : 'Core'}`, { size: 26, weight: 700, color: THEME.accent });
     ui.text(`Chosen by ${app.adminName}`, { size: 21, color: THEME.dim });
@@ -188,6 +189,7 @@ function drawSummary(ui, app) {
 export function drawCard(ui, app) {
   const e = app.state.explain;
   if (!e) return;
+  return drawCaption(ui, app, e);
   const { ctx } = ui;
   ui.y = 28;
   ui.text(e.kicker ?? 'CHEMIST EXPLAINS', { size: 22, weight: 700, color: THEME.accent });

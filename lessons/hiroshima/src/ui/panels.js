@@ -1,4 +1,5 @@
 import { THEME } from '../../../../shared/ui/CanvasPanel.js';
+import { drawCaption } from '../../../../shared/ui/Caption.js';
 import { ERAS, ERA, MARKERS, PLACES, QUIZ, TEXT_QUESTIONS, UI } from '../data/text.js';
 
 // The panels, kept few and calm:
@@ -12,7 +13,7 @@ import { ERAS, ERA, MARKERS, PLACES, QUIZ, TEXT_QUESTIONS, UI } from '../data/te
 export function drawControls(ui, app) {
   const s = app.state;
   const L = UI[s.lang];
-  ui.header(L.lesson, [{ id: 'lang', label: s.lang === 'en' ? 'ΕΛ' : 'EN', onClick: () => app.toggleLanguage() }, app.settingsIcon()]);
+  ui.header(L.lesson, [{ id: 'lang', label: s.lang === 'en' ? 'ΕΛ' : 'EN', onClick: () => app.toggleLanguage() }]);
   const locked = app.followsTeacherMoment;
   ui.buttons(ERAS.map((id) => ({ id: `era-${id}`, label: ERA[id][s.lang].label, active: s.era === id, disabled: locked, onClick: () => app.chooseEra(id) })), { cols: 2, height: 54, size: 21, gap: 8 });
   if (s.era === 'blast') {
@@ -149,6 +150,7 @@ export function drawInfo(ui, app) {
 export function drawCard(ui, app) {
   const e = app.state.explain;
   if (!e) return;
+  return drawCaption(ui, app, e);
   ui.y = 26;
   ui.text(UI[app.state.lang].guide, { size: 22, weight: 700, color: THEME.accent });
   ui.text(e.title, { size: 31, weight: 700, width: ui.contentWidth - 70 });

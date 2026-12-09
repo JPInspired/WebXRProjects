@@ -7,6 +7,7 @@ import { MOLECULE_SCALE } from '../models/MoleculeModel.js';
 import { questionsFor, roomScale } from '../chemist/Chemist.js';
 import { formatLength, compareLength, formatNumber } from '../util/format.js';
 import { THEME, font, roundRect } from '../../../../shared/ui/CanvasPanel.js';
+import { drawCaption } from '../../../../shared/ui/Caption.js';
 import { REACTIONS, moleculeDef } from '../data/reactions.js';
 import { formulaOf } from '../data/bonding.js';
 import { atomsIn, sci } from '../room/RoomScan.js';
@@ -15,7 +16,7 @@ import { atomsIn, sci } from '../room/RoomScan.js';
 
 export function drawControls(ui, app) {
   const s = app.state;
-  ui.header('Atom Scale Lab', [app.settingsIcon()]);
+  ui.header('Atom Scale Lab', []);
   ui.tabs([
     { id: 'tab-atom', label: 'Atom', active: s.mode === 'atom', onClick: () => app.setMode('atom') },
     { id: 'tab-mol', label: 'Molecules', active: s.mode === 'molecules', onClick: () => app.setMode('molecules') },
@@ -255,6 +256,7 @@ function workbenchInfo(ui, app) {
 export function drawExplain(ui, app) {
   const e = app.state.explain;
   if (!e) return;
+  return drawCaption(ui, app, e);
   const { ctx } = ui;
   ui.y = 28;
   ui.text('CHEMIST EXPLAINS', { size: 22, weight: 700, color: THEME.accent });

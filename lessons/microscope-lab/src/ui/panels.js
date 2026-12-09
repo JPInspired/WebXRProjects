@@ -1,5 +1,6 @@
 import { SAMPLES, STEPS, QUESTIONS, PARTS, PART_IDS, MAGS, ABOUT_LABEL, labelsFor } from '../data/micro.js';
 import { THEME, font } from '../../../../shared/ui/CanvasPanel.js';
+import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 export const MODES = [['parts', 'Microscope parts'], ['lab', 'Prepare + view'], ['quiz', 'Quiz']];
 const GOOD = '#7ee2a8';
@@ -9,7 +10,7 @@ const WARN = '#ffd166';
 
 export function drawControls(ui, app) {
   const s = app.state;
-  ui.header('Microscope Lab', [app.settingsIcon()]);
+  ui.header('Microscope Lab', []);
   if (app.followsAdmin) {
     ui.text(`${MODES.find(([id]) => id === s.mode)[1]}  ·  ${s.level === 'advanced' ? 'Advanced' : 'Core'}`, { size: 28, weight: 700, color: THEME.accent });
     ui.text(`Chosen by ${app.adminName}`, { size: 21, color: THEME.dim });
@@ -104,6 +105,7 @@ function drawQuiz(ui, app) {
 export function drawCard(ui, app) {
   const e = app.state.explain;
   if (!e) return;
+  return drawCaption(ui, app, e);
   const { ctx } = ui;
   ui.y = 28;
   ui.text(e.kicker ?? 'BIOLOGIST EXPLAINS', { size: 22, weight: 700, color: THEME.accent });
