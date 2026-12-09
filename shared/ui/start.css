@@ -141,11 +141,15 @@ button.link { background: none; border: 0; padding: 0; color: var(--brand); text
 .same-room input { width: 16px; height: 16px; margin: 0; accent-color: var(--brand); }
 
 /* folded away: just the title and the way in */
-#overlay.mini { padding: 10px 14px 12px; }
+#overlay.mini { top: 10px; left: 10px; width: max-content; min-width: 190px; padding: 6px 10px 8px; border-radius: 14px; }
 #overlay.mini .shot, #overlay.mini > p, #overlay.mini .session-box, #overlay.mini #btn-screen { display: none; }
-#overlay.mini .start-top { margin-bottom: 6px; }
-#overlay.mini h1 { font-size: 22px; margin-bottom: 8px; }
-#overlay.mini .credits { display: block; margin-top: 8px; }
+#overlay.mini .start-top { margin-bottom: 2px; gap: 4px; }
+#overlay.mini .start-top .back-link { font-size: 12px; margin-right: 16px; }
+#overlay.mini .start-top .icon { width: 24px; height: 24px; }
+#overlay.mini .start-top .icon svg { width: 13px; height: 13px; }
+#overlay.mini .eyebrow { font-size: 10px; margin-bottom: 0; }
+#overlay.mini h1 { font-size: 16px; margin-bottom: 2px; }
+#overlay.mini .credits { display: block; margin-top: 4px; font-size: 11px; }
 
 @media (max-width: 560px), (max-height: 620px) {
   #overlay { top: 10px; left: 10px; width: calc(100vw - 20px); max-height: calc(100vh - 20px); padding: 12px 14px 14px; }

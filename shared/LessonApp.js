@@ -124,7 +124,7 @@ export class LessonApp {
     if (STYLE.enabled) this.explainPanel?.setFit(0.1);
     this.initSessionUI(session);
     // menu rework: one lesson panel and three small buttons (Class, Help, Settings); only with ?menus=new for now
-    this.newMenus = new URLSearchParams(location.search).get('menus') === 'new';
+    this.newMenus = !!this.newMenusDefault || new URLSearchParams(location.search).get('menus') === 'new';
     if (this.newMenus) this.initMenuDock();
     this.initXRButtons();
     this.loading?.started();
@@ -1022,6 +1022,7 @@ export class LessonApp {
         ...(this.presence ? [{ pill: true, id: 'dock-class', label: 'Class', active: this.isAdmin ? this.adminShown : this.popupOpen === 'Class', onClick: () => this.openClass() }] : []),
         { pill: true, id: 'dock-help', label: 'Help', active: this.popupOpen === 'Help', onClick: () => this.togglePopup('Help', (pui) => this.infoPanel.builder?.(pui), { height: 0.72 }) },
         { pill: true, id: 'dock-settings', label: 'Settings', active: this.popupOpen === 'Settings', onClick: () => this.openLessonSettings() },
+        { ...this.lessonsButton(), pill: true, id: 'dock-leave', label: this.leaveArmed && performance.now() - this.leaveArmed < 3000 ? 'Tap Again to Leave' : 'Leave Lesson' },
       ];
       ui.buttons(sections, { height: 66, size: 26, gap: 12 });
       ui.y += 6;

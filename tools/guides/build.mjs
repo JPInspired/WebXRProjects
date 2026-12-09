@@ -117,7 +117,7 @@ function page({ title, description, up, current, body }) {
   <meta name="theme-color" content="#f6f5f1">
   <script>
     // the chosen theme (shared with the lessons page), before anything is drawn
-    try { const t = localStorage.getItem('webxr-classes:theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
+    document.documentElement.dataset.theme = 'dark'; try { const t = localStorage.getItem('webxr-classes:theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
   </script>
   <style>${STYLE}
   </style>

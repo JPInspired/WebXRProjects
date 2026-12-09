@@ -35,6 +35,7 @@ class App extends LessonApp {
     // What the admin has chosen for everyone (shared sessions): a fixed case or free choice, and
     // counters for one-off commands ("turn every PC off", "empty every case").
     this.pcAdmin = { case: null, off: 0, reset: 0 };
+    this.newMenusDefault = true; // the new menus (one panel, Help / Settings / Leave Lesson dock)
     this.initLesson();
     this.start();
   }
