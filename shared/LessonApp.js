@@ -123,6 +123,9 @@ export class LessonApp {
     // house style: the explanation card fits round its words (shared/ui/CanvasPanel.js STYLE)
     if (STYLE.enabled) this.explainPanel?.setFit(0.1);
     this.initSessionUI(session);
+    // menu rework: one lesson panel and three small buttons (Class, Help, Settings); only with ?menus=new for now
+    this.newMenus = new URLSearchParams(location.search).get('menus') === 'new';
+    if (this.newMenus) this.initMenuDock();
     this.initXRButtons();
     this.loading?.started();
     this.realRoom = makeRealRoom(this); // the real room in mixed reality: lab on a table, board on a wall (shared/fx/RealRoom.js)
@@ -220,6 +223,7 @@ export class LessonApp {
       panel.mesh.position.y = bottom(above) - gap - panel.shownHeight / 2;
     };
     below(this.controlPanel, this.sessionPanel);
+    below(this.controlPanel, this.dockPanel, 0.03);
     below(this.infoPanel, this.playersPanel);
     if (this.playersPanel) below(this.playersPanel, this.playersListPanel, 0.01);
   }
@@ -327,6 +331,7 @@ export class LessonApp {
 
   /** The ⚙ button for the top corner of a lesson's controls. */
   settingsIcon() {
+    if (this.newMenus) return null; // the dock's Settings button replaces it
     return { id: 'settings', label: '⚙', active: this.popupOpen === 'Settings', onClick: () => this.openLessonSettings() };
   }
 
@@ -996,10 +1001,56 @@ export class LessonApp {
     }
   }
 
+  // ───────────── the menu dock: Class, Help, Settings (menu rework) ─────────────
+
+  /**
+   * Three small buttons under the lesson's panel. Settings and Help open a card in front of the lab (the same
+   * pop-up as before); Class opens the card for students and the Teacher panel for the teacher. The info panel's
+   * content now lives behind Help, and the session, players and info panels are no longer shown.
+   */
+  initMenuDock() {
+    this.adminShown = false;
+    this.dockPanel = new CanvasPanel({ width: 0.5, height: 0.1, name: 'dock' });
+    this.dockPanel.mesh.position.x = -this.panelX;
+    this.dockPanel.mesh.position.z = PANEL_Z;
+    this.dockPanel.mesh.rotation.y = 0.42;
+    this.lab.add(this.dockPanel.mesh);
+    this.panels.push(this.dockPanel);
+    this.matchPanelLook(this.dockPanel);
+    this.dockPanel.setBuilder((ui) => {
+      const sections = [
+        ...(this.presence ? [{ id: 'dock-class', label: 'Class', active: this.isAdmin ? this.adminShown : this.popupOpen === 'Class', onClick: () => this.openClass() }] : []),
+        { id: 'dock-help', label: 'Help', active: this.popupOpen === 'Help', onClick: () => this.togglePopup('Help', (pui) => this.infoPanel.builder?.(pui), { height: 0.72 }) },
+        { id: 'dock-settings', label: 'Settings', active: this.popupOpen === 'Settings', onClick: () => this.openLessonSettings() },
+      ];
+      ui.buttons(sections, { height: 66, size: 26, gap: 12 });
+      ui.y += 6;
+    });
+    this.dockPanel.setFit(0.1);
+    this.dockPanel.onResize = () => this.layoutStacks();
+    this.layoutStacks();
+  }
+
+  openClass() {
+    if (this.isAdmin) {
+      this.adminShown = !this.adminShown;
+      this.dockPanel.redraw();
+      return;
+    }
+    this.togglePopup('Class', (ui) => this.drawSession(ui), { height: 0.34 });
+  }
+
+  /** Every frame in the new menus: the panels that moved into Help and Class stay hidden. */
+  updateMenuDock() {
+    if (!this.newMenus) return;
+    for (const p of [this.infoPanel, this.sessionPanel, this.playersPanel, this.playersListPanel]) if (p) p.mesh.visible = false;
+    if (this.dockPanel) this.dockPanel.mesh.visible = !this.menusHidden;
+  }
+
   /** Every frame: the admin menu shows for the admin only; the admin re-sends its settings now and then. */
   updateAdmin(dt) {
     if (!this.adminPanel) return;
-    const show = this.isAdmin && !this.menusHidden;
+    const show = this.isAdmin && !this.menusHidden && (!this.newMenus || this.adminShown);
     if (show !== this.adminPanel.mesh.visible) {
       this.adminPanel.mesh.visible = show;
       if (show) this.adminPanel.redraw();
@@ -1384,6 +1435,7 @@ export class LessonApp {
       this.classTools?.update(dt);
       this.roomLineUp?.update(dt);
     }
+    this.updateMenuDock();
     this.hideMenus();
     this.layoutStacks();
     this.renderer.render(this.scene, this.camera);

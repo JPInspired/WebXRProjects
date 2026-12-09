@@ -508,6 +508,7 @@ class PanelDrawer {
    * icons: [{ id, label, onClick, active }]
    */
   header(text, icons = [], { size = 40 } = {}) {
+    icons = icons.filter(Boolean);
     const { ctx } = this;
     const d = 64;
     const room = icons.length * (d + 12);
