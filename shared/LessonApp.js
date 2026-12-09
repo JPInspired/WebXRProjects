@@ -314,7 +314,7 @@ export class LessonApp {
     b.push({ id: 'speak', label: s.speak ? 'Voice: On' : 'Voice: Off', active: s.speak, onClick: () => this.toggleSpeak(), disabled: !('speechSynthesis' in window) });
     b.push({ id: 'sound', label: sound.muted ? 'Sound: Off' : 'Sound: On', active: !sound.muted, onClick: () => { sound.muted = !sound.muted; this.refresh(); } });
     if (this.presenting) b.push(this.exitHeadsetButton());
-    b.push(this.lessonsButton());
+    if (!this.newMenus) b.push(this.lessonsButton()); // (the new menus have Leave Lesson in the dock)
     return b;
   }
 
@@ -385,6 +385,7 @@ export class LessonApp {
       this.lab.add(this.popupPanel.mesh);
     }
     if (!this.panels.includes(this.popupPanel)) this.panels.push(this.popupPanel);
+    this.adminShown = false; // (new menus: one card in front at a time)
     this.popupTitle = title;
     this.popupPanel.setBuilder((ui) => {
       ui.header(this.popupTitle, [{ id: 'popup-close', label: '×', onClick: () => this.closePopup() }]);
@@ -727,7 +728,7 @@ export class LessonApp {
    *   Class    – pausing the class, Look Here and a timer (ClassTools.js).
    */
   drawAdmin(ui) {
-    ui.header('Teacher', []);
+    ui.header('Teacher', this.newMenus ? [{ id: 'admin-close', label: '×', onClick: () => { this.adminShown = false; sound.close(); this.refresh(); } }] : []);
     const tab = this.adminTab;
     ui.tabs([['lesson', 'Lesson'], ['board', 'Board'], ['students', 'Students'], ...(this.classTools ? [['class', 'Class']] : [])].map(([id, label]) => ({ id: `admin-tab-${id}`, label, active: tab === id, onClick: () => { this.adminTab = id; this.refresh(); } })), { height: 54, size: 20 });
     const sections = this.adminLessonButtons?.() ?? [];
@@ -1010,6 +1011,12 @@ export class LessonApp {
    */
   initMenuDock() {
     this.adminShown = false;
+    if (this.adminPanel) {
+      // the Teacher panel opens in front of you, like the Help and Settings cards, and closes again
+      this.adminPanel.mesh.position.set(0, PANEL_Y + 0.02, 0.3);
+      this.adminPanel.mesh.rotation.set(-0.12, 0, 0);
+      this.adminPanel.mesh.renderOrder = 10;
+    }
     this.dockPanel = new CanvasPanel({ width: 0.5, height: 0.1, name: 'dock' });
     this.dockPanel.mesh.position.x = -this.panelX;
     this.dockPanel.mesh.position.z = PANEL_Z;
@@ -1034,8 +1041,10 @@ export class LessonApp {
 
   openClass() {
     if (this.isAdmin) {
+      if (!this.adminShown) this.closePopup();
       this.adminShown = !this.adminShown;
-      this.dockPanel.redraw();
+      if (this.adminShown) sound.open(); else sound.close();
+      this.refresh();
       return;
     }
     this.togglePopup('Class', (ui) => this.drawSession(ui), { height: 0.34 });
