@@ -97,17 +97,6 @@ export class LessonApp {
       this.presence = new Presence(this, { lessonId: this.lessonId, ...session });
       // same room: lining up is shown, with floor marks as a fallback (shared/net/RoomLineUp.js)
       if (session.sameRoom) this.roomLineUp = makeRoomLineUp(this);
-      this.sessionPanel = new CanvasPanel({ width: 0.5, height: session.sameRoom ? 0.19 : 0.14, name: 'session' });
-      this.sessionPanel.mesh.position.set(-this.panelX, PANEL_Y + (session.sameRoom ? -0.475 : -0.45), PANEL_Z);
-      this.sessionPanel.mesh.rotation.y = 0.42;
-      this.lab.add(this.sessionPanel.mesh);
-      this.sessionPanel.setBuilder((ui) => this.drawSession(ui));
-      if (STYLE.enabled) {
-        this.sessionPanel.onResize = () => this.layoutStacks();
-        this.sessionPanel.setFit(0.06);
-      }
-      this.panels.push(this.sessionPanel);
-      this.initPlayerList();
       this.initAdmin();
       this.showWork = null; // { id, name }: the student whose work the teacher is showing on every board
       // what stands behind every bench: 'none' (every lesson starts so), 'board' (the class board) or 'bench' (a live
@@ -214,17 +203,14 @@ export class LessonApp {
     this.panels = [this.controlPanel, this.infoPanel, this.explainPanel];
   }
 
-  /** Keep the session panel just under the controls, and the players button and list just under the info panel. */
+  /** Keep the menu dock just under the controls. */
   layoutStacks() {
     const bottom = (p) => p.mesh.position.y - p.shownHeight / 2;
     const below = (above, panel, gap = 0.02) => {
       if (!panel) return;
       panel.mesh.position.y = bottom(above) - gap - panel.shownHeight / 2;
     };
-    below(this.controlPanel, this.sessionPanel);
     below(this.controlPanel, this.dockPanel, 0.03);
-    below(this.infoPanel, this.playersPanel);
-    if (this.playersPanel) below(this.playersPanel, this.playersListPanel, 0.01);
   }
 
   // ───────────── hooks (override in a lesson) ─────────────
@@ -542,43 +528,12 @@ export class LessonApp {
 
   // ───────────── player list (a panel beside the others) ─────────────
 
-  /**
-   * Who is in the session: a "Players" button under the info panel (mirroring the session panel under the
-   * controls); the list drops down below it.
-   */
-  initPlayerList() {
-    this.playersOpen = false;
-    const add = (panel, y) => {
-      panel.mesh.position.set(this.panelX, PANEL_Y + y, PANEL_Z);
-      panel.mesh.rotation.y = -0.42;
-      this.lab.add(panel.mesh);
-      this.panels.push(panel);
-      return panel;
-    };
-    this.playersPanel = add(new CanvasPanel({ width: 0.5, height: 0.07, name: 'players' }), -0.36 - 0.02 - 0.035);
-    this.playersPanel.setBuilder((ui) => {
-      const n = this.presence.people.length;
-      ui.button({ id: 'players', label: `In the Class (${n}) ${this.playersOpen ? '▴' : '▾'}`, active: this.playersOpen, onClick: () => this.togglePlayerList() }, 10, 10, ui.W - 20, ui.H - 20, 34);
-    });
-    this.playersListPanel = add(new CanvasPanel({ width: 0.5, height: 0.34, name: 'players-list' }), -0.465 - 0.01 - 0.17);
-    this.playersListPanel.setBuilder((ui) => this.drawPlayerList(ui));
-    this.playersListPanel.mesh.visible = false;
-    this.matchPanelLook(this.playersPanel, this.playersListPanel);
-  }
-
   /** New panels look like the lesson's own (draw order, fog). */
   matchPanelLook(...panels) {
     for (const p of panels) {
       p.mesh.renderOrder = this.controlPanel.mesh.renderOrder;
       p.mesh.material.fog = this.controlPanel.mesh.material.fog;
     }
-  }
-
-  togglePlayerList() {
-    this.playersOpen = !this.playersOpen;
-    this.playersListPanel.mesh.visible = this.playersOpen;
-    this.playersKey = null;
-    this.refreshPlayerList();
   }
 
   /** A short note about a person: you / admin, and (same room) whether their headset found the room. */
@@ -595,13 +550,12 @@ export class LessonApp {
 
   refreshPlayerList() {
     const pr = this.presence;
-    if (!pr || !this.playersPanel) return;
-    const key = JSON.stringify([this.playersOpen, pr.status, this.sessionStatus().help, pr.people.map((p) => [p.plain, p.color, this.personNote(p)]), this.isAdmin, this.admin, this.kickArmed]);
+    if (!pr) return;
+    const key = JSON.stringify([pr.status, this.sessionStatus().help, pr.people.map((p) => [p.plain, p.color, this.personNote(p)]), this.isAdmin, this.admin, this.kickArmed]);
     if (key === this.playersKey) return;
     this.playersKey = key;
-    this.playersPanel.redraw();
-    if (this.playersOpen) this.playersListPanel.redraw();
     if (this.adminPanel?.mesh.visible) this.adminPanel.redraw();
+    if (this.popupOpen === 'Class') this.popupPanel.redraw();
   }
 
   /** A row per person: colour, name, note. Returns nothing; advances ui.y. */
@@ -632,19 +586,6 @@ export class LessonApp {
   /** How tall a person's row is: taller when it carries a progress bar. */
   personRowHeight(person) {
     return person.pg != null && !person.you && !person.host ? 78 : 66;
-  }
-
-  drawPlayerList(ui) {
-    const pr = this.presence;
-    ui.y = 22;
-    const st = this.sessionStatus();
-    ui.text(`CLASS ${pr.code}${st.text}`, { size: 24, weight: 700, color: st.bad ? '#ff6b6b' : THEME.accent });
-    if (st.help) ui.text(st.help, { size: 21, color: st.bad ? '#ff9a9a' : '#ffd166' });
-    ui.y += 6;
-    for (const person of pr.people) {
-      this.drawPerson(ui, person);
-      ui.y += this.personRowHeight(person);
-    }
   }
 
   // ───────────── same room: the room frame (automatic) ─────────────
@@ -1107,9 +1048,9 @@ export class LessonApp {
     this.togglePopup('Class', (ui) => this.drawSession(ui), { height: 0.34 });
   }
 
-  /** Every frame in the new menus: the panels that moved into Help and Class stay hidden. */
+  /** Every frame: the info panel (now the Help or Activity card) stays hidden. */
   updateMenuDock() {
-    for (const p of [this.infoPanel, this.sessionPanel, this.playersPanel, this.playersListPanel]) if (p) p.mesh.visible = false;
+    for (const p of [this.infoPanel]) if (p) p.mesh.visible = false;
     if (this.dockPanel) this.dockPanel.mesh.visible = !this.menusHidden;
   }
 
@@ -1147,7 +1088,7 @@ export class LessonApp {
     const what = this.mirror && this.behindOptions().some(([id]) => id === 'board') ? 'the class board or your own bench, live' : this.mirror ? 'your own bench, live' : 'the class board';
     const behindText = `Behind every bench you can show ${what}: Teacher menu › Board.`;
     this.explain(menu
-      ? { title: 'Your Teacher Menu', text: `The Teacher menu is on your left. Use it to choose the activity for everyone, pause the class, start a timer and see who has joined.${behind ? ` ${behindText}` : ''}` }
+      ? { title: 'Your Teacher Menu', text: `Press Class in the bar under the lesson panel to open it. Choose the activity for everyone, pause the class, start a timer and see who has joined.${behind ? ` ${behindText}` : ''}` }
       : { title: 'Behind Every Bench', text: behindText });
   }
 
@@ -1170,7 +1111,6 @@ export class LessonApp {
         if (p.mesh.userData.hiddenByMenu) p.mesh.visible = true;
         p.mesh.userData.hiddenByMenu = false;
       }
-      if (this.playersListPanel) this.playersListPanel.mesh.visible = this.playersOpen;
       this.refresh();
     }
   }
@@ -1489,7 +1429,6 @@ export class LessonApp {
       this.sessionRedraw = (this.sessionRedraw ?? 0) + dt;
       if (this.sessionRedraw > 1) {
         this.sessionRedraw = 0;
-        this.sessionPanel.redraw();
         this.refreshPlayerList();
         this.updateSessionWho();
       }

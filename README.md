@@ -130,7 +130,7 @@ Every lesson can be opened **solo** or in a **shared session**:
 
    How the code finds the lesson (`shared/net/lobby.js`): the teacher's lesson (the one that started the session) also waits in a small lobby named after the code, on the same network-only connection as the lessons. A student's page joins that lobby, receives the lesson's name, and leaves. So the teacher's lesson must be open for students to join this way; if nobody answers within 20 seconds the page says so.
 
-**In the Class list:** under the info panel (mirroring the session panel under the controls) an **In the Class** button opens a list of everyone in the session and who is the admin.
+**Who is in the class:** the **Class** button in the dock opens a card with the code, the status and everyone in the session, with who is the admin (and, for the teacher, each student's progress).
 
 Each person has **their own models**, and sees the teacher's bench (or the student the teacher is showing) behind their own. There are **no avatars** in the mixed-reality lessons (you see the real people). Hiroshima, a place of its own, draws its classmates as coloured figures (`lessons/hiroshima/src/avatars.js`); a lesson sends its position with `worldPose()`.
 
@@ -138,7 +138,7 @@ Each person has **their own models**, and sees the teacher's bench (or the stude
 
 - **Before class, once per headset:** scan the classroom with Quest **Settings › Physical space › Space Setup** (about 2 minutes; mark the walls, door, windows and tables). If the browser asks to use spatial data, allow it.
 - In the lesson, each headset finds the room by itself from its scan (`shared/net/RoomAlign.js`): the room's walls give the directions, and the middle of the room, on the floor, is the shared origin. Which way round is settled by the door, windows, tables and other fittings, which every headset matches against the admin's headset. It checks again every second, so a headset that recentres or loses tracking puts itself right. In a simulation with realistic scan noise, headsets agreed to within about 5 cm and never got the room the wrong way round.
-- The session panel and the In the Class list show each headset's room status: **in place ✓**, **needs Space Setup**, or **unsure which way round** (a very symmetric room with nothing in it to tell the ends apart: add the door and some furniture in Space Setup).
+- The Class card shows each headset's room status: **in place ✓**, **needs Space Setup**, or **unsure which way round** (a very symmetric room with nothing in it to tell the ends apart: add the door and some furniture in Space Setup).
 
 **Admin:** whoever starts the session (usually the teacher) is the admin and gets an **Admin** menu to the left of the controls:
 
@@ -191,12 +191,12 @@ Only the person who started the session is ever admin. If their headset drops ou
 - **It slept or the page was in the background** (no timer ticks for 5 seconds, or the page was hidden for 4): it checks whether anyone still answers and, if nobody does within 4.5 seconds, rejoins.
 - **The Wi-Fi came back** (the browser reports it is online again): it rejoins at once.
 - **Everyone went quiet at once** for 8 seconds: probably this device, so it rejoins (then waits longer each time, from 20 seconds up to 2 minutes, in case the others really are away).
-- **The start failed** (for example the network check timed out): it tries again by itself after 5, 10, 20 and then every 30 seconds, and the session panel says so.
+- **The start failed** (for example the network check timed out): it tries again by itself after 5, 10, 20 and then every 30 seconds, and the Class card says so.
 - The teacher's lesson also reopens its lobby, so students can keep joining with the code. Desks of people who do not come back within 20 seconds of a rejoin are removed.
 
 Measured in tests: a student whose connection dies is back in about 8 seconds, a teacher in about 16. Joining takes about 2 seconds once the lesson has loaded; a teacher's change reaches students in under a second; someone leaving is noticed in under a second.
 
-If something is wrong, the session panel says so in plain words: the network can't be checked (STUN blocked), devices found each other but can't connect (Wi-Fi "client isolation"), nobody found yet (wrong code or a different Wi-Fi), or the teacher isn't connected.
+If something is wrong, the Class card says so in plain words: the network can't be checked (STUN blocked), devices found each other but can't connect (Wi-Fi "client isolation"), nobody found yet (wrong code or a different Wi-Fi), or the teacher isn't connected.
 
 **For the school's IT / web filter (e.g. Lightspeed):** allow the site (`*.github.io`, or wherever it is hosted), `cdn.jsdelivr.net`, the relays `nos.lol`, `relay.primal.net` and `nostr.mom` (secure WebSockets, port 443), and outgoing UDP to the STUN servers (`stun.l.google.com` and `stun1.l.google.com` port 19302, `stun.cloudflare.com` port 3478). Devices on the headsets' Wi-Fi must be able to reach each other (client isolation off). If direct connections are impossible, add a TURN server in `config.js`.
 

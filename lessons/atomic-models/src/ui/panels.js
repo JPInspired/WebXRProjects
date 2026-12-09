@@ -68,8 +68,8 @@ function atomControls(ui, app) {
     { id: 'empty', label: 'Empty', onClick: () => app.setAtom({ p: 0, n: 0, e: 0 }) },
   ], { height: 68, size: 27 });
   ui.text(app.presenting
-    ? 'Or by hand: pinch a particle to pull it out of the atom, take new ones from the tray below.'
-    : 'Or by hand: drag a particle out of the atom, or drag new ones in from the tray below.', { size: 23, color: THEME.dim });
+    ? 'Or pinch particles in and out by hand.'
+    : 'Or drag particles in and out by hand.', { size: 23, color: THEME.dim });
   } else if (tab === 'table') {
     periodicTable(ui, a.p, (Z) => app.pickElement(Z));
   } else ui.buttons([
