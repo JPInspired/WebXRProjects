@@ -1,0 +1,21 @@
+/* The teacher's quiz screen (Console.js): a panel over the lesson page, readable when projected. */
+#quiz-console { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100vw); z-index: 50; background: #12151f; color: #f3f5ff; font: 18px/1.4 system-ui, sans-serif; padding: 20px 22px; overflow-y: auto; box-shadow: -8px 0 30px rgba(0,0,0,.45); display: none; }
+#quiz-console.open { display: block; }
+#quiz-console h2 { margin: 0 0 4px; font-size: 24px; }
+#quiz-console .sub { color: #9aa3c7; margin: 0 0 14px; font-size: 15px; }
+#quiz-console .q { font-size: 26px; font-weight: 700; margin: 10px 0 14px; }
+#quiz-console .row { display: flex; gap: 10px; margin: 10px 0; flex-wrap: wrap; }
+#quiz-console button, #quiz-console label.file { background: #2a3150; color: #f3f5ff; border: 0; border-radius: 12px; padding: 12px 18px; font: inherit; font-weight: 600; cursor: pointer; }
+#quiz-console button.primary { background: #4b5cf0; }
+#quiz-console button.off { background: #1b2033; color: #6c7597; cursor: default; }
+#quiz-console button.on { outline: 2px solid #7b88ff; }
+#quiz-console input[type=file] { display: none; }
+#quiz-console .opt { position: relative; margin: 8px 0; padding: 12px 14px; border-radius: 12px; background: #1b2033; overflow: hidden; }
+#quiz-console .opt .bar { position: absolute; left: 0; top: 0; bottom: 0; opacity: .45; }
+#quiz-console .opt span { position: relative; }
+#quiz-console .opt.right { outline: 3px solid #7ee2a8; }
+#quiz-console .opt .n { float: right; font-weight: 700; }
+#quiz-console .timer { font-size: 40px; font-weight: 800; text-align: right; }
+#quiz-console .top { margin-top: 14px; font-size: 22px; }
+#quiz-console .err { color: #ff9a9a; margin: 8px 0; }
+#quiz-console .close { position: absolute; top: 14px; right: 16px; padding: 6px 12px; }

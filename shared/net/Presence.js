@@ -275,6 +275,15 @@ export class Presence {
     this.mirrorReqCh.onMessage((d, id) => {
       if (this.app.mirror?.sourceId === this.selfId && this.peers.has(id)) this.app.mirror.sendFull(id);
     });
+    // The class quiz (shared/quiz/Quiz.js): questions from the teacher ('quiz'), answers to the teacher ('quizans')
+    this.quizCh = t.channel('quiz');
+    this.quizAnsCh = t.channel('quizans');
+    this.quizCh.onMessage((d, id) => {
+      if (id === this.hostId && this.peers.get(id)?.host && !this.isHost) this.app.quiz?.onMessage(d); // the real teacher only
+    });
+    this.quizAnsCh.onMessage((d, id) => {
+      if (this.isHost) this.app.quiz?.onAnswer(d, id);
+    });
     this.beatCh = t.channel('beat');
     this.beatCh.onMessage((d, id) => this.heard(id));
     t.onPeerJoin((id) => {
@@ -286,6 +295,7 @@ export class Presence {
       if (this.isHost) setTimeout(() => {
         this.app.onPeerJoinedWorld?.(id);
         this.app.onPeerJoinedAdmin?.(id);
+        this.app.quiz?.peerJoined(id);
       }, 300);
       this.sendState(true, id);
       this.app.mirror?.peerJoined(id);
@@ -507,6 +517,16 @@ export class Presence {
 
   sendWorld(data, to) {
     this.worldCh?.send(data, to);
+  }
+
+  quizSend(data, to) {
+    this.quizCh?.send(data, to);
+  }
+
+  /** A student's answer, to the teacher only. */
+  quizAnswer(data) {
+    const h = this.hostId;
+    if (h && h !== this.selfId) this.quizAnsCh?.send(data, h);
   }
 
   ask(data) {

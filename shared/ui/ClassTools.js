@@ -168,6 +168,11 @@ class ClassTools {
         ? (this.app.showWork ? `Every student’s own bench is put away; they are watching ${this.app.showWork.name}’s bench, in front of them.` : 'Every student’s own bench is put away; they are watching your bench, in front of them.')
         : 'Puts every student’s own bench and menus away and brings the bench on the copy to the front, until you stop.', { size: 19, color: THEME.dim });
     }
+    if (this.app.quiz) {
+      ui.heading('Quiz', { size: 22 });
+      if (this.app.presenting) ui.text('Run a quiz from a laptop: open this lesson on a laptop and press Class.', { size: 19, color: THEME.dim });
+      else ui.buttons([{ id: 'class-quiz', label: this.app.quiz.live ? 'Open the Quiz Screen' : 'Run a Quiz', onClick: () => { this.app.adminShown = false; this.app.quiz.openConsole(); this.app.refresh(); } }], { height: 54, size: 21 });
+    }
     ui.heading('Timer', { size: 22 });
     ui.buttons(TIMERS.map((m) => ({ id: `class-timer-${m}`, label: `${m} min`, onClick: () => this.startTimer(m) })), { cols: 4, height: 50, size: 20, gap: 8 });
     if (this.timerEnd) {
