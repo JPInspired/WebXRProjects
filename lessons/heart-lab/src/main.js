@@ -527,6 +527,9 @@ class App extends LessonApp {
     return [...this.targetsCache, ...this.bigTargetsCache];
   }
 
+  /** This lesson's ready-made quiz (the teacher's quiz screen offers it): a file next to the lesson page. */
+  quizFile = 'quiz.json';
+
   /** The card is only a caption outside the journey (where it shows each step of the blood's route). */
   captionActive() {
     return this.state.mode !== 'flow';

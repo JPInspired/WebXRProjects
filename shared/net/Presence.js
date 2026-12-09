@@ -279,10 +279,10 @@ export class Presence {
     this.quizCh = t.channel('quiz');
     this.quizAnsCh = t.channel('quizans');
     this.quizCh.onMessage((d, id) => {
-      if (id === this.hostId && this.peers.get(id)?.host && !this.isHost) this.app.quiz?.onMessage(d); // the real teacher only
+      if (id === this.hostId && this.peers.get(id)?.host && !this.isHost) this.app.classQuiz?.onMessage(d); // the real teacher only
     });
     this.quizAnsCh.onMessage((d, id) => {
-      if (this.isHost) this.app.quiz?.onAnswer(d, id);
+      if (this.isHost) this.app.classQuiz?.onAnswer(d, id);
     });
     this.beatCh = t.channel('beat');
     this.beatCh.onMessage((d, id) => this.heard(id));
@@ -295,7 +295,7 @@ export class Presence {
       if (this.isHost) setTimeout(() => {
         this.app.onPeerJoinedWorld?.(id);
         this.app.onPeerJoinedAdmin?.(id);
-        this.app.quiz?.peerJoined(id);
+        this.app.classQuiz?.peerJoined(id);
       }, 300);
       this.sendState(true, id);
       this.app.mirror?.peerJoined(id);

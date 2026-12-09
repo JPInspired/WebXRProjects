@@ -666,7 +666,7 @@ export class LessonApp {
     this.panels.push(this.adminPanel);
     this.matchPanelLook(this.adminPanel);
     this.adminClock = 0;
-    this.quiz = makeQuiz(this); // the class quiz: the teacher runs it from a laptop, students answer in the lesson (shared/quiz/Quiz.js)
+    this.classQuiz = makeQuiz(this); // the class quiz: the teacher runs it from a laptop, students answer in the lesson (shared/quiz/Quiz.js)
     this.classTools = makeClassTools(this); // Teacher menu → Class: pause, look here, timer (shared/ui/ClassTools.js)
   }
 
@@ -984,7 +984,7 @@ export class LessonApp {
     this.dockPanel.setBuilder((ui) => {
       const sections = [
         ...(this.presence ? [{ pill: true, id: 'dock-class', label: 'Class', active: this.isAdmin ? this.adminShown : this.popupOpen === 'Class', onClick: () => this.openClass() }] : []),
-        ...(this.quiz?.live && !this.isAdmin && this.quiz.view !== 'none' ? [{ pill: true, id: 'dock-quiz', label: 'Quiz', active: this.popupOpen === 'Quiz', color: this.popupOpen !== 'Quiz' && this.quiz.view === 'asking' ? '#9a6a12' : null, onClick: () => this.togglePopup('Quiz', (pui) => this.quiz.draw(pui), { height: 0.6 }) }] : []),
+        ...(this.classQuiz?.live && !this.isAdmin && this.classQuiz.view !== 'none' ? [{ pill: true, id: 'dock-quiz', label: 'Quiz', active: this.popupOpen === 'Quiz', color: this.popupOpen !== 'Quiz' && this.classQuiz.view === 'asking' ? '#9a6a12' : null, onClick: () => this.togglePopup('Quiz', (pui) => this.classQuiz.draw(pui), { height: 0.6 }) }] : []),
         this.infoSection(),
         { pill: true, id: 'dock-settings', label: 'Settings', active: this.popupOpen === 'Settings', onClick: () => this.openLessonSettings() },
         { ...this.lessonsButton(), pill: true, id: 'dock-leave', label: this.leaveArmed && performance.now() - this.leaveArmed < 3000 ? 'Tap Again to Leave' : 'Leave Lesson' },
@@ -1441,7 +1441,7 @@ export class LessonApp {
       }
       this.updateAdmin(dt);
       this.classTools?.update(dt);
-      this.quiz?.update(dt);
+      this.classQuiz?.update(dt);
       this.roomLineUp?.update(dt);
     }
     this.updateMenuDock();
