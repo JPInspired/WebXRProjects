@@ -32,7 +32,7 @@ export function drawControls(ui, app) {
       ui.buttons([{ id: 'reveal', label: ch.revealed ? 'Hide the Answer' : 'Reveal the Answer', active: ch.revealed, onClick: () => app.reveal() }], BIG);
       const t = app.tally(ch);
       ui.text(`${t.votes} answer${t.votes === 1 ? '' : 's'} in so far.`, { size: 21, weight: 700 });
-    } else ui.text('Answer the question on the right. Your teacher will reveal it.', { size: 22, color: THEME.dim });
+    } else ui.text('Answer the question in Activity. Your teacher will reveal it.', { size: 22, color: THEME.dim });
     return;
   }
 

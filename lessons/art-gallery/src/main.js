@@ -60,14 +60,14 @@ class App extends LessonApp {
     this.state.trueSize = false;
     this.gallery.setTrueSize(false);
     if (mode === 'guess') {
-      this.explain({ title: 'Guess the Painting', text: 'A tiny part of a painting appears on the easel and slowly zooms out. Pick its name on the right as soon as you recognise it.' });
+      this.explain({ title: 'Guess the Painting', text: 'A tiny part of a painting appears on the easel and slowly zooms out. Pick its name in Activity as soon as you recognise it.' });
       this.newRound();
     } else if (mode === 'quiz') {
       this.gallery.zoom = 1;
-      this.explain({ title: 'Quiz', text: 'Eight questions about the paintings: what you saw, how they were made and when. Answer on the right.' });
+      this.explain({ title: 'Quiz', text: 'Eight questions about the paintings: what you saw, how they were made and when. Answer in Activity.' });
     } else {
       this.gallery.zoom = 1;
-      this.explain({ title: 'The Gallery', text: 'Pick a painting on the left. Look for the glowing rings on it, and read its story and its place in history on the right.' });
+      this.explain({ title: 'The Gallery', text: 'Pick a painting on the left. Look for the glowing rings on it, and read its story and its place in history in Activity.' });
     }
     sound.tap();
     this.refresh();
@@ -190,7 +190,7 @@ class App extends LessonApp {
     if (id === (this.teacherShow ?? null)) return;
     const was = this.teacherShow;
     this.teacherShow = id;
-    if (id && !was) this.explain({ title: 'Look Together', text: 'Your teacher is showing everyone this painting. Look for the glowing rings, and read its story on the right.' });
+    if (id && !was) this.explain({ title: 'Look Together', text: 'Your teacher is showing everyone this painting. Look for the glowing rings, and read its story in Activity.' });
     this.refresh();
   }
 

@@ -1041,7 +1041,7 @@ export class LessonApp {
     this.dockPanel.setBuilder((ui) => {
       const sections = [
         ...(this.presence ? [{ pill: true, id: 'dock-class', label: 'Class', active: this.isAdmin ? this.adminShown : this.popupOpen === 'Class', onClick: () => this.openClass() }] : []),
-        { pill: true, id: 'dock-help', label: 'Help', active: this.popupOpen === 'Help', onClick: () => this.togglePopup('Help', (pui) => this.infoPanel.builder?.(pui), { height: 0.72 }) },
+        this.infoSection(),
         { pill: true, id: 'dock-settings', label: 'Settings', active: this.popupOpen === 'Settings', onClick: () => this.openLessonSettings() },
         { ...this.lessonsButton(), pill: true, id: 'dock-leave', label: this.leaveArmed && performance.now() - this.leaveArmed < 3000 ? 'Tap Again to Leave' : 'Leave Lesson' },
       ];
@@ -1064,6 +1064,26 @@ export class LessonApp {
     if (!p || caption === !!p.fit) return;
     p.fit = caption ? Math.round(0.1 * p.pxPerMeter) : 0;
     if (!caption) p.applyFit(p.canvas.height);
+  }
+
+  /**
+   * The dock button for the lesson's info panel. A panel with answer buttons (a prediction, a quiz, cards to match) is
+   * the lesson's "Activity"; a read-only one is "Help". Its content opens in front of you, like the other cards.
+   * While a question is open (not yet revealed), the Activity button is lit.
+   */
+  infoSection() {
+    const activity = this.infoPanel.buttons.length >= 2;
+    const title = activity ? 'Activity' : 'Help';
+    return { pill: true, id: 'dock-info', label: title, active: this.popupOpen === title, color: activity && this.questionOpen() && this.popupOpen !== title ? '#9a6a12' : null, onClick: () => this.togglePopup(title, (pui) => this.infoPanel.builder?.(pui), { height: 0.72 }) };
+  }
+
+  /** A prediction question is waiting for an answer (not yet revealed). */
+  questionOpen() {
+    if (!this.challenge) return false;
+    const d = this.myDemo?.() ?? this.state;
+    if ((d.mode ?? this.state.mode) !== 'predict') return false;
+    const ch = this.challenge();
+    return !!ch && !ch.revealed;
   }
 
   openClass() {

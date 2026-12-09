@@ -35,7 +35,7 @@ export function drawControls(ui, app) {
       ui.box(`Safety first. ${SAFETY}`, { size: 21, color: WARN });
       ui.buttons([{ id: 'goggles', label: 'Put My Goggles On', onClick: () => app.putGogglesOn() }], { height: 60, size: 25 });
     } else if (s.mode === 'paper') {
-      ui.text('1. Take a strip from a dispenser and dip it in a solution.\n2. It lands on the tile: look at its colour.\n3. Record what you see on the right.\nUse a fresh strip every time.', { size: 21, color: THEME.dim });
+      ui.text('1. Take a strip from a dispenser and dip it in a solution.\n2. It lands on the tile: look at its colour.\n3. Record what you see in Activity.\nUse a fresh strip every time.', { size: 21, color: THEME.dim });
     } else {
       const m = app.bench.m;
       ui.kv('Probe', m.probe === 'clean' ? 'clean' : 'needs rinsing', { size: 24, color: m.probe === 'clean' ? GOOD : WARN });

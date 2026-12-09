@@ -42,7 +42,7 @@ class App extends LessonApp {
       phys: { qid: null, answer: null },
       explain: {
         title: 'Welcome to the Pendulum Lab',
-        text: 'What decides how long a pendulum takes to swing? First, a prediction: read the question on the class board and pick your answer on the right.',
+        text: 'What decides how long a pendulum takes to swing? First, a prediction: read the question on the class board and pick your answer in Activity.',
       },
     };
     this.initLesson();
@@ -83,7 +83,7 @@ class App extends LessonApp {
     this.applyMode();
     if (quiet) return;
     const text = {
-      predict: ['Predict', 'Read the question on the class board and pick your answer on the right. What might change how a pendulum swings?'],
+      predict: ['Predict', 'Read the question on the class board and pick your answer in Activity. What might change how a pendulum swings?'],
       measure: ['Measure the period', this.presenting
         ? 'Grab the bob, pull it out to an angle and let go. Time 10 swings with the stopwatch, then change the length with the arrows and repeat. Try the giant pendulum hanging from the ceiling too.'
         : 'Drag the bob out to an angle and let go (or press “Let go”). Time 10 swings with the stopwatch, then change the length and repeat. Try the giant pendulum too.'],

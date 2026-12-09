@@ -24,7 +24,7 @@ export function drawControls(ui, app) {
   if (!b) {
     ui.text('Loading the skeleton…', { size: 22, color: WARN });
   } else if (s.mode === 'notes') {
-    ui.text('Pick an organ and what it does on the right, then stick the pair on the class board.', { size: 20, color: THEME.dim });
+    ui.text('Pick an organ and what it does in Activity, then stick the pair on the class board.', { size: 20, color: THEME.dim });
   } else if (s.mode === 'build') {
     ui.heading('Skeleton', { size: 22 });
     ui.buttons([['solid', 'Ribs solid'], ['clear', 'See-through'], ['hidden', 'Ribs hidden']].map(([id, label]) => ({ id: `ribs-${id}`, label, active: b.ribs === id, onClick: () => app.setRibs(id) })), { height: 46, size: 17, gap: 6 });

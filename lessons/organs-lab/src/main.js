@@ -35,7 +35,7 @@ class App extends LessonApp {
       doc: { qid: null, answer: null },
       explain: {
         title: 'Welcome: Identifying Organs',
-        text: 'This skeleton is yours, and it is missing all its organs: they are on the desk. First, sticky notes: pick an organ and what it does on the right, and stick them on the class board.',
+        text: 'This skeleton is yours, and it is missing all its organs: they are on the desk. First, sticky notes: pick an organ and what it does in Activity, and stick them on the class board.',
       },
     };
     this.initLesson();
@@ -83,13 +83,13 @@ class App extends LessonApp {
     this.applyMode();
     if (quiet) return;
     const text = {
-      notes: ['Sticky notes', 'Pick an organ and what it does on the right, then stick the pair on the class board. Do you agree with everyone else’s?'],
+      notes: ['Sticky notes', 'Pick an organ and what it does in Activity, then stick the pair on the class board. Do you agree with everyone else’s?'],
       build: ['Build the body', this.state.level === 'advanced'
         ? 'No names this time: work out each organ from its shape and put it where it belongs. Press “Check my body” on the left when you are ready.'
-        : 'Pick up each organ from the desk and put it in its place in your skeleton. It snaps in when you are close. Stuck? Press its name on the right for a hint.'],
+        : 'Pick up each organ from the desk and put it in its place in your skeleton. It snaps in when you are close. Stuck? Press its name in Activity for a hint.'],
       functions: ['What does each organ do?', 'Drag each function card from the desk onto the dashed spot whose line points to the organ that does that job (or straight onto the organ).'],
       systems: ['Body systems', 'Your skeleton is complete. Each system lights up in turn: what does it do, and what does it need from the others?'],
-      quiz: ['Quiz', 'Ten questions on the right. Your score goes on the class board.'],
+      quiz: ['Quiz', 'Ten questions in Activity. Your score goes on the class board.'],
     }[mode];
     this.state.explain = { title: text[0], text: text[1] };
     this.refresh();
@@ -159,12 +159,12 @@ class App extends LessonApp {
     this.explain({
       kicker: 'NOT THERE',
       title: `That is where the ${other.o.name.toLowerCase()} goes`,
-      text: sameKind ? 'Careful with left and right: they are the body’s own. Its left is on your right, as it faces you.' : `The ${p.o.name.toLowerCase()} is back on the desk. Press its name on the right for a hint.`,
+      text: sameKind ? 'Careful with left and right: they are the body’s own. Its left is on your right, as it faces you.' : `The ${p.o.name.toLowerCase()} is back on the desk. Press its name in Activity for a hint.`,
     });
   }
 
   onNotQuite(p) {
-    this.explain({ kicker: 'NEARLY', title: `Not quite: ${p.o.name}`, text: 'It went back on the desk. Get it closer to where it belongs, or press its name on the right for a hint.' });
+    this.explain({ kicker: 'NEARLY', title: `Not quite: ${p.o.name}`, text: 'It went back on the desk. Get it closer to where it belongs, or press its name in Activity for a hint.' });
   }
 
   onOrganTapped(p) {

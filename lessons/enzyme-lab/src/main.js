@@ -38,7 +38,7 @@ class App extends LessonApp {
       bio: { qid: null, answer: null },
       explain: {
         title: 'Welcome to the Enzyme Lab',
-        text: 'Liver, hydrogen peroxide and a way of catching gas: what will happen? Start with the quiz on the right, then do the experiment.',
+        text: 'Liver, hydrogen peroxide and a way of catching gas: what will happen? Start with the quiz in Activity, then do the experiment.',
       },
     };
     this.jitter = 1;
@@ -77,7 +77,7 @@ class App extends LessonApp {
     this.state.mode = mode;
     if (quiet) return;
     const text = {
-      quiz: ['Starter quiz', 'A few questions about enzymes before the experiment. Pick an answer on the right.'],
+      quiz: ['Starter quiz', 'A few questions about enzymes before the experiment. Pick an answer in Activity.'],
       experiment: ['The experiment', 'Set the temperature on the hot plate first. Then: cut the liver in half with the scalpel, put one half in the flask, and put the stopper on straight away. Watch the water level in the cylinder go down.'],
       results: ['The class graph', 'Everyone’s results are on the board. Where does catalase work best? What happens either side of that temperature?'],
     }[mode];
@@ -146,7 +146,7 @@ class App extends LessonApp {
     const text = {
       cut: ['Liver cut in half', 'Now pick up one half and put it in the flask.'],
       liver: ['Fizzing', 'The catalase in the liver is already breaking the hydrogen peroxide down. Quick: put the stopper on, or the oxygen escapes into the air.'],
-      stopper: ['Stopper on: stopwatch started', `The oxygen now goes down the tube and up into the cylinder, pushing the water out. Every 30 s a red ring marks the level: read each one on the right. (${b.T} °C)`],
+      stopper: ['Stopper on: stopwatch started', `The oxygen now goes down the tube and up into the cylinder, pushing the water out. Every 30 s a red ring marks the level: read each one in Activity. (${b.T} °C)`],
     }[step];
     this.explain({ title: text[0], text: text[1] });
   }

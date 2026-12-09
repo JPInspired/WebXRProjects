@@ -42,7 +42,7 @@ class App extends LessonApp {
       bio: { qid: null, answer: null },
       explain: {
         title: 'Welcome to the Bounce Lab',
-        text: 'The mats are on the floor in front of you, and the balls are on the shelf. First, a prediction: read the question on the class board and pick your answer on the right.',
+        text: 'The mats are on the floor in front of you, and the balls are on the shelf. First, a prediction: read the question on the class board and pick your answer in Activity.',
       },
     };
     this.initLesson();
@@ -90,7 +90,7 @@ class App extends LessonApp {
     s.mode = mode;
     if (quiet) return;
     const text = {
-      predict: ['Predict', 'Read the question on the class board and pick your prediction on the right. Then the answer is revealed, and you can test it by dropping the balls.'],
+      predict: ['Predict', 'Read the question on the class board and pick your prediction in Activity. Then the answer is revealed, and you can test it by dropping the balls.'],
       drop: ['Drop and measure', 'Pick up a ball, hold it over a mat and let go, or use the Drop button. After each drop a slow-motion replay stops at the top of the first bounce: read the height on the ruler and type it in. Repeat each drop three times.'],
       compare: ['Compare', 'Which surface keeps the most bounce, and which ball? Look at the class chart on the board: do the results agree? Which ones do not fit, and what could have gone wrong?'],
     }[mode];
@@ -175,7 +175,7 @@ class App extends LessonApp {
     this.explain({
       kicker: 'READ THE RULER',
       title: `Dropped from ${h1} cm`,
-      text: sim.h2 < 0.005 ? 'It hardly bounced at all. Enter 0 if you cannot see a bounce.' : 'The ghost ball has stopped at the top of its first bounce. Follow the yellow line to the ruler, read the height in centimetres and type it in on the right.',
+      text: sim.h2 < 0.005 ? 'It hardly bounced at all. Enter 0 if you cannot see a bounce.' : 'The ghost ball has stopped at the top of its first bounce. Follow the yellow line to the ruler, read the height in centimetres and type it in in Activity.',
     });
   }
 

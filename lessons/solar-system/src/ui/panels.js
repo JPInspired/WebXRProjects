@@ -67,7 +67,7 @@ function drawOrderControls(ui, app) {
 function drawGuessControls(ui, app) {
   const g = app.state.guess;
   ui.text(`Score: ${g.score} of ${g.played}`, { size: 28, weight: 700 });
-  ui.text('A planet appears with no name. Read the clues on the right, and pick its name as soon as you can: the fewer clues you needed, the more points.', { size: 20, color: THEME.dim });
+  ui.text('A planet appears with no name. Read the clues in Activity, and pick its name as soon as you can: the fewer clues you needed, the more points.', { size: 20, color: THEME.dim });
   ui.buttons([{ id: 'guess-next', label: g.answer == null && g.round ? 'Skip This One' : 'Next Planet', onClick: () => app.newRound() }], { height: 52, size: 21 });
 }
 

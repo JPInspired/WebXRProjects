@@ -44,7 +44,7 @@ class App extends LessonApp {
       phys: { qid: null, answer: null },
       explain: {
         title: 'Welcome to the Kinematics Lab',
-        text: 'Drops, swings, bounces and rolls: how do things move, and what changes their motion? First, a prediction: read the question on the class board and pick your answer on the right.',
+        text: 'Drops, swings, bounces and rolls: how do things move, and what changes their motion? First, a prediction: read the question on the class board and pick your answer in Activity.',
       },
     };
     this.initLesson();
@@ -81,9 +81,9 @@ class App extends LessonApp {
     this.state.mode = mode;
     if (quiet) return;
     const text = {
-      predict: ['Predict', 'Read the question on the class board and pick your answer on the right. The key terms are under it.'],
+      predict: ['Predict', 'Read the question on the class board and pick your answer in Activity. The key terms are under it.'],
       lab: ['The experiments', 'Pick a station on the left. Change one thing at a time, predict what will happen, then run it. Each run draws the chart and adds a row to your datasheet: press a row to see how to work out the answer.'],
-      share: ['Share your findings', 'In your group, agree on your most important finding and pick it on the right. Then share it with the class.'],
+      share: ['Share your findings', 'In your group, agree on your most important finding and pick it in Activity. Then share it with the class.'],
     }[mode];
     this.state.explain = { title: text[0], text: text[1] };
     this.refresh();

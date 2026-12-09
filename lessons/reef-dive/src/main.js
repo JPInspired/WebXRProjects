@@ -319,10 +319,10 @@ class App extends LessonApp {
     this.flash();
     const d = SPECIES[sp];
     this.explain({
-      // the species name is the ID card's title on the right, so the card here only says what happened
+      // the species name is the ID card's title in Help, so the card here only says what happened
       title: isNew ? 'New species photographed!' : 'Already in your logbook',
       text: isNew
-        ? `Its ID card is on the right, and every one of this species is glowing.${s.sorted.has(sp) ? '' : ' Next: classify it with “Sort it”.'}`
+        ? `Its ID card is in Help, and every one of this species is glowing.${s.sorted.has(sp) ? '' : ' Next: classify it with “Sort it”.'}`
         : 'Every one of this species is glowing, so you can spot them all.',
     });
   }

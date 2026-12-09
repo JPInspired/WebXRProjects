@@ -95,7 +95,7 @@ class App extends LessonApp {
     const text = {
       parts: ['Parts of the microscope', 'Tap each part of your microscope (or its button on the left) to find out what it does.'],
       lab: ['Prepare and view', 'Pick up the pipette and hold it over a slide to add a drop. Then put a coverslip on it and move the slide onto the stage. Start with the ×4 lens and focus.'],
-      quiz: ['Quiz', 'Questions about the parts of the microscope and preparing slides. Answer on the right.'],
+      quiz: ['Quiz', 'Questions about the parts of the microscope and preparing slides. Answer in Activity.'],
     }[mode];
     this.state.explain = { title: text[0], text: text[1] };
     this.refresh();
@@ -202,7 +202,7 @@ class App extends LessonApp {
     s.focus = THREE.MathUtils.clamp(s.focus + d, 0, 100);
     sound.tap();
     const after = this.blur();
-    if (before >= 1.5 && after < 1.5 && this.bench.onStage) this.explain({ title: 'In Focus', text: this.state.mag === 4 ? 'Sharp. Now try the ×10 lens and label what you see.' : 'Sharp. Pick a label on the right and tap that part in the view.' });
+    if (before >= 1.5 && after < 1.5 && this.bench.onStage) this.explain({ title: 'In Focus', text: this.state.mag === 4 ? 'Sharp. Now try the ×10 lens and label what you see.' : 'Sharp. Pick a label in Activity and tap that part in the view.' });
     this.view.redraw();
     this.refresh();
   }
@@ -221,7 +221,7 @@ class App extends LessonApp {
     const v = 1 - uv.y;
     if (!id || Math.hypot(u - 0.5, v - 0.5) > 0.49) return;
     if (!s.pick) {
-      this.explain({ title: 'Pick a Label First', text: 'Choose a label on the right, then tap that part in the view.' });
+      this.explain({ title: 'Pick a Label First', text: 'Choose a label in Activity, then tap that part in the view.' });
       return;
     }
     if (s.mag === 4) {

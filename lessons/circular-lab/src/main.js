@@ -37,7 +37,7 @@ class App extends LessonApp {
       phys: { qid: null, answer: null },
       explain: {
         title: 'Welcome to the Circular Motion Lab',
-        text: 'A ball on a string, spun round above your head by a fixed pull. First, a prediction: read the question on the class board and pick your answer on the right.',
+        text: 'A ball on a string, spun round above your head by a fixed pull. First, a prediction: read the question on the class board and pick your answer in Activity.',
       },
     };
     this.initLesson();
@@ -75,7 +75,7 @@ class App extends LessonApp {
     this.applyMode();
     if (quiet) return;
     const text = {
-      predict: ['Predict', 'Read the question on the class board and pick your answer on the right. Then it is revealed.'],
+      predict: ['Predict', 'Read the question on the class board and pick your answer in Activity. Then it is revealed.'],
       lab: ['The experiment', this.presenting
         ? 'Pick up the blue tube and swirl it in small circles above your head. Keep the red clip just below the tube (green light), then time 10 turns with the stopwatch. Change the ball and the string length and repeat.'
         : 'Drag the ball round in circles to spin it, or press Faster. Keep the red clip just below the tube (green light), then time 10 turns with the stopwatch. Change the ball and the string length and repeat.'],

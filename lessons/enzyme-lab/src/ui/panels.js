@@ -38,7 +38,7 @@ export function drawControls(ui, app) {
   } else if (s.mode === 'results') {
     ui.text('The class graph is on the board. Where is the peak? Why does the oxygen fall away on both sides?', { size: 21, color: THEME.dim });
   } else {
-    ui.text('Answer the questions on the right. Your score goes up on the class board.', { size: 21, color: THEME.dim });
+    ui.text('Answer the questions in Activity. Your score goes up on the class board.', { size: 21, color: THEME.dim });
   }
 
 }

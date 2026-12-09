@@ -29,7 +29,7 @@ export function drawControls(ui, app) {
       ui.buttons([{ id: 'reveal', label: ch.revealed ? 'Hide the Answer' : 'Reveal the Answer', active: ch.revealed, onClick: () => app.reveal() }], { height: 58, size: 24 });
       const t = app.tally(ch);
       ui.text(`${t.votes} answer${t.votes === 1 ? '' : 's'} in so far.`, { size: 22, weight: 700 });
-    } else ui.text('Read the question on the class board and pick your answer on the right. Your teacher will reveal it.', { size: 22, color: THEME.dim });
+    } else ui.text('Read the question on the class board and pick your answer in Activity. Your teacher will reveal it.', { size: 22, color: THEME.dim });
   } else if (s.mode === 'lab') {
     ui.heading('Spin', { size: 22 });
     ui.buttons([

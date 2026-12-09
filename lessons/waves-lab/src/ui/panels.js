@@ -76,7 +76,7 @@ export function drawControls(ui, app) {
     if (s.setup === 'gap') row.push({ id: 'gap', label: s.gap === 'wide' ? 'Gap: wide' : 'Gap: narrow', onClick: () => app.toggleGap() });
     ui.buttons(row, { height: 54, size: 21, gap: 8 });
   } else if (!app.soloTeacher) {
-    ui.text(s.mode === 'predict' ? 'Look at the class board, read the question and pick your prediction on the right. Your teacher will unfreeze the wave.' : 'Watch the two waves on the class board. Work out what was changed and pick your answer on the right.', { size: 22, color: THEME.dim });
+    ui.text(s.mode === 'predict' ? 'Look at the class board, read the question and pick your prediction in Activity. Your teacher will unfreeze the wave.' : 'Watch the two waves on the class board. Work out what was changed and pick your answer in Activity.', { size: 22, color: THEME.dim });
   }
 
   if (app.soloTeacher) drawTeacher(ui, app);

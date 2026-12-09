@@ -32,7 +32,7 @@ export function drawControls(ui, app) {
       ui.buttons([{ id: 'reveal', label: ch.revealed ? 'Hide the Answer' : 'Reveal the Answer', active: ch.revealed, onClick: () => app.reveal() }], { height: 60, size: 24 });
       const t = app.tally(ch);
       ui.text(`${t.votes} answer${t.votes === 1 ? '' : 's'} in so far.`, { size: 22, weight: 700 });
-    } else ui.text('Read the question on the class board and pick your answer on the right.', { size: 22, color: THEME.dim });
+    } else ui.text('Read the question on the class board and pick your answer in Activity.', { size: 22, color: THEME.dim });
   } else if (s.mode === 'lab') {
     if (!app.followsAdmin) {
       ui.heading('Factor', { size: 24 });
@@ -45,7 +45,7 @@ export function drawControls(ui, app) {
     ui.heading('Without the mouse', { size: 22 });
     ui.buttons(f.options.map(([opt, label]) => ({ id: `quick-${opt}`, label, onClick: () => app.quick(opt) })), { cols: 3, height: 44, size: 17, gap: 6 });
   } else {
-    ui.text('Fill in the summary table on the right: how did each factor change the rate, and why?', { size: 21, color: THEME.dim });
+    ui.text('Fill in the summary table in Activity: how did each factor change the rate, and why?', { size: 21, color: THEME.dim });
   }
 
   if (app.soloTeacher) drawTeacher(ui, app);

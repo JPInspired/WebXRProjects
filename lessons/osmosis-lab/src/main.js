@@ -38,7 +38,7 @@ class App extends LessonApp {
       bio: { qid: null, answer: null },
       explain: {
         title: 'Welcome to the Osmosis Lab',
-        text: 'A potato, a scalpel, a balance and five beakers of salt solution, from pure water to quite strong. First, a prediction: read the question on the class board and pick your answer on the right.',
+        text: 'A potato, a scalpel, a balance and five beakers of salt solution, from pure water to quite strong. First, a prediction: read the question on the class board and pick your answer in Activity.',
       },
     };
     this.runCount = 0;
@@ -77,9 +77,9 @@ class App extends LessonApp {
     this.state.mode = mode;
     if (quiet) return;
     const text = {
-      predict: ['Predict', 'Read the question on the class board and pick your answer on the right. Then it is revealed.'],
+      predict: ['Predict', 'Read the question on the class board and pick your answer in Activity. Then it is revealed.'],
       lab: ['The experiment', 'Cut 5 equal pieces from the potato with the scalpel. Dry each one on the towel and weigh it on the balance. Drop each into a different beaker, then press play to run the 24-hour soak. Finally, dry and weigh each piece again.'],
-      results: ['The class graph', 'Everyone’s % mass change is on the board, plotted against concentration. Where does it cross zero? Try the exit ticket on the right.'],
+      results: ['The class graph', 'Everyone’s % mass change is on the board, plotted against concentration. Where does it cross zero? Try the exit ticket in Activity.'],
     }[mode];
     this.state.explain = { title: text[0], text: text[1] };
     this.refresh();

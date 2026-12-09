@@ -37,7 +37,7 @@ class App extends LessonApp {
       bio: { qid: null, answer: null },
       explain: {
         title: 'Welcome to the Lithium Reactions Lab',
-        text: 'Lithium and four mystery metals, a Bunsen burner and a tank of water. First, a prediction: read the question on the class board and pick your answer on the right.',
+        text: 'Lithium and four mystery metals, a Bunsen burner and a tank of water. First, a prediction: read the question on the class board and pick your answer in Activity.',
       },
     };
     this.mystery = mysteryFor(this.state.seed);
@@ -96,7 +96,7 @@ class App extends LessonApp {
     if (mode === 'results') this.state.revealed = false;
     if (quiet) return;
     const text = {
-      predict: ['Predict', 'Read the question on the class board and pick your answer on the right. Then it is revealed.'],
+      predict: ['Predict', 'Read the question on the class board and pick your answer in Activity. Then it is revealed.'],
       lab: ['The experiment', 'Pick up a metal cube and drop it in the water: does it float or sink, how fast does it react? Then hold a cube over the Bunsen flame and note the colour. Pull the safety screen across before testing anything that might react violently.'],
       results: ['Class results', 'Everyone’s identifications are on the board. Which metal was the most reactive? What evidence did you use?'],
     }[mode];

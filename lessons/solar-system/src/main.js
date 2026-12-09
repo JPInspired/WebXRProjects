@@ -150,7 +150,7 @@ class App extends LessonApp {
       this.orderState = { solved: false, result: null };
       this.explain({ title: 'Put Them in Order', text: 'The planets are mixed up. Put them in order from the Sun, with the closest at number 1. Drag a planet to a number, or press two planets to swap them.' });
     } else if (mode === 'guess') {
-      this.explain({ title: 'Who Am I?', text: 'A planet appears with no name. Read the clues on the right, and pick its name as soon as you can.' });
+      this.explain({ title: 'Who Am I?', text: 'A planet appears with no name. Read the clues in Activity, and pick its name as soon as you can.' });
       this.newRound();
     } else {
       this.state.labels = true;
@@ -385,7 +385,7 @@ class App extends LessonApp {
     if (id) {
       if (this.state.mode !== 'explore') this.setMode('explore');
       this.look(id);
-      if (!was) this.explain({ title: 'Look Together', text: 'Your teacher is showing everyone this world. Read about it on the right, and look at its moons.' });
+      if (!was) this.explain({ title: 'Look Together', text: 'Your teacher is showing everyone this world. Read about it in Activity, and look at its moons.' });
     } else this.overview();
     this.refresh();
   }

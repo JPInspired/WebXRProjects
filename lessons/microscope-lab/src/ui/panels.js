@@ -34,7 +34,7 @@ export function drawControls(ui, app) {
     ], { cols: 4, height: 48, size: 18, gap: 6 });
     ui.text(`Total magnification: ×10 × ×${s.mag} = ×${s.mag * 10}`, { size: 20, color: THEME.dim });
   } else {
-    ui.text('Answer the quiz on the right. Your score goes on the class board.', { size: 21, color: THEME.dim });
+    ui.text('Answer the quiz in Activity. Your score goes on the class board.', { size: 21, color: THEME.dim });
   }
 }
 

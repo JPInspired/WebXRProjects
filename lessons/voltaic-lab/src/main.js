@@ -44,7 +44,7 @@ class App extends LessonApp {
       chem: { qid: null, answer: null },
       explain: {
         title: 'Welcome to the Voltaic Lab',
-        text: 'Metal strips, electrolytes and a multimeter: you are going to make electricity from chemistry. First, a prediction: read the question on the class board and pick your answer on the right.',
+        text: 'Metal strips, electrolytes and a multimeter: you are going to make electricity from chemistry. First, a prediction: read the question on the class board and pick your answer in Activity.',
       },
     };
     this.initLesson();
@@ -83,7 +83,7 @@ class App extends LessonApp {
     this.applyMode();
     if (quiet) return;
     const text = {
-      predict: ['Predict', 'Read the question on the class board and pick your answer on the right. Then it is revealed.'],
+      predict: ['Predict', 'Read the question on the class board and pick your answer in Activity. Then it is revealed.'],
       lab: ['The experiment', this.state.level === 'advanced'
         ? 'Drag a metal strip into each beaker of a cell: each fills with a solution of its own ions. Then lay a salt bridge across. Tap the cell to measure it, and record each reading.'
         : 'Drag two different metal strips into a beaker, then drag a bottle over it to pour in an electrolyte. Tap the cell to measure it, and record each reading. Which combination gives the most voltage?'],

@@ -37,7 +37,7 @@ class App extends LessonApp {
       bio: { qid: null, answer: null },
       explain: {
         title: 'Welcome to the Kinetics Lab',
-        text: 'What makes a reaction go faster? First, a prediction: read the question on the class board and pick your answer on the right.',
+        text: 'What makes a reaction go faster? First, a prediction: read the question on the class board and pick your answer in Activity.',
       },
     };
     this.initLesson();
@@ -73,7 +73,7 @@ class App extends LessonApp {
     this.state.mode = mode;
     if (quiet) return;
     const text = {
-      predict: ['Predict', 'Read the question on the class board and pick your answer on the right. Then it is revealed.'],
+      predict: ['Predict', 'Read the question on the class board and pick your answer in Activity. Then it is revealed.'],
       lab: ['The experiment', 'Pick a factor on the left. Change only that one thing, keep everything else the same, and compare how fast the reaction goes.'],
       summary: ['Summary', 'Fill in the summary table: how did each factor change the rate, and why? The class results are on the board.'],
     }[mode];
