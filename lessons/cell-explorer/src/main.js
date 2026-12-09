@@ -258,6 +258,11 @@ class App extends LessonApp {
     return !(this.state.mode === 'process' && this.state.tourStep != null);
   }
 
+  /** Parts labelled, out of all of them (once the labelling activity has been opened). */
+  progress() {
+    return this.quiz.total ? this.quiz.right / this.quiz.total : null;
+  }
+
   refresh() {
     const s = this.state;
     const compare = s.mode === 'compare';

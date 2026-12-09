@@ -406,6 +406,12 @@ class App extends LessonApp {
     return this.world.targets;
   }
 
+  /** Planets in the right place in the order activity (known once it has been checked). */
+  progress() {
+    const r = this.orderState?.result;
+    return r ? r.right / 8 : null;
+  }
+
   refresh() {
     this.explainPanel.mesh.visible = !!this.state.explain;
     this.redrawPanels();

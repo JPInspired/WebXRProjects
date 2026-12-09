@@ -508,6 +508,11 @@ class App extends LessonApp {
     return this.bench.grabTargets;
   }
 
+  /** Substances sorted onto the scale, out of all of them. */
+  progress() {
+    return this.sorter.total ? this.sorter.placed.length / this.sorter.total : null;
+  }
+
   refresh() {
     const s = this.state;
     this.sorter.group.visible = s.mode === 'scale';

@@ -330,6 +330,8 @@ export class Presence {
     });
     this.stateCh.onMessage((d, id) => {
       const p = this.ensure(id);
+      p.pg = typeof d?.pg === 'number' && d.pg >= 0 && d.pg <= 1 ? d.pg : null; // (a made-up value is ignored)
+      p.ex = Number.isInteger(d?.ex) && d.ex >= 0 && d.ex < 1000 ? d.ex : 0;
       try {
         p.replica?.apply(d);
       } catch (e) {
@@ -345,7 +347,7 @@ export class Presence {
     const hostId = this.hostId;
     return [
       { id: this.selfId, plain: this.name, name: `${this.name} (you)`, you: true, host: hostId === this.selfId, room: this.sameRoom ? this.roomStatus : null, color: hashColor(this.selfId ?? 'me') },
-      ...[...this.peers.values()].map((p) => ({ id: p.id, plain: p.name, name: p.name, you: false, host: hostId === p.id, room: this.sameRoom ? p.pose?.room ?? 'waiting' : null, color: p.color, away: !!p.away, tried: p.tried })),
+      ...[...this.peers.values()].map((p) => ({ id: p.id, plain: p.name, name: p.name, you: false, host: hostId === p.id, room: this.sameRoom ? p.pose?.room ?? 'waiting' : null, color: p.color, away: !!p.away, tried: p.tried, pg: p.pg ?? null, ex: p.ex ?? 0 })),
     ];
   }
 
@@ -513,8 +515,10 @@ export class Presence {
   }
 
   sendState(force = false, to) {
-    if (!this.stateCh || !this.app.netState) return;
-    const s = this.app.netState();
+    if (!this.stateCh) return;
+    // what the lesson shares, plus how far this person is (the teacher's student list): pg 0 to 1 where the lesson has a goal, ex = things explored
+    const pg = this.app.progress?.();
+    const s = { ...(this.app.netState?.() ?? {}), pg: typeof pg === 'number' ? Math.round(Math.min(1, Math.max(0, pg)) * 100) / 100 : null, ex: this.app.explored?.size ?? 0 };
     const json = JSON.stringify(s);
     if (!force && json === this.lastState) return;
     this.lastState = json;

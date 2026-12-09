@@ -355,6 +355,13 @@ class App extends LessonApp {
 
   // ───────────── drawing ─────────────
 
+  /** Seven parts in, and the computer started: eight steps. */
+  progress() {
+    const b = this.state.build;
+    const steps = [b.board, b.cpu, b.cooler, b.ram.length, b.m2.length || b.bays.some(Boolean), b.gpu, b.psu, this.state.booted];
+    return steps.filter(Boolean).length / steps.length;
+  }
+
   refresh() {
     const s = this.state;
     this.tray.show(s.trayCat);

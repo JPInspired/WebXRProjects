@@ -495,6 +495,12 @@ class App extends LessonApp {
     return this.body?.targets ?? [];
   }
 
+  /** Organs placed, out of all of them. */
+  progress() {
+    const b = this.body;
+    return b?.active.length ? b.placed / b.active.length : null;
+  }
+
   refresh() {
     this.explainPanel.mesh.visible = !!this.state.explain;
     this.redrawPanels();

@@ -67,6 +67,7 @@ export class LessonApp {
       seated: false, // seated students: lab placed closer and lower
       locked: false, // lab cannot be moved by grabbing it
     };
+    this.explored = new Set(); // the titles of the explanation cards this person has opened (shown to the teacher)
     this.presenting = false;
     this.hitTestSource = null;
     this.needsPlacement = false;
@@ -256,6 +257,7 @@ export class LessonApp {
   explain(e) {
     if (!e) return;
     this.state.explain = e;
+    if (e.title && !e.done) this.explored.add(e.title);
     this.say(`${e.title}. ${e.text}`);
     this.refresh();
     if (e.done) this.celebrate();
@@ -587,6 +589,7 @@ export class LessonApp {
     if (person.away) notes.push('not responding');
     if (this.isAdmin && person.tried) notes.push(`⚠ tried “${person.tried}”`); // (a rude name: the class sees Guest)
     if (this.presence.sameRoom) notes.push(this.roomNote(person.room));
+    if (!person.you && !person.host) notes.push(person.pg != null ? `${Math.round(person.pg * 100)}% done` : `${person.ex} explored`);
     return notes.join(' · ');
   }
 
@@ -616,6 +619,19 @@ export class LessonApp {
     ctx.fillStyle = THEME.dim;
     ctx.font = '400 21px system-ui, sans-serif';
     ctx.fillText(this.personNote(person), ui.pad + 32, y + 34, right - ui.pad - 40);
+    if (person.pg != null && !person.you && !person.host) {
+      // how far they are: a thin bar under the note
+      const x = ui.pad + 32, w = right - ui.pad - 40;
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.fillRect(x, y + 62, w, 8);
+      ctx.fillStyle = person.pg >= 1 ? THEME.good : THEME.accent;
+      ctx.fillRect(x, y + 62, Math.max(4, w * person.pg), 8);
+    }
+  }
+
+  /** How tall a person's row is: taller when it carries a progress bar. */
+  personRowHeight(person) {
+    return person.pg != null && !person.you && !person.host ? 78 : 66;
   }
 
   drawPlayerList(ui) {
@@ -627,7 +643,7 @@ export class LessonApp {
     ui.y += 6;
     for (const person of pr.people) {
       this.drawPerson(ui, person);
-      ui.y += 66;
+      ui.y += this.personRowHeight(person);
     }
   }
 
@@ -755,7 +771,23 @@ export class LessonApp {
       return;
     }
     for (const s of sections.filter(isProgress)) draw(s);
+    const students = this.presence.people.filter((p) => !p.you);
     ui.heading('Students', { size: 22 });
+    if (!students.length) ui.text('Nobody else has joined yet.', { size: 21, color: THEME.dim });
+    else if (this.mirror) {
+      ui.heading('Show One Student’s Work', { size: 22 });
+      ui.text(this.showWork ? `${this.showWork.name}’s bench is on every board, in place of yours.` : 'Show puts that student’s bench on every board, in place of yours, until you stop.', { size: 19, color: THEME.dim });
+      if (this.showWork) ui.buttons([{ id: 'show-stop', label: 'Stop Showing (Back to My Bench)', active: true, onClick: () => this.setShowWork(null) }], { height: 52, size: 21 });
+    }
+    for (const person of students) {
+      const armed = this.kickArmed?.id === person.id && performance.now() - this.kickArmed.t < 3000;
+      const shown = this.showWork?.id === person.id;
+      this.drawPerson(ui, person, ui.right - (this.mirror ? 300 : 160));
+      if (this.mirror) ui.button({ id: `show-${person.id}`, label: shown ? 'Showing' : 'Show', active: shown, onClick: () => this.setShowWork(shown ? null : person) }, ui.right - 290, ui.y + 6, 130, 50, 21);
+      ui.button({ id: `kick-${person.id}`, label: armed ? 'Sure?' : 'Remove', active: armed, color: '#5a2f3a', onClick: () => this.kick(person.id) }, ui.right - 150, ui.y + 6, 150, 50, 21);
+      ui.y += this.personRowHeight(person);
+    }
+    ui.heading('Whole Class', { size: 22 });
     ui.buttons([
       { id: 'lock-students', label: this.admin.lock ? 'Menus: Locked' : 'Menus: Unlocked', active: this.admin.lock, onClick: () => this.toggleStudentLock() },
       { id: 'close-class', label: this.admin.closed ? 'Class Closed (Tap to Open)' : 'Close the Class', active: !!this.admin.closed, onClick: () => this.toggleClassClosed() },
@@ -771,27 +803,12 @@ export class LessonApp {
         ? 'Every headset points at floor mark A, then B: two pieces of tape about two metres apart.'
         : 'Each headset lines up from its room scan. Use floor marks if a headset has no scan or is unsure.', { size: 19, color: THEME.dim });
     }
-    const students = this.presence.people.filter((p) => !p.you);
     ui.heading('Effects (every device)', { size: 22 });
     ui.buttons([
       { id: 'effects-auto', label: 'Full (Automatic)', active: this.admin.effects !== 'light', onClick: () => this.setClassEffects('auto') },
       { id: 'effects-light', label: 'Light', active: this.admin.effects === 'light', onClick: () => this.setClassEffects('light') },
     ], { height: 52, size: 21, gap: 8 });
     ui.text('Light: no reflections or gloss, for older or slower headsets. Full still lightens any headset that struggles.', { size: 19, color: THEME.dim });
-    if (!students.length) ui.text('Nobody else has joined yet.', { size: 21, color: THEME.dim });
-    else if (this.mirror) {
-      ui.heading('Show One Student’s Work', { size: 22 });
-      ui.text(this.showWork ? `${this.showWork.name}’s bench is on every board, in place of yours.` : 'Show puts that student’s bench on every board, in place of yours, until you stop.', { size: 19, color: THEME.dim });
-      if (this.showWork) ui.buttons([{ id: 'show-stop', label: 'Stop Showing (Back to My Bench)', active: true, onClick: () => this.setShowWork(null) }], { height: 52, size: 21 });
-    }
-    for (const person of students) {
-      const armed = this.kickArmed?.id === person.id && performance.now() - this.kickArmed.t < 3000;
-      const shown = this.showWork?.id === person.id;
-      this.drawPerson(ui, person, ui.right - (this.mirror ? 300 : 160));
-      if (this.mirror) ui.button({ id: `show-${person.id}`, label: shown ? 'Showing' : 'Show', active: shown, onClick: () => this.setShowWork(shown ? null : person) }, ui.right - 290, ui.y + 6, 130, 50, 21);
-      ui.button({ id: `kick-${person.id}`, label: armed ? 'Sure?' : 'Remove', active: armed, color: '#5a2f3a', onClick: () => this.kick(person.id) }, ui.right - 150, ui.y + 6, 150, 50, 21);
-      ui.y += 66;
-    }
   }
 
   /** In the Teacher menu (or a solo user's own menu): which prediction is on the board, and revealing it. */
@@ -992,6 +1009,11 @@ export class LessonApp {
       this.roomScan.last = 0;
       this.presence.clearRoom('waiting');
     }
+  }
+
+  /** How far this person is, 0 to 1, for a lesson with a clear goal (override it); null for one that is only explored. */
+  progress() {
+    return null;
   }
 
   // ───────────── the menu dock: Class, Help, Settings (menu rework) ─────────────

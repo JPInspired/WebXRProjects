@@ -440,6 +440,12 @@ class App extends LessonApp {
     return this.bench.targets;
   }
 
+  /** Quiz questions answered, out of all of them. */
+  progress() {
+    const q = this.state.quiz;
+    return q ? Math.min(1, q.i / this.quiz().length) : null;
+  }
+
   refresh() {
     this.explainPanel.mesh.visible = !!this.state.explain;
     this.redrawPanels();
