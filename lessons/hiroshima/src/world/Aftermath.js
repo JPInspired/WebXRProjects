@@ -10,67 +10,50 @@ import { BRIDGE, HYPO, rng } from './layout.js';
 
 const BRIDGE_PAVE = 10.6; // (the pavements run 2.4 m wide inside each balustrade: their middle lies this far from the bridge's axis)
 
-/** A person seen from above as the flash threw them on the ground: feet at the bottom of the picture, head at the top. */
-function shadowPicture(pose) {
+// The shadows are our own people (the MakeHuman men and women), posed in their walk and thrown onto the ground as a sun about 40 degrees up would
+// (tools/hiroshima/people/shadowcast.py): textures/shadows/s*.png, white where the shadow falls, 180 pixels to the metre.
+const SHADOW_FILES = ['s6', 's1', 's7', 's13', 's9', 's3', 's18', 's4', 's10', 's19'];
+const PX_PER_M = 180;
+
+/** The decal for one shadow: the surface bleached pale all round the person (a soft halo that follows the outline), the person left a little darker. */
+function shadowTexture(name) {
   const W = 256, H = 512;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d');
-  // the bleached surface all around (soft-edged), then the person cut out of it: that is the shadow
-  g.save(); g.translate(W / 2, H / 2); g.scale(1, 2); // (an oval, twice as tall as wide)
-  const halo = g.createRadialGradient(0, 0, 40, 0, 0, 126);
-  halo.addColorStop(0, 'rgba(240,236,228,0.6)'); halo.addColorStop(0.6, 'rgba(240,236,228,0.55)'); halo.addColorStop(1, 'rgba(240,236,228,0)');
-  g.fillStyle = halo; g.fillRect(-W / 2, -H / 4, W, H / 2); g.restore();
-  let ink = 'rgba(0,0,0,0.95)';
-  g.globalCompositeOperation = 'destination-out'; g.filter = 'blur(3px)';
-  const limb = (x0, y0, x1, y1, w) => { g.lineWidth = w; g.lineCap = 'round'; g.strokeStyle = ink; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
-  const cx = W / 2;
-  const draw = () => {
-    limb(cx, 70, cx, 140, 30); // the neck
-  if (pose === 0) { // standing: head, shoulders, two arms hanging, legs together
-    g.beginPath(); g.ellipse(cx, 70, 24, 30, 0, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.ellipse(cx, 150, 62, 34, 0, 0, Math.PI * 2); g.fill();
-    limb(cx - 56, 160, cx - 62, 270, 20); limb(cx + 56, 160, cx + 62, 270, 20);
-    g.beginPath(); g.ellipse(cx, 250, 44, 80, 0, 0, Math.PI * 2); g.fill();
-    limb(cx - 18, 320, cx - 18, 440, 24); limb(cx + 18, 320, cx + 18, 440, 24);
-  } else if (pose === 1) { // walking: one arm forward, one back, legs apart
-    g.beginPath(); g.ellipse(cx + 6, 70, 24, 30, 0, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.ellipse(cx, 150, 60, 32, 0.12, 0, Math.PI * 2); g.fill();
-    limb(cx - 56, 160, cx - 74, 250, 20); limb(cx + 56, 160, cx + 46, 80, 20);
-    g.beginPath(); g.ellipse(cx, 245, 42, 78, 0, 0, Math.PI * 2); g.fill();
-    limb(cx - 18, 320, cx - 46, 450, 24); limb(cx + 18, 320, cx + 36, 410, 24);
-  } else { // sitting (on a step or the kerb): knees drawn up, so the legs are short and the arms rest on them
-    g.beginPath(); g.ellipse(cx, 90, 24, 30, 0, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.ellipse(cx, 165, 62, 34, 0, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.ellipse(cx, 260, 44, 70, 0, 0, Math.PI * 2); g.fill();
-    limb(cx - 56, 175, cx - 48, 300, 20); limb(cx + 56, 175, cx + 48, 300, 20);
-    limb(cx - 24, 320, cx - 28, 400, 26); limb(cx + 24, 320, cx + 28, 400, 26);
-  }
-  };
-  g.fillStyle = ink; draw(); // cut the person out of the bleached surface
-  g.globalCompositeOperation = 'source-over'; ink = 'rgba(50,40,32,0.3)'; g.fillStyle = ink; draw(); // and leave them a little darker than it
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
+  const img = new Image();
+  img.onload = () => {
+    const g = c.getContext('2d');
+    g.filter = 'blur(16px)'; g.globalAlpha = 0.34;
+    for (let i = 0; i < 3; i++) g.drawImage(img, 0, 0); // the bleached ground round the figure
+    g.filter = 'blur(1.2px)'; g.globalAlpha = 1; g.globalCompositeOperation = 'destination-out';
+    g.drawImage(img, 0, 0); // the person cut out of it
+    const ink = document.createElement('canvas'); ink.width = W; ink.height = H;
+    const k = ink.getContext('2d');
+    k.fillStyle = '#2e2620'; k.fillRect(0, 0, W, H); k.globalCompositeOperation = 'destination-in'; k.filter = 'blur(1.2px)'; k.drawImage(img, 0, 0);
+    g.filter = 'none'; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.3; g.drawImage(ink, 0, 0); // and left a little darker than the surface
+    tex.needsUpdate = true;
+  };
+  img.src = new URL(`../../textures/shadows/${name}.png`, import.meta.url).toString();
   return tex;
 }
 
 function humanShadows(r) {
   const group = new THREE.Group();
-  const mats = [0, 1, 2].map((i) => new THREE.MeshLambertMaterial({ map: shadowPicture(i), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
-  const where = [ // [x, side (-1 north pavement, +1 south), pose]
-    [-172, 1, 1], [-158, -1, 0], [-139, 1, 2], [-127, -1, 1], [-112, 1, 0], [-98, -1, 2], [-84, 1, 1], [-196, -1, 0], [-60, -1, 1],
+  const mats = SHADOW_FILES.map((n) => new THREE.MeshLambertMaterial({ map: shadowTexture(n), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+  const where = [ // [x, side (-1 north pavement, +1 south)]
+    [-172, 1], [-158, -1], [-139, 1], [-127, -1], [-112, 1], [-98, -1], [-84, 1], [-196, -1], [-60, -1],
   ];
-  for (const [x, side, pose] of where) {
-    const z = BRIDGE.z + side * (BRIDGE_PAVE + (r() - 0.5) * 0.5);
-    const len = 2.4 + r() * 0.4, wid = len * 0.5; // (the flash came in at a low slant, so the shadow is long)
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(wid, len).rotateX(-Math.PI / 2), mats[pose]);
+  where.forEach(([x, side], i) => {
+    const z = BRIDGE.z + side * (BRIDGE_PAVE + (r() - 0.5) * 0.3);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(256 / PX_PER_M, 512 / PX_PER_M).rotateX(-Math.PI / 2), mats[i]);
     // the head end points away from the burst
     const dx = x - HYPO.x, dz = z - HYPO.z, d = Math.hypot(dx, dz);
     m.rotation.y = Math.atan2(-dx / d, -dz / d);
     m.position.set(x, 0.146, z);
-    m.receiveShadow = false;
     group.add(m);
-  }
+  });
   return group;
 }
 
