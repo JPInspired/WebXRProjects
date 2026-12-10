@@ -114,14 +114,14 @@ def build(key):
         rgb = a[..., :3]
         if k == 'body': rgb = skin_tone(rgb, SKIN[spec['skin']])
         elif k == 'hair' and spec['hair']: rgb = recolour(rgb, spec['hair'])
-        elif k == 'eyes': rgb = rgb * 0.8  # (the real eye picture: white of the eye, brown iris, dark pupil)
-        elif k == 'brow': rgb = rgb * 0.55
+        elif k == 'eyes': rgb = np.ones_like(rgb) * np.array(S((0.10, 0.07, 0.06)), dtype=np.float32)  # (plain dark eyes: the export's eye picture shows a pale blue-grey white and no iris from the front)
+        elif k == 'brow': rgb = rgb * 0.8
         elif k == 'boots': rgb = recolour(rgb, S((0.10, 0.08, 0.07)))
         elif k == 'glasses': rgb = recolour(rgb, S((0.12, 0.11, 0.10)))
         elif k == 'cloth' and 'kimono' in o.name.lower(): rgb = recolour(rgb, spec['kimono'])
         elif k == 'cloth': rgb = rgb * 0.7  # (the suits come out lighter here than in MakeHuman)
         a = a.copy(); a[..., :3] = rgb
-        if k == 'brow': a[..., 3] = np.clip(a[..., 3] * 4.0, 0, 1)  # (thin strokes shrunk to a small tile fade, and the cut-out drops them: make them solid)
+        if k == 'brow': a[..., 3] = np.clip(a[..., 3] * 2.0, 0, 1)  # (thin strokes shrunk to a small tile fade, and the cut-out drops them: make them solid)
         if k not in ('hair', 'brow', 'glasses'): a[..., 3] = 1.0
         size = TILE['cloth'] if k == 'cloth' else TILE[k]
         tiles.append((o.name, resize(a, size))); order.append((o, size))

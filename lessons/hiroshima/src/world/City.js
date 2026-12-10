@@ -104,7 +104,7 @@ function mats() {
     moss: new THREE.MeshLambertMaterial({ map: mossTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), // moss on the river walls, above the stain
     waterline: new THREE.MeshLambertMaterial({ color: 0x35402f, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), // the green stain along the river walls
     pole: new THREE.MeshLambertMaterial({ color: 0x4a443e }),
-    baluster: new THREE.MeshLambertMaterial({ map: balusterTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // the bridge's balustrade
+    baluster: new THREE.MeshLambertMaterial({ map: balusterTexture(), alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide }), // the bridge's balustrade
     globe: new THREE.MeshLambertMaterial({ color: 0xf1ecda, emissive: 0x6b6450 }), // the glass globes of the bridge's lamps
     iron: new THREE.MeshLambertMaterial({ color: 0x2b2b2d }), // drain grates and manhole covers
     postBox: new THREE.MeshLambertMaterial({ color: 0xa8231c }), // the red pillar post boxes
