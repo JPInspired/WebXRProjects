@@ -25,7 +25,7 @@ function shadowTexture(name) {
   const img = new Image();
   img.onload = () => {
     const g = c.getContext('2d');
-    g.filter = 'blur(16px)'; g.globalAlpha = 0.34;
+    g.filter = 'blur(16px)'; g.globalAlpha = 0.39;
     for (let i = 0; i < 3; i++) g.drawImage(img, 0, 0); // the bleached ground round the figure
     g.filter = 'blur(1.2px)'; g.globalAlpha = 1; g.globalCompositeOperation = 'destination-out';
     g.drawImage(img, 0, 0); // the person cut out of it
