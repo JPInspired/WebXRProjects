@@ -1,10 +1,9 @@
-import { CARDS, SYSTEMS, QUIZ, QUESTIONS, DISCUSS, NOTES_TASK, MISSING_IDS } from '../data/organs.js';
+import { CARDS, SYSTEMS, QUESTIONS, DISCUSS, NOTES_TASK, MISSING_IDS } from '../data/organs.js';
 import { THEME, font } from '../../../../shared/ui/CanvasPanel.js';
 import { drawCaption } from '../../../../shared/ui/Caption.js';
 
-export const MODES = [['notes', 'Sticky notes'], ['build', 'Build the body'], ['functions', 'Functions'], ['systems', 'Body systems'], ['quiz', 'Quiz']];
+export const MODES = [['notes', 'Sticky notes'], ['build', 'Build the body'], ['functions', 'Functions'], ['systems', 'Body systems']];
 const GOOD = '#7ee2a8';
-const BAD = '#ff8a8a';
 const WARN = '#ffd166';
 
 // ───────────────────────── Left: controls ─────────────────────────
@@ -47,10 +46,6 @@ export function drawControls(ui, app) {
       ui.buttons(MISSING_IDS.map(([id, label]) => ({ id: `miss-${id}`, label, active: s.missing === id, onClick: () => app.setMissing(id) })), { cols: 2, height: 46, size: 18, gap: 8 });
       if (s.missing) ui.buttons([{ id: 'miss-back', label: 'Put It Back', onClick: () => app.setMissing(null) }], { height: 46, size: 19 });
     } else ui.hint('Your teacher picks the system, or takes an organ out to show what would happen. Watch your skeleton.');
-  } else if (s.mode === 'quiz') {
-    const done = s.quiz.filter((a) => a != null).length;
-    ui.text(`${done} of ${QUIZ.length} answered`, { size: 24, weight: 700 });
-    ui.buttons([{ id: 'quiz-restart', label: 'Start the Quiz Again', disabled: !done, onClick: () => app.quizRestart() }], { height: 46, size: 19 });
   }
 
   if (app.soloTeacher) drawTeacher(ui, app);
@@ -59,9 +54,9 @@ export function drawControls(ui, app) {
 /** The teacher's own controls: in the Teacher menu in a session, or here when on your own. */
 export function drawTeacher(ui, app) {
   const s = app.state;
-  if (s.mode !== 'quiz' && s.mode !== 'notes') return;
-  ui.heading(s.mode === 'quiz' ? 'Quiz' : 'Sticky notes', { size: 22 });
-  ui.buttons([{ id: 'reveal', label: s.revealed ? 'Hide the answers' : s.mode === 'quiz' ? 'Show the class results' : 'Mark the sticky notes', active: s.revealed, onClick: () => app.reveal() }], { height: 52, size: 20 });
+  if (s.mode !== 'notes') return;
+  ui.heading('Sticky notes', { size: 22 });
+  ui.buttons([{ id: 'reveal', label: s.revealed ? 'Hide the answers' : 'Mark the sticky notes', active: s.revealed, onClick: () => app.reveal() }], { height: 52, size: 20 });
 }
 
 // ───────────────────────── Right ─────────────────────────
@@ -71,8 +66,7 @@ export function drawInfo(ui, app) {
   if (s.mode === 'notes') drawNotes(ui, app);
   else if (s.mode === 'build') drawBuild(ui, app);
   else if (s.mode === 'functions') drawFunctions(ui, app);
-  else if (s.mode === 'systems') drawSystems(ui, app);
-  else drawQuiz(ui, app);
+  else drawSystems(ui, app);
   ui.gap(8);
   ui.buttons([app.askButton('Ask the doctor', (ui) => {
     const qs = [...QUESTIONS];
@@ -151,33 +145,6 @@ function drawSystems(ui, app) {
   }
   ui.heading('Discuss', { size: 22 });
   for (const q of DISCUSS) ui.text(`• ${q}`, { size: 18 });
-}
-
-function drawQuiz(ui, app) {
-  const s = app.state;
-  const i = s.quizAt;
-  const done = s.quiz.filter((a) => a != null).length;
-  if (i >= QUIZ.length) {
-    const score = app.quizScore();
-    ui.title(`Score: ${score} / ${QUIZ.length}`, { size: 34 });
-    ui.text(score === QUIZ.length ? 'Full marks' : score >= 7 ? 'Well done.' : 'Have another look at the organs you missed.', { size: 21, color: score >= 7 ? GOOD : WARN });
-    QUIZ.forEach((q, k) => ui.text(`${s.quiz[k] === q.answer ? '✓' : '✗'} ${k + 1}. ${q.options[q.answer]}`, { size: 17, color: s.quiz[k] === q.answer ? GOOD : BAD }));
-    return;
-  }
-  const q = QUIZ[i];
-  const a = s.quiz[i];
-  ui.title(`Question ${i + 1} of ${QUIZ.length}`, { size: 28 });
-  ui.text(q.q, { size: 22, weight: 700 });
-  ui.gap(4);
-  q.options.forEach((o, k) => {
-    const right = a != null && k === q.answer;
-    ui.buttons([{ id: `qa-${k}`, label: `${'ABCD'[k]}   ${o}`, active: right, color: a === k && !right ? '#5a2f3a' : null, disabled: a != null && a !== k && !right, onClick: () => app.quizAnswer(k) }], { height: 52, size: 18, gap: 6 });
-  });
-  if (a != null) {
-    ui.text(a === q.answer ? '✓ Right' : `✗ The answer is ${'ABCD'[q.answer]}: ${q.options[q.answer]}.`, { size: 20, color: a === q.answer ? GOOD : BAD });
-    ui.buttons([{ id: 'quiz-next', label: i + 1 < QUIZ.length ? 'Next Question' : 'See My Score', onClick: () => app.quizNext() }], { height: 52, size: 21 });
-  }
-  ui.text(`${done} answered`, { size: 17, color: THEME.dim });
 }
 
 // ───────────────────────── Floating card ─────────────────────────

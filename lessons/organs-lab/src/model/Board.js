@@ -1,11 +1,10 @@
 import * as THREE from 'three';
-import { SYSTEMS, QUIZ, NOTES_TASK, organ } from '../data/organs.js';
+import { SYSTEMS, NOTES_TASK, organ } from '../data/organs.js';
 
 // The class board (2.6 m wide):
 //   notes     – the class's sticky notes: an organ and what it does, stuck side by side (marked by the teacher);
 //   build / functions – everyone's progress: organs in place, mistakes, function cards matched;
-//   systems   – the system the teacher has picked, its organs, its job and what it depends on;
-//   quiz      – everyone's score, and how the class did on each question.
+//   systems   – the system the teacher has picked, its organs, its job and what it depends on.
 
 const W = 1664;
 const H = 832;
@@ -66,7 +65,6 @@ export class Board {
     c.textAlign = 'left';
     if (v.kind === 'notes') this.drawNotes(c, v);
     else if (v.kind === 'systems') this.drawSystems(c, v);
-    else if (v.kind === 'quiz') this.drawQuiz(c, v);
     else this.drawProgress(c, v);
     this.tex.needsUpdate = true;
   }
@@ -219,51 +217,5 @@ export class Board {
     c.fillStyle = '#ffd166';
     c.font = `400 36px ${FONT}`;
     wrap(c, s.needs, W - 80).slice(0, 5).forEach((l, k) => c.fillText(l, 40, y0 + 48 + k * 46));
-  }
-
-  drawQuiz(c, v) {
-    this.title(c, 'Quiz', v.revealed ? 'How the class did on each question.' : 'Answer the 10 questions on your own panel.');
-    const rows = v.people.slice(0, 14);
-    const rowH = Math.min(46, (H - 170) / Math.max(1, rows.length));
-    rows.forEach((p, i) => {
-      const y = 150 + i * rowH;
-      c.fillStyle = css(p.color);
-      c.beginPath();
-      c.arc(56, y + rowH / 2, 10, 0, Math.PI * 2);
-      c.fill();
-      c.fillStyle = '#ffffff';
-      c.font = `${p.me ? 800 : 600} 24px ${FONT}`;
-      c.fillText(`${p.name}${p.me && p.name !== 'You' && !p.name.includes('(you)') ? ' (you)' : ''}`, 76, y + rowH / 2 + 8);
-      c.font = `700 24px ${FONT}`;
-      c.fillStyle = p.done === QUIZ.length ? GOOD : DIM;
-      c.fillText(`${p.score} / ${QUIZ.length}${p.done < QUIZ.length ? `  (${p.done} answered)` : ''}`, 380, y + rowH / 2 + 8);
-    });
-    // per question: % of the class right (once revealed)
-    const x0 = 720;
-    const bw = (W - x0 - 40) / QUIZ.length;
-    c.strokeStyle = 'rgba(255,255,255,0.25)';
-    c.lineWidth = 2;
-    c.strokeRect(x0, 160, W - x0 - 40, 540);
-    QUIZ.forEach((q, i) => {
-      const x = x0 + i * bw;
-      c.font = `700 24px ${FONT}`;
-      c.fillStyle = DIM;
-      c.textAlign = 'center';
-      c.fillText(`Q${i + 1}`, x + bw / 2, 740);
-      const st = v.perQ[i];
-      if (v.revealed && st.n) {
-        const f = st.right / st.n;
-        c.fillStyle = f >= 0.7 ? '#2f8a5c' : f >= 0.4 ? '#c99a2e' : '#a83d3d';
-        c.fillRect(x + 10, 700 - 540 * f, bw - 20, 540 * f);
-        c.fillStyle = '#ffffff';
-        c.fillText(`${Math.round(f * 100)}%`, x + bw / 2, 690 - 540 * f);
-      }
-      c.textAlign = 'left';
-    });
-    if (!v.revealed) {
-      c.font = `400 26px ${FONT}`;
-      c.fillStyle = DIM;
-      c.fillText('Your teacher will show how the class did on each question.', x0 + 20, 430);
-    }
   }
 }

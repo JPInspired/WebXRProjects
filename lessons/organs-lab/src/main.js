@@ -3,7 +3,8 @@ import { LessonApp } from '../../../shared/LessonApp.js';
 import { addContactShadows } from '../../../shared/util/contactShadows.js';
 import { CanvasPanel } from '../../../shared/ui/CanvasPanel.js';
 import { sound } from '../../../shared/util/sound.js';
-import { CARDS, SYSTEMS, QUIZ, ANSWERS, MISSING } from './data/organs.js';
+import { CARDS, SYSTEMS, ANSWERS, MISSING } from './data/organs.js';
+import { QUIZ_POOL } from './data/quiz.js';
 import { Body, loadBody } from './model/Body.js';
 import { Board } from './model/Board.js';
 import { MODES, drawControls, drawTeacher, drawInfo, drawCard } from './ui/panels.js';
@@ -11,8 +12,8 @@ import { MODES, drawControls, drawTeacher, drawInfo, drawCard } from './ui/panel
 // Identifying Organs, rebuilt from the original EngageVR lesson: every student has their own life-size
 // skeleton standing beside their desk, and the organs laid out on the desk. Sticky notes (an organ and what it
 // does, on the class board), put each organ in its place, match the function cards, then the plenary (the whole
-// body, one system at a time, and how they depend on each other) and the plan's 10-question quiz. A class board
-// shows the sticky notes, everyone's progress, the system being discussed, and the quiz results.
+// body, one system at a time, and how they depend on each other) and a quiz (shared/quiz). A class board
+// shows the sticky notes, everyone's progress and the system being discussed.
 // The teacher (admin) picks the activity, level and system for everyone, and can show the answers.
 
 const BOARD_IN_LAB = new THREE.Vector3(0, 1.0, -2.2);
@@ -30,8 +31,6 @@ class App extends LessonApp {
       answers: false, // the teacher's "show the answers" (ghosts in every skeleton)
       system: null,
       note: { organ: null, fn: null, stuck: null },
-      quiz: QUIZ.map(() => null),
-      quizAt: 0,
       doc: { qid: null, answer: null },
       explain: {
         title: 'Welcome: Identifying Organs',
@@ -89,7 +88,6 @@ class App extends LessonApp {
         : 'Pick up each organ from the desk and put it in its place in your skeleton. It snaps in when you are close. Stuck? Press its name in Activity for a hint.'],
       functions: ['What does each organ do?', 'Drag each function card from the desk onto the dashed spot whose line points to the organ that does that job (or straight onto the organ).'],
       systems: ['Body systems', 'Your skeleton is complete. Each system lights up in turn: what does it do, and what does it need from the others?'],
-      quiz: ['Quiz', 'Ten questions in Activity. Your score goes on the class board.'],
     }[mode];
     this.state.explain = { title: text[0], text: text[1] };
     this.refresh();
@@ -268,27 +266,9 @@ class App extends LessonApp {
     return { id, def, t };
   }
 
-  // ───────────── quiz ─────────────
-
-  quizAnswer(k) {
-    const i = this.state.quizAt;
-    if (this.state.quiz[i] != null) return;
-    this.state.quiz[i] = k;
-    sound[k === QUIZ[i].answer ? 'bond' : 'refuse']();
-  }
-
-  quizNext() {
-    this.state.quizAt = Math.min(QUIZ.length, this.state.quizAt + 1);
-    if (this.state.quizAt === QUIZ.length) sound.power();
-  }
-
-  quizRestart() {
-    this.state.quiz = QUIZ.map(() => null);
-    this.state.quizAt = 0;
-  }
-
-  quizScore(a = this.state.quiz) {
-    return a.reduce((n, x, i) => n + (x === QUIZ[i].answer ? 1 : 0), 0);
+  /** This lesson's pool of quiz questions (shared/quiz draws a random quiz from it). */
+  get quizPool() {
+    return QUIZ_POOL;
   }
 
   reveal() {
@@ -345,19 +325,6 @@ class App extends LessonApp {
       return { kind: 'notes', notes, revealed: !!d.rev };
     }
     if (d.mode === 'systems') return { kind: 'systems', system: d.sys ?? null };
-    if (d.mode === 'quiz') {
-      const perQ = QUIZ.map(() => ({ n: 0, right: 0 }));
-      const people = all.map((p) => {
-        const a = p.st.qa ?? [];
-        a.forEach((x, i) => {
-          if (x == null || !perQ[i]) return;
-          perQ[i].n++;
-          if (x === QUIZ[i].answer) perQ[i].right++;
-        });
-        return { name: p.name, color: p.color, me: p.me, score: this.quizScore(QUIZ.map((_, i) => a[i] ?? null)), done: a.filter((x) => x != null).length };
-      }).sort((a, b) => b.score - a.score);
-      return { kind: 'quiz', people, perQ, revealed: !!d.rev };
-    }
     return {
       kind: d.mode === 'functions' ? 'functions' : 'build',
       level: d.level,
@@ -462,7 +429,6 @@ class App extends LessonApp {
       c: b?.matched ?? 0,
       cn: b?.activeCards.length ?? 0,
       cw: b?.cardWrong ?? 0,
-      qa: s.quiz,
     };
   }
 

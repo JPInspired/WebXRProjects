@@ -1,5 +1,5 @@
-// Identifying Organs: the organs, their places and jobs, the body systems, the sticky notes and the quiz.
-// The sticky notes and quiz follow the original Inspired Education lesson plan.
+// Identifying Organs: the organs, their places and jobs, the body systems, the sticky notes. (The quiz pool is in quiz.js.)
+// The sticky notes follow the original Inspired Education lesson plan.
 
 export const LEVELS = [['core', 'Core'], ['advanced', 'Advanced']];
 
@@ -162,21 +162,6 @@ export const DISCUSS = [
 // ───────────── sticky notes (from the lesson plan's starter) ─────────────
 
 export const NOTES_TASK = 'On one sticky note, the name of an organ. On another, what it does. Stick both next to each other on the board.';
-
-// ───────────── quiz (from the lesson plan) ─────────────
-
-export const QUIZ = [
-  { q: 'What is the main function of the small intestine?', options: ['Pump blood around the body', 'Absorb nutrients from food', 'Store urine', 'Produce red blood cells'], answer: 1 },
-  { q: 'What is the role of the large intestine?', options: ['Absorb oxygen into the blood', 'Break down proteins', 'Absorb water and form faeces', 'Pump waste out of the body'], answer: 2 },
-  { q: 'How many kidneys does a healthy human usually have?', options: ['One', 'Two', 'Three', 'Four'], answer: 1 },
-  { q: 'Which organ is responsible for filtering waste from the blood to make urine?', options: ['Liver', 'Bladder', 'Kidney', 'Lung'], answer: 2 },
-  { q: 'What is the main job of the brain?', options: ['Pump blood', 'Control thoughts, emotions, and movement', 'Store waste', 'Produce hormones'], answer: 1 },
-  { q: 'Which part of the body is directly controlled by the diaphragm?', options: ['Digestion', 'Circulation', 'Breathing', 'Vision'], answer: 2 },
-  { q: 'What does the heart do?', options: ['Break down food', 'Produce digestive juices', 'Pump blood around the body', 'Control movement'], answer: 2 },
-  { q: 'Where is urine stored before it leaves the body?', options: ['Kidney', 'Urethra', 'Bladder', 'Liver'], answer: 2 },
-  { q: 'What happens to food in the stomach?', options: ['It is absorbed into the blood', 'It is stored as fat', 'It is mixed with acids and broken down', 'It is turned into urine'], answer: 2 },
-  { q: 'What organ separates the chest cavity from the abdomen and helps with breathing?', options: ['Bladder', 'Diaphragm', 'Heart', 'Spine'], answer: 1 },
-];
 
 // ───────────── ask the doctor ─────────────
 
