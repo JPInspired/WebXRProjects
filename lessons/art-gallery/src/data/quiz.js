@@ -93,6 +93,120 @@ export const QUIZ_POOL = {
         'Nowhere, Klimt was first'
       ],
       answer: 1
+    },
+    {
+      type: 'mc',
+      q: 'Who painted The Starry Night?',
+      options: [
+        'Claude Monet',
+        'Vincent van Gogh',
+        'Edvard Munch',
+        'Georges Seurat'
+      ],
+      answer: 1
+    },
+    {
+      type: 'mc',
+      q: 'Who painted the Mona Lisa?',
+      options: [
+        'Leonardo da Vinci',
+        'Sandro Botticelli',
+        'Johannes Vermeer',
+        'Francisco Goya'
+      ],
+      answer: 0
+    },
+    {
+      type: 'mc',
+      q: 'Which painting shows a goddess arriving on the shore on a shell?',
+      options: [
+        'The Birth of Venus',
+        'The Starry Night',
+        'Girl with a Pearl Earring',
+        'The Fighting Temeraire'
+      ],
+      answer: 0
+    },
+    {
+      type: 'mc',
+      q: 'Monet painted his garden pond about 250 times. What kind of painting is Water Lilies?',
+      options: [
+        'Impressionist',
+        'Surrealist',
+        'Renaissance',
+        'Neoclassical'
+      ],
+      answer: 0
+    },
+    {
+      type: 'mc',
+      q: 'The Scream: what is the figure really doing?',
+      options: [
+        'Covering its ears',
+        'Calling for help',
+        'Running away',
+        'Singing loudly'
+      ],
+      answer: 0
+    },
+    {
+      type: 'tf',
+      q: 'Girl with a Pearl Earring is a portrait of a real, named person.',
+      answer: false
+    },
+    {
+      type: 'mc',
+      q: 'Which artist made The Great Wave off Kanagawa?',
+      options: [
+        'Hokusai',
+        'Seurat',
+        'Turner',
+        'Klimt'
+      ],
+      answer: 0
+    },
+    {
+      type: 'mc',
+      q: 'Where did Van Gogh paint The Starry Night?',
+      options: [
+        'In a hospital in the south',
+        'On a ship in a storm',
+        'In a gallery in Paris',
+        'In a Dutch windmill'
+      ],
+      answer: 0
+    },
+    {
+      type: 'tf',
+      q: 'The Third of May 1808 shows soldiers who fought for glory and honour.',
+      answer: false
+    },
+    {
+      type: 'mc',
+      q: 'Which painting is by far the biggest of the twelve?',
+      options: [
+        'Mona Lisa',
+        'The Night Watch',
+        'The Great Wave off Kanagawa',
+        'The Scream'
+      ],
+      answer: 1
+    },
+    {
+      type: 'mc',
+      q: 'Which painting shows Parisians relaxing on an island in the River Seine?',
+      options: [
+        'A Sunday on La Grande Jatte',
+        'The Fighting Temeraire',
+        'The Third of May 1808',
+        'The Birth of Venus'
+      ],
+      answer: 0
+    },
+    {
+      type: 'tf',
+      q: 'Rembrandt painted The Night Watch in the 1600s.',
+      answer: true
     }
   ]
 };
