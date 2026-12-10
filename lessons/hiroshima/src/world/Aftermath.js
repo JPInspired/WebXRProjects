@@ -84,7 +84,13 @@ function charredFigures(r) {
   ].map(([x, z]) => [x, z, ROAD, 1]).concat([
     [-157.4, -60], [-142.6, -57.5], // the stem's pavements
     [-230, -67.4], [-48, -67.4], [-180, -88.6], [-110, -88.6], [-30, -88.6], // and the main span's, between the shadows
-  ].map(([x, z]) => [x, z, PAVEMENT, 0.55]));
+  ].map(([x, z]) => [x, z, PAVEMENT, 0.55])).concat([
+    // the riverbanks, where many fled for water: along the top of the embankments, a little back from the edge
+    [-14.5, -52], [-14.5, -34], [-14.5, -14], [-14.5, 8], [-14.5, 28], [-14.5, 50], // the Motoyasu's east bank, by the hall
+    [-14.5, -100], [-14.5, -116], [-14.5, -132], // the Ota's east bank
+    [-75.5, -46], [-75.5, -24], [-75.5, 0], [-75.5, 24], [-75.5, 48], // the island's east shore
+    [-226.5, -40], [-226.5, -10], [-226.5, 22], // the island's west shore
+  ].map(([x, z]) => [x, z, 0, 1]));
   const ash = []; // (a pale scorch of ash round each one, so they show against the dark road)
   for (const [x, z, y, k] of spots) {
     out.push(base[r() < 0.5 ? 0 : 1].clone().scale(1.15, 1.15, 1.15).rotateY(r() * Math.PI * 2).translate(x, y, z));
