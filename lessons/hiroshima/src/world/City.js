@@ -1220,7 +1220,7 @@ export class City {
 
   /**
    * The street furniture: a pole with a cross-arm every 26 m along the side streets (on alternate sides, with wires between them, as the
-   * city's electric and telephone lines ran), and the tram stops along Aioi-dori (a raised platform on each pavement and a sign).
+   * city's electric and telephone lines ran), and the tram stops along Aioi-dori (a sign on each pavement).
    * The poles fall with the blast like the houses, and the wires snap as the wave reaches them (see addWires).
    */
   furniture(e, era) {
@@ -1323,17 +1323,16 @@ export class City {
       top.receiveShadow = kerb.receiveShadow = true;
       group.add(top, kerb);
     }
-    // the tram stops (where the trams wait: see update): a platform and a blue sign on each pavement
-    const platforms = [], masts = [], signs = [];
+    // the tram stops (where the trams wait: see update): a blue sign on a mast on each pavement (the pavement is the platform)
+    const masts = [], signs = [];
     for (const x of TRAM_STOPS) {
       for (const side of [-1, 1]) {
         const z = A.z + side * (A.w / 2 - 1.5);
-        platforms.push(new THREE.BoxGeometry(14, 0.2, 2).translate(x, 0.1, z));
         masts.push(new THREE.CylinderGeometry(0.06, 0.06, 2.8, 6).translate(x + 5, 1.5, z));
         signs.push(new THREE.BoxGeometry(0.1, 0.7, 0.9).translate(x + 5, 2.9, z));
       }
     }
-    group.add(new THREE.Mesh(mergeGeometries(platforms, false), M.deck), new THREE.Mesh(mergeGeometries(masts, false), M.pole), new THREE.Mesh(mergeGeometries(signs, false), M.stopSign));
+    group.add(new THREE.Mesh(mergeGeometries(masts, false), M.pole), new THREE.Mesh(mergeGeometries(signs, false), M.stopSign));
 
     // ───── the small things along Aioi-dori's pavements ─────
     const stops = TRAM_STOPS;
@@ -1396,7 +1395,7 @@ export class City {
       const sh = shelterGeometries(), shelterFrame = [], shelterGlass = [];
       for (const x of stops) for (const side of [-1, 1]) {
         const z = A.z + side * (A.w / 2 - 1.5);
-        for (const [list, src] of [[shelterFrame, sh.frame], [shelterGlass, sh.glass]]) for (const g of src) { const c = g.clone(); if (side > 0) c.rotateY(Math.PI); c.translate(x - 1, 0.2, z); list.push(c); }
+        for (const [list, src] of [[shelterFrame, sh.frame], [shelterGlass, sh.glass]]) for (const g of src) { const c = g.clone(); if (side > 0) c.rotateY(Math.PI); c.translate(x - 1, KB, z); list.push(c); }
       }
       group.add(new THREE.Mesh(mergeFlat(shelterFrame), M.pole), new THREE.Mesh(mergeFlat(shelterGlass), M.glassPane));
     }

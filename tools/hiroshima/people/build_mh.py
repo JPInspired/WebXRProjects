@@ -15,8 +15,8 @@ SPECS = {
   'young':   dict(clip='f_walk_neutral', hair_from='Japanese_OldTradWoman_01', hair_from_height=1.42, fbx='Japanese_YoungTradWoman_01', skin='young', hair=(0.06, 0.045, 0.04), kimono=S((0.58, 0.17, 0.18)), glasses=False, height=1.50),
   'oldw45':  dict(clip='f_walk_slow_01', fbx='Japanese_OldTradWoman_01', skin='old', hair=S((0.76, 0.75, 0.73)), kimono=S((0.27, 0.30, 0.25)), glasses=False, height=1.42),
   'oldw':    dict(clip='f_walk_slow_01', fbx='Japanese_OldTradWoman_01', skin='old', hair=(0.62, 0.61, 0.60), kimono=S((0.30, 0.40, 0.45)), glasses=False, height=1.42),
-  'yak1':    dict(clip='m_walk_neutral', fbx='Japanese_OldYakuzaGuy_01', skin='man', hair=None, kimono=None, glasses=False, height=1.70),
-  'yak2':    dict(clip='m_walk_neutral', fbx='Japanese_OldYakuzaGuy_02', skin='man', hair=None, kimono=None, glasses=False, height=1.70),
+  'yak1':    dict(deep_cull=True, clip='m_walk_neutral', fbx='Japanese_OldYakuzaGuy_01', skin='man', hair=None, kimono=None, glasses=False, height=1.70),
+  'yak2':    dict(deep_cull=True, clip='m_walk_neutral', fbx='Japanese_OldYakuzaGuy_02', skin='man', hair=None, kimono=None, glasses=False, height=1.70),
 }
 TARGET = {'body': int(os.environ.get('BODYT', '2600')), 'cloth': 1900, 'hair': 900, 'boots': 300, 'eyes': 300, 'glasses': 400, 'brow': 192}  # triangles each part is reduced to
 TILE = {'body': 1024, 'cloth': 512, 'hair': 256, 'boots': 256, 'eyes': 128, 'brow': 128, 'glasses': 128}
@@ -52,14 +52,14 @@ def skin_tone(rgb, tone):
     mean = rgb.reshape(-1, 3)[lum(rgb).reshape(-1) > 0.05].mean(0)
     return np.clip(rgb * (np.array(tone, dtype=np.float32) / np.maximum(mean, 1e-4)), 0, 1)
 
-def cull_body(body, arm):
+def cull_body(body, arm, deep=False):
     bm = bmesh.new(); bm.from_mesh(body.data)
     names = {vg.index: vg.name for vg in body.vertex_groups}
     lay = bm.verts.layers.deform.active
     def dom(v):
         d = v[lay]; 
         return names[max(d.keys(), key=lambda g: d[g])] if d else ''
-    cut = lambda n: n.startswith(('pelvis', 'spine_01', 'spine_02', 'upperarm', 'thigh', 'Root'))
+    cut = lambda n: n.startswith(('pelvis', 'spine_01', 'spine_02', 'upperarm', 'thigh', 'Root') + (('spine_03', 'lowerarm', 'calf') if deep else ()))  # (deep: the suits cover arms and legs to the wrist and ankle, and the simplified cloth would let the skin show through)
     dead = {v.index for v in bm.verts if cut(dom(v))}
     kill = [f for f in bm.faces if all(v.index in dead for v in f.verts)]
     bmesh.ops.delete(bm, geom=kill, context='FACES_ONLY')
@@ -126,7 +126,7 @@ def build(key):
         size = TILE['cloth'] if k == 'cloth' else TILE[k]
         tiles.append((o.name, resize(a, size))); order.append((o, size))
         o.data.materials.clear()
-    body = next(o for o in keep if o['kind'] == 'body'); cull_body(body, arm)
+    body = next(o for o in keep if o['kind'] == 'body'); cull_body(body, arm, spec.get("deep_cull", False))
     for o in keep:
         ratio = min(1.0, TARGET[o['kind']] / tris(o))
         protect = None
