@@ -114,12 +114,14 @@ def build(key):
         rgb = a[..., :3]
         if k == 'body': rgb = skin_tone(rgb, SKIN[spec['skin']])
         elif k == 'hair' and spec['hair']: rgb = recolour(rgb, spec['hair'])
-        elif k == 'eyes': rgb = np.ones_like(rgb) * np.array(S((0.14, 0.09, 0.07)), dtype=np.float32)
+        elif k == 'eyes': rgb = rgb * 0.8  # (the real eye picture: white of the eye, brown iris, dark pupil)
+        elif k == 'brow': rgb = rgb * 0.55
         elif k == 'boots': rgb = recolour(rgb, S((0.10, 0.08, 0.07)))
         elif k == 'glasses': rgb = recolour(rgb, S((0.12, 0.11, 0.10)))
         elif k == 'cloth' and 'kimono' in o.name.lower(): rgb = recolour(rgb, spec['kimono'])
         elif k == 'cloth': rgb = rgb * 0.7  # (the suits come out lighter here than in MakeHuman)
         a = a.copy(); a[..., :3] = rgb
+        if k == 'brow': a[..., 3] = np.clip(a[..., 3] * 4.0, 0, 1)  # (thin strokes shrunk to a small tile fade, and the cut-out drops them: make them solid)
         if k not in ('hair', 'brow', 'glasses'): a[..., 3] = 1.0
         size = TILE['cloth'] if k == 'cloth' else TILE[k]
         tiles.append((o.name, resize(a, size))); order.append((o, size))
@@ -141,6 +143,8 @@ def build(key):
     atlas, placed = pack_atlas(tiles, size=1024, big=body.name)
     # one slot per part, so the join keeps which part is which; then each part's UVs go into its own tile
     for o, size in order:
+        while len(o.data.uv_layers) > 1: o.data.uv_layers.remove(o.data.uv_layers[-1])
+        o.data.uv_layers[0].name = 'UVMap'  # (one name for all, or the join keeps the pictures' places of only one part and the rest sample a corner)
         o.data.materials.append(bpy.data.materials.new('p_' + o.name))
         for p in o.data.polygons: p.material_index = 0
     sizes = {o.name: s for o, s in order}
