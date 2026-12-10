@@ -1191,7 +1191,6 @@ export class City {
     for (const other of Object.values(this.eras)) {
       if (other === shown) continue;
       for (const u of Object.values(other.ground.material.uniforms)) if (u.value?.isTexture && !keep.has(u.value)) u.value.dispose();
-      other.crowd?.sheet.texture.dispose(); // (and the faces of the townspeople: a 2048 by 1024 sheet each)
     }
   }
 
@@ -1539,7 +1538,7 @@ export class City {
     e.houses = houses; // (the blast moves these: see Blast.js)
     e.trees = this.trees(e, 'before');
     this.trams(e, 'before');
-    e.group.add((e.crowd = new Crowd('before', 100)).group); // (the townspeople on their way to work)
+    e.group.add((e.crowd = new Crowd('before')).group); // (the townspeople on their way to work)
     this.wires(e);
   }
 
@@ -2004,7 +2003,7 @@ export class City {
     this.trams(e, era);
     this.cars(e, era);
     this.traffic(e, era);
-    e.group.add((e.crowd = new Crowd(era, era === 'today' ? 120 : 110)).group);
+    e.group.add((e.crowd = new Crowd(era)).group);
     this.wires(e);
   }
 

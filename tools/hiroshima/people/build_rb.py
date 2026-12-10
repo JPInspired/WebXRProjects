@@ -7,6 +7,8 @@ SPECS = {
   'bm02_45': dict(dir='Business_Male_02', mode='man45'), 'bm02': dict(dir='Business_Male_02', mode='orig'),
   'm09': dict(dir='Male_Adult_09', mode='orig'), 'm10': dict(dir='Male_Adult_10', mode='orig'),
   'f03': dict(dir='Female_Adult_03', mode='orig'), 'f03_45': dict(dir='Female_Adult_03', mode='woman45'),
+  'cf1': dict(dir='Female_Child_01', mode='kid'), 'cm1': dict(dir='Male_Child_01', mode='kid'),
+  'cf1_45': dict(dir='Female_Child_01', mode='kid45'), 'cm1_45': dict(dir='Male_Child_01', mode='kid45'),
 }
 MAP = {'Bip01 Pelvis':'pelvis','Bip01 Spine':'spine_01','Bip01 Spine1':'spine_02','Bip01 Spine2':'spine_03','Bip01 Neck':'neck_01','Bip01 Head':'head'}
 for s, t in (('L','l'),('R','r')):
@@ -74,19 +76,81 @@ def woman_repaint(mesh_obj, body_slot, rgb):
     mesh.update()
     return out
 
+SKIN_WARM = np.array([0.93, 0.85, 0.74], dtype=np.float32)
+
+def kid_repaint(mesh_obj, kinds, tex, war, boy):
+    """Children: black hair and a warmer skin tone, in every era; in 1945 also plain wartime clothes (a dull blouse or shirt, dark indigo trousers or khaki shorts).
+    Painted where the bones say torso, arms and legs are (as for the women), and hair where the head's polygons are above the brows or behind the ears."""
+    mesh = mesh_obj.data
+    names = {vg.index: vg.name for vg in mesh_obj.vertex_groups}
+    wts = [{names[g.group]: g.weight for g in v.groups} for v in mesh.vertices]
+    ws = lambda d, ks: sum(x for n, x in d.items() if any(k in n for k in ks))
+    zs = np.array([v.co.z for v in mesh.vertices]); ys = np.array([v.co.y for v in mesh.vertices])
+    head = np.array([ws(d, ['Head']) > 0.5 for d in wts])
+    neck_z = zs[head].min()
+    cloth = np.array([ws(d, ['UpperArm','Forearm','Clavicle','Spine','Pelvis']) > 0.5 and ws(d, ['Hand','Finger','Neck','Head','Foot','Toe']) < 0.3 for d in wts]) & (zs < neck_z - 0.01)
+    leg = np.array([ws(d, ['Thigh','Calf']) > 0.5 and ws(d, ['Foot','Toe']) < 0.3 for d in wts])
+    hz = zs[head]; hy = ys[head]
+    zlo, zhi = hz.min(), hz.max(); ycen = (hy.min() + hy.max()) / 2
+    brow_z = zlo + (zhi - zlo) * 0.78
+    uv = mesh.uv_layers.active.data
+    hb, wb = tex['body'].shape[:2]; hh, wh = tex['head'].shape[:2]
+    m_top = np.zeros((hb, wb), dtype=bool); m_leg = np.zeros((hb, wb), dtype=bool); m_hair = np.zeros((hh, wh), dtype=bool)
+    slot = {k: kinds.index(k) for k in ('body', 'head')}
+    for poly in mesh.polygons:
+        vs = list(poly.vertices); ls = list(poly.loop_indices)
+        for k in range(1, len(vs) - 1):
+            idx = (0, k, k + 1); tv = [vs[i] for i in idx]; tuv = [uv[ls[i]].uv for i in idx]
+            if poly.material_index == slot['body']:
+                if all(cloth[v] for v in tv): raster(m_top, tuv)
+                elif all(leg[v] for v in tv): raster(m_leg, tuv)
+            elif poly.material_index == slot['head']:
+                cz = sum(zs[v] for v in tv) / 3; cy = sum(ys[v] for v in tv) / 3
+                if cz > brow_z or cy > ycen + 0.02 or cz < zlo + (zhi - zlo) * 0.08 and cy > ycen - 0.03: raster(m_hair, tuv)
+    body = tex['body'][..., :3]; headp = tex['head'][..., :3]
+    mx = body.max(-1); mn = body.min(-1); sat = (mx - mn) / np.maximum(mx, 1e-4); r_, g_, b_ = body[..., 0], body[..., 1], body[..., 2]
+    skin_b = (r_ > g_) & (g_ > b_ * 0.9) & (sat > 0.12) & (sat < 0.75) & (r_ - b_ > 0.08)
+    lum_b = body.mean(-1)
+    out = body.copy()
+    if war:
+        top = np.array([0.50, 0.47, 0.33] if boy else [0.76, 0.72, 0.62], dtype=np.float32)
+        low = np.array([0.24, 0.22, 0.14] if boy else [0.10, 0.12, 0.20], dtype=np.float32)
+        for m, col, lo in ((m_top & ~skin_b, top, 0.3), (m_leg & ~skin_b, low, 0.3)):
+            f = np.clip(0.55 + (lum_b - lum_b[m].mean()) * 1.6, 0.3, 1.5)[..., None]
+            out[m] = np.clip(col * f, 0, 1)[m]
+    sk = skin_b & ~m_top & ~m_leg if war else skin_b
+    out[sk] = np.clip(out[sk] * SKIN_WARM, 0, 1)
+    tex['body'][..., :3] = out
+    lum_h = headp.mean(-1)
+    outh = headp.copy()
+    outh[m_hair] = (np.clip(lum_h * 0.3, 0, 1)[..., None] * np.array([1.0, 0.88, 0.78], dtype=np.float32))[m_hair]
+    mxh = headp.max(-1); mnh = headp.min(-1); sath = (mxh - mnh) / np.maximum(mxh, 1e-4)
+    skin_h = (headp[..., 0] > headp[..., 2]) & ~m_hair & (sath > 0.1)
+    outh[skin_h] = np.clip(outh[skin_h] * SKIN_WARM, 0, 1)
+    tex['head'][..., :3] = outh
+
 def build(key):
     spec = SPECS[key]; d = f"{SP}/rb_chars/{spec['dir']}"
     reset()
     objs = import_fbx(f"{d}/{spec['dir']}.fbx")
     arm = [o for o in objs if o.type == 'ARMATURE'][0]; meshes = [o for o in objs if o.type == 'MESH']
+    for b in arm.data.bones:  # (the children's skeleton is the same, named Bip02: give it the adults' names)
+        if b.name.startswith('Bip02 '): b.name = 'Bip01 ' + b.name[6:]
+    for o in meshes:
+        for vg in o.vertex_groups:
+            if vg.name.startswith('Bip02 '): vg.name = 'Bip01 ' + vg.name[6:]
     mesh = join(meshes) if len(meshes) > 1 else meshes[0]
     kinds = [m.name.split('.')[0].split('_')[-1] for m in mesh.data.materials]
     pre = next(f for f in os.listdir(f"{d}/Textures") if f.endswith('_body_color.tga')).split('_body')[0]
     tex = {}
     for k in ('body', 'head', 'opacity'):
-        a, _ = load_px(f"{d}/Textures/{pre}_{k}_color.tga"); tex[k] = a
+        path = f"{d}/Textures/{pre}_{k}_color.tga"
+        if not os.path.exists(path):  # (the children have no cut-out picture: nothing of them is see-through)
+            tex[k] = np.ones_like(tex['body']); continue
+        a, _ = load_px(path); tex[k] = a
     if spec['mode'] == 'man45': tex['body'][..., :3] = man_repaint(tex['body'][..., :3])
     elif spec['mode'] == 'woman45': tex['body'][..., :3] = woman_repaint(mesh, kinds.index('body'), tex['body'][..., :3])
+    elif spec['mode'] in ('kid', 'kid45'): kid_repaint(mesh, kinds, tex, spec['mode'] == 'kid45', spec['dir'].startswith('Male'))
     tiles = []
     for k in ('body', 'head', 'opacity'):
         a = resize(tex[k], TILE)
