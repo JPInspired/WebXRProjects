@@ -23,14 +23,13 @@ const WHITE_UV = whiteUV();
 const IRIS = [0x3a2416, 0x2a1a10, 0x45301e, 0x4a3a2c]; // the eye colours there are
 const NEAR_FACE = 24, EYE_CELL = 48; // where in the picture sheet the close-up faces and the eyeballs begin
 const NEAR = 12; // within this many metres a person is drawn with the sculpted head
-const FAR_FIGURE = 30; // beyond this many metres a skinned person is drawn with the simple version (about a fifth of the triangles): at that distance they are a few dozen pixels tall
 
 // The grown-ups are people with a skeleton made in Blender (models/*.glb, see tools/hiroshima/people): each moment has its own cast, with the heights people
 // had then. [file, how many walk the streets, how tall (m)]
 const MODELS = new Map();
 const model = (file) => { if (!MODELS.has(file)) MODELS.set(file, SkinnedFigure.load(new URL('../../models/' + file + '.glb', import.meta.url).toString())); return MODELS.get(file); };
 const FIGURES = {
-  before: [['bm02_45', 30, 1.6], ['f03_45', 24, 1.48], ['mh_young45', 8, 1.48], ['mh_oldw45', 8, 1.4], ['mh_yak1', 3, 1.62], ['mh_yak2', 3, 1.62]],
+  before: [['bm02_45', 30, 1.6], ['f03_45', 24, 1.48], ['mh_young', 8, 1.48], ['mh_oldw', 8, 1.4], ['mh_yak1', 3, 1.62], ['mh_yak2', 3, 1.62]],
   rebuilt: [['bm02', 22, 1.64], ['m10', 10, 1.64], ['f03_45', 18, 1.51], ['mh_young', 10, 1.51], ['mh_oldw', 6, 1.42], ['mh_yak1', 5, 1.66], ['mh_yak2', 5, 1.66]],
   today: [['bm02', 18, 1.72], ['m09', 12, 1.72], ['m10', 10, 1.7], ['f03', 22, 1.59], ['mh_young', 8, 1.58], ['mh_oldw', 4, 1.5], ['mh_yak1', 4, 1.7], ['mh_yak2', 4, 1.7]],
 };
@@ -713,16 +712,16 @@ export class Crowd {
         this.p.z -= Math.sin(w.yaw) * sway;
       }
       this.s.setScalar(w.scale);
-      let far = false;
+      let lod = 0;
       if (camera) { // (a sphere round the body, a little generous, so nobody pops in at the edge of the view)
         this.sphere.center.set(x, y + 0.9, z);
         this.sphere.radius = 2.5;
         const d2 = this.sphere.center.distanceToSquared(this.eye);
         if (d2 > 180 * 180 || !this.frustum.intersectsSphere(this.sphere)) continue;
-        far = d2 > FAR_FIGURE * FAR_FIGURE;
+        if (w.crowd) lod = w.crowd.level(d2);
       }
       this.m.compose(this.p, this.q, this.s);
-      if (w.crowd) { w.crowd.add(this.m, w.ph, w.rate, w.tint, far); continue; }
+      if (w.crowd) { w.crowd.add(this.m, w.ph, w.rate, w.tint, lod); continue; }
       const mesh = camera && this.sphere.center.distanceToSquared(this.eye) < NEAR * NEAR ? w.nearMesh : w.mesh, n = mesh.count++;
       mesh.setMatrixAt(n, this.m);
       mesh.geometry.attributes.gait.setXYZ(n, w.ph, w.speed > 0 ? w.type.amp * w.swing : 0, w.freq);

@@ -9,6 +9,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 // by tools/hiroshima/people) is sampled into the picture, and the model says how much ground one cycle covers ("walkStride").
 
 const FRAMES = 32;
+/** How far (metres) each level of detail is used: lod0, the model as it was made, within the first; lod1, a lighter copy, within the second; lod2, a very light one, beyond. */
+const REACH = [6, 30];
 
 export class SkinnedFigure {
   /** Loads a model and bakes its walk. */
@@ -19,14 +21,18 @@ export class SkinnedFigure {
   constructor(gltf) {
     this.scene = gltf.scene;
     this.parts = [];
-    this.lods = [[], []]; // the parts to draw close up ("lod0") and the much simpler ones for people far away ("lod1")
+    this.lods = [[], [], []]; // the parts of each level of detail (a level with several pictures is a group called lod0, lod1 or lod2 of several parts)
     this.scene.traverse((o) => {
       if (!o.isSkinnedMesh) return;
-      if (o.name !== 'lod0' && o.name !== 'lod1') throw new Error('every part of the model must be called lod0 or lod1, not ' + o.name);
+      let node = o;
+      while (node && !/^lod[012]$/.test(node.name)) node = node.parent;
+      if (!node) throw new Error('every part of the model must be in a node called lod0, lod1 or lod2, not ' + o.name);
+      const level = +node.name[3];
+      o.userData.level = level;
       this.parts.push(o);
-      this.lods[o.name === 'lod1' ? 1 : 0].push(o);
+      this.lods[level].push(o);
     });
-    if (!this.lods[0].length || !this.lods[1].length) throw new Error('the model needs both a lod0 and a lod1');
+    if (this.lods.some((l) => !l.length)) throw new Error('the model needs all of lod0, lod1 and lod2');
     const skeleton = this.parts[0].skeleton;
     if (this.parts.some((p) => p.skeleton !== skeleton)) throw new Error('the parts of the model must share one skeleton');
     this.skeleton = skeleton;
@@ -82,8 +88,8 @@ export class FigureCrowd {
   constructor(figure, count, time) {
     this.group = new THREE.Group();
     this.meshes = [];
-    this.sets = [[], []]; // the instanced meshes of each level of detail
-    this.n = [0, 0];
+    this.sets = [[], [], []]; // the instanced meshes of each level of detail
+    this.n = [0, 0, 0];
     this.materials = [];
     for (const part of figure.parts) {
       const src = part.material;
@@ -121,19 +127,27 @@ export class FigureCrowd {
       mesh.count = 0;
       this.group.add(mesh);
       this.meshes.push(mesh);
-      this.sets[part.name === 'lod1' ? 1 : 0].push(mesh);
+      mesh.userData.level = part.userData.level;
+      this.sets[part.userData.level].push(mesh);
       this.materials.push(m);
     }
   }
 
   reset() {
     for (const m of this.meshes) m.count = 0;
-    this.n = [0, 0];
+    this.n = [0, 0, 0];
   }
 
-  /** One person, drawn: where (a matrix), how far into the cycle (0 to 1), how fast (cycles per second), a little brightness variation, and whether they are far away (drawn with the simple version). */
-  add(matrix, phase, rate, tint, far) {
-    const lod = far ? 1 : 0, i = this.n[lod]++;
+  /** Which level of detail a person at this squared distance from the eye is drawn with. */
+  level(d2) {
+    let l = 0;
+    while (l < REACH.length && d2 > REACH[l] * REACH[l]) l++;
+    return l;
+  }
+
+  /** One person, drawn: where (a matrix), how far into the cycle (0 to 1), how fast (cycles per second), a little brightness variation, and the level of detail to draw them with (see level). */
+  add(matrix, phase, rate, tint, lod) {
+    const i = this.n[lod]++;
     for (const m of this.sets[lod]) {
       m.setMatrixAt(i, matrix);
       m.geometry.attributes.cycle.setXY(i, phase, rate);
@@ -143,7 +157,7 @@ export class FigureCrowd {
 
   flush() {
     for (const m of this.meshes) {
-      m.count = this.n[this.sets[1].includes(m) ? 1 : 0];
+      m.count = this.n[m.userData.level];
       m.instanceMatrix.needsUpdate = true;
       m.instanceColor.needsUpdate = true;
       m.geometry.attributes.cycle.needsUpdate = true;

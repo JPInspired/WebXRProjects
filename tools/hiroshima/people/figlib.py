@@ -20,6 +20,16 @@ def resize(a, size):
     bpy.data.images.remove(img)
     return out.reshape(size, size, 4)
 
+def scaled(a, w, h):
+    """The picture a (rows of pixels) made w by h."""
+    sh, sw = a.shape[:2]
+    if (sw, sh) == (w, h): return a
+    img = bpy.data.images.new("tmp", sw, sh, alpha=True)
+    img.pixels.foreach_set(a.ravel()); img.scale(w, h)
+    out = np.empty(w*h*4, dtype=np.float32); img.pixels.foreach_get(out)
+    bpy.data.images.remove(img)
+    return out.reshape(h, w, 4)
+
 def import_fbx(path):
     before = set(bpy.data.objects)
     bpy.ops.import_scene.fbx(filepath=path)
@@ -213,15 +223,15 @@ def add_walk(arm, clip_json, mapping, name='walk'):
     arm.animation_data.action.name = name
     return worst
 
-def add_lod(arm, mesh, target_tris=1100):
-    """A second, much simpler copy of the figure (same skeleton, weights and picture) for people far away: the model carries both, as 'lod0' and 'lod1'."""
-    lod = mesh.copy(); lod.data = mesh.data.copy(); lod.name = 'lod1'; mesh.name = 'lod0'
+def add_lod(arm, mesh, target_tris, name):
+    """A simpler copy of the figure (same skeleton, weights and picture) for people further away: the model carries its levels as lod0 (closest), lod1, lod2."""
+    lod = mesh.copy(); lod.data = mesh.data.copy(); lod.name = name
     bpy.context.scene.collection.objects.link(lod)
     for m in lod.modifiers:
         if m.type == 'ARMATURE': m.object = arm
     decimate(lod, target_tris / tris(mesh)); clear_normals(lod)
     lod.parent = arm
-    print("LOD", tris(mesh), "->", tris(lod), "tris")
+    print("LOD", name, tris(mesh), "->", tris(lod), "tris")
     return lod
 
 def export_glb(arm, mesh, path):

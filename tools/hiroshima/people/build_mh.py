@@ -7,23 +7,21 @@ MAP = {'Bip01 Pelvis':'pelvis','Bip01 Spine':'spine_01','Bip01 Spine1':'spine_02
 for s, t in (('L','l'),('R','r')):
     MAP.update({f'Bip01 {s} Clavicle':f'clavicle_{t}', f'Bip01 {s} UpperArm':f'upperarm_{t}', f'Bip01 {s} Forearm':f'lowerarm_{t}', f'Bip01 {s} Hand':f'hand_{t}', f'Bip01 {s} Thigh':f'thigh_{t}', f'Bip01 {s} Calf':f'calf_{t}', f'Bip01 {s} Foot':f'foot_{t}', f'Bip01 {s} Toe0':f'ball_{t}'})
 EX = "C:/Users/Joao.Pedro/Documents/makehuman/v1py3/exports"
-def S(c):  # (the pictures are handled as stored, so colours are used as they are)
-    return tuple(c)
-SKIN = {'young': S((0.80, 0.60, 0.47)), 'old': S((0.74, 0.54, 0.42)), 'man': S((0.72, 0.52, 0.40))}
 SPECS = {
-  'young45': dict(clip='f_walk_neutral', hair_from='Japanese_OldTradWoman_01', hair_from_height=1.42, fbx='Japanese_YoungTradWoman_01', skin='young', hair=S((0.18, 0.15, 0.14)), kimono=S((0.17, 0.20, 0.32)), glasses=False, height=1.50),
-  'young':   dict(clip='f_walk_neutral', hair_from='Japanese_OldTradWoman_01', hair_from_height=1.42, fbx='Japanese_YoungTradWoman_01', skin='young', hair=(0.06, 0.045, 0.04), kimono=S((0.58, 0.17, 0.18)), glasses=False, height=1.50),
-  'oldw45':  dict(clip='f_walk_slow_01', fbx='Japanese_OldTradWoman_01', skin='old', hair=S((0.76, 0.75, 0.73)), kimono=S((0.27, 0.30, 0.25)), glasses=False, height=1.42),
-  'oldw':    dict(clip='f_walk_slow_01', fbx='Japanese_OldTradWoman_01', skin='old', hair=(0.62, 0.61, 0.60), kimono=S((0.30, 0.40, 0.45)), glasses=False, height=1.42),
-  'yak1':    dict(deep_cull=True, clip='m_walk_neutral', fbx='Japanese_OldYakuzaGuy_01', skin='man', hair=None, kimono=None, glasses=False, height=1.70),
-  'yak2':    dict(deep_cull=True, clip='m_walk_neutral', fbx='Japanese_OldYakuzaGuy_02', skin='man', hair=None, kimono=None, glasses=False, height=1.70),
+  'young':   dict(clip='f_walk_neutral', hair_from='Japanese_OldTradWoman_01', hair_from_height=1.42, fbx='Japanese_YoungTradWoman_01', glasses=False, height=1.50),
+  'oldw':    dict(clip='f_walk_slow_01', fbx='Japanese_OldTradWoman_01', glasses=False, height=1.42),
+  'yak1':    dict(deep_cull=True, clip='m_walk_neutral', fbx='Japanese_OldYakuzaGuy_01', glasses=False, height=1.70),
+  'yak2':    dict(deep_cull=True, clip='m_walk_neutral', fbx='Japanese_OldYakuzaGuy_02', glasses=False, height=1.70),
 }
 TARGET = {'body': int(os.environ.get('BODYT', '2600')), 'cloth': 1900, 'hair': 900, 'boots': 300, 'eyes': 300, 'glasses': 400, 'brow': 192}  # triangles each part is reduced to
 TILE = {'body': 1024, 'cloth': 512, 'hair': 256, 'boots': 256, 'eyes': 128, 'brow': 128, 'glasses': 128}
-DROP = ('teeth', 'tongue', 'eyelash')
+DROP = ('teeth', 'tongue')  # (never drawn)
+FULL = {'body': 2048, 'cloth': 1024, 'hair': 1024, 'boots': 512, 'eyes': 512, 'brow': 512, 'lash': 512, 'glasses': 512}  # the longest side of each part's picture close up (your files are 2048 and 4096 for the body and suits)
+ALPHA = ('hair', 'brow', 'lash', 'glasses')  # (parts with a cut-out picture)
 
 def kind_of(name):
     n = name.lower()
+    if 'eyelash' in n: return 'lash'
     if 'hair' in n: return 'hair'
     if 'eyebrow' in n: return 'brow'
     if 'boots' in n: return 'boots'
@@ -39,18 +37,6 @@ def diffuse_path(mesh):
             p = bpy.path.abspath(nd.image.filepath)
             if not any(t in os.path.basename(p).lower() for t in ('norm', 'nrm', 'spec')) and os.path.exists(p): return p
     raise RuntimeError('no diffuse for ' + mesh.name)
-
-def lum(rgb): return (rgb*np.array([0.3, 0.59, 0.11], dtype=np.float32)).sum(-1, keepdims=True)
-
-def recolour(rgb, target, keep=1.0):
-    """Gives the picture the target colour but keeps its light and dark (its pattern)."""
-    l = lum(rgb); l = l / max(float(l.mean()), 1e-4)
-    return np.clip(np.array(target, dtype=np.float32)*np.clip(l, 0.2, 2.0)*keep, 0, 1)
-
-def skin_tone(rgb, tone):
-    """Shifts the skin to the wanted tone by one multiplication per colour, so every detail of the picture stays."""
-    mean = rgb.reshape(-1, 3)[lum(rgb).reshape(-1) > 0.05].mean(0)
-    return np.clip(rgb * (np.array(tone, dtype=np.float32) / np.maximum(mean, 1e-4)), 0, 1)
 
 def cull_body(body, arm, deep=False):
     bm = bmesh.new(); bm.from_mesh(body.data)
@@ -93,6 +79,43 @@ def swap_hair(arm, meshes, donor_fbx, donor_height):
         if kind_of(o.name) == 'hair': bpy.data.objects.remove(o)
     return kept + [hair]
 
+def eye_picture(size):
+    """An eye, painted: off-white, a brown iris with a darker rim, a black pupil. The tile reaches one eyeball's radius each way from its middle."""
+    v, u = np.mgrid[0:size, 0:size].astype(np.float32); d = np.hypot((u + 0.5) / size - 0.5, (v + 0.5) / size - 0.5) * 2
+    a = np.ones((size, size, 4), dtype=np.float32); a[..., :3] = (0.88, 0.85, 0.80)
+    iris = d < 0.46; a[iris, :3] = (0.22, 0.13, 0.07)
+    a[(d > 0.40) & iris, :3] = (0.09, 0.06, 0.04)
+    a[d < 0.19, :3] = (0.02, 0.015, 0.01)
+    return a
+
+def fit_eye_uvs(o):
+    """The export's eyeball map has the front of the eye at a plain corner of its picture (so the iris never faces forward). Looking from the front (-Y), put each eyeball's
+    front straight onto the middle of the painted tile instead."""
+    vs = o.data.vertices
+    uv = {}
+    for side in (-1, 1):
+        ids = [v.index for v in vs if side * v.co.x > 0]
+        c = sum((vs[i].co for i in ids), Vector()) / len(ids); r = max((vs[i].co - c).length for i in ids)
+        for i in ids: uv[i] = (0.5 + (vs[i].co.x - c.x) / (2 * r), 0.5 + (vs[i].co.z - c.z) / (2 * r))
+    uvl = o.data.uv_layers.active.data
+    for p in o.data.polygons:
+        for l, i in zip(p.loop_indices, p.vertices): uvl[l].uv = uv[i]
+
+def full_part(o, key):
+    """A part exactly as exported: its own mesh (every triangle) and its own picture (at most FULL pixels along the longest side), in a material of its own."""
+    k = kind_of(o.name)
+    a = eye_picture(FULL[k]) if k == 'eyes' else load_px(diffuse_path(o))[0]
+    sh, sw = a.shape[:2]; f = min(1.0, FULL[k] / max(sw, sh))
+    a = scaled(a, max(1, round(sw * f)), max(1, round(sh * f)))
+    if k not in ALPHA: a = a.copy(); a[..., 3] = 1.0
+    c = o.copy(); c.data = o.data.copy(); bpy.context.scene.collection.objects.link(c); c.name = 'full_' + o.name
+    c.data.materials.clear()
+    c.data.materials.append(atlas_material(f'{key}_{o.name}', a, f"{SP}/glb/mh_{key}_{o.name}.png", alpha=k in ALPHA))
+    for p in c.data.polygons: p.material_index = 0
+    while len(c.data.uv_layers) > 1: c.data.uv_layers.remove(c.data.uv_layers[-1])
+    c.data.uv_layers[0].name = 'UVMap'  # (one name for all, or the join keeps the places of only one part's pictures)
+    return c
+
 def build(key):
     spec = SPECS[key]
     reset()
@@ -107,20 +130,18 @@ def build(key):
         n = o.name.lower()
         if any(d in n for d in DROP) or (not spec['glasses'] and 'glasses' in n): bpy.data.objects.remove(o); continue
         keep.append(o)
-    tiles = []; order = []; kinds_used = {}
+    for o in keep:
+        if kind_of(o.name) == 'eyes': fit_eye_uvs(o)
+    # lod0, close up: the export itself, every part with its own picture
+    lod0 = join([full_part(o, key) for o in keep]); lod0.name = 'lod0'
+    clear_normals(lod0)
+    # lod1 and lod2, further away: the parts simplified, their pictures shrunk into one
+    lashes = [o for o in keep if kind_of(o.name) == 'lash']; keep = [o for o in keep if kind_of(o.name) != 'lash']
+    for o in lashes: bpy.data.objects.remove(o)  # (the lashes are too fine to show from there)
+    tiles = []; order = []
     for o in keep:
         k = kind_of(o.name); o['kind'] = k
-        a, _ = load_px(diffuse_path(o))
-        rgb = a[..., :3]
-        if k == 'body': rgb = skin_tone(rgb, SKIN[spec['skin']])
-        elif k == 'hair' and spec['hair']: rgb = recolour(rgb, spec['hair'])
-        elif k == 'eyes': rgb = np.ones_like(rgb) * np.array(S((0.10, 0.07, 0.06)), dtype=np.float32)  # (plain dark eyes: the export's eye picture shows a pale blue-grey white and no iris from the front)
-        elif k == 'brow': rgb = rgb * 0.8
-        elif k == 'boots': rgb = recolour(rgb, S((0.10, 0.08, 0.07)))
-        elif k == 'glasses': rgb = recolour(rgb, S((0.12, 0.11, 0.10)))
-        elif k == 'cloth' and 'kimono' in o.name.lower(): rgb = recolour(rgb, spec['kimono'])
-        elif k == 'cloth': rgb = rgb * 0.7  # (the suits come out lighter here than in MakeHuman)
-        a = a.copy(); a[..., :3] = rgb
+        a = (eye_picture(TILE[k]) if k == 'eyes' else load_px(diffuse_path(o))[0]).copy()
         if k == 'brow': a[..., 3] = np.clip(a[..., 3] * 2.0, 0, 1)  # (thin strokes shrunk to a small tile fade, and the cut-out drops them: make them solid)
         if k not in ('hair', 'brow', 'glasses'): a[..., 3] = 1.0
         size = TILE['cloth'] if k == 'cloth' else TILE[k]
@@ -155,11 +176,11 @@ def build(key):
     mesh.data.materials.clear(); mesh.data.materials.append(atlas_material(key, atlas, f"{SP}/glb/mh_{key}_atlas.png"))
     for p in mesh.data.polygons: p.material_index = 0
     if spec.get('clip'): add_walk(arm, f"{SP}/clips/{spec['clip']}.json", MAP)
-    select_only([mesh]); mesh.parent = arm
-    lod = add_lod(arm, mesh)
-    if os.environ.get('PREVIEW'): render_preview(mesh, f"{SP}/pre_mh_{key}.png")
+    mesh.name = 'lod1'
+    select_only([mesh]); mesh.parent = arm; lod0.parent = arm
+    far = add_lod(arm, mesh, 1100, 'lod2')
     out = f"{SP}/glb/mh_{key}.glb"
-    export_glb(arm, [mesh, lod], out)
+    export_glb(arm, [lod0, mesh, far], out)
     zz = [v.co.z for v in mesh.data.vertices]; print('RANGE', min(zz), max(zz), sum(1 for z in zz if z > 2))
-    print("BUILT", key, "->", tris(mesh), "tris", round(os.path.getsize(out)/1024), "KB")
+    print("BUILT", key, "->", tris(lod0), tris(mesh), tris(far), "tris", round(os.path.getsize(out)/1024), "KB")
 for k in keys: build(k)
