@@ -112,9 +112,10 @@ def build(key):
     clip = os.environ.get('CLIP')
     if clip: add_walk(arm, f"{SP}/clips/{'f' if spec['dir'].startswith('Female') else 'm'}_{clip}.json", MAP)
     select_only([mesh]); mesh.parent = arm
+    lod = add_lod(arm, mesh)
     if os.environ.get('PREVIEW'): render_preview(mesh, f"{SP}/pre_{key}.png")
     out = f"{SP}/glb/{key}.glb"
-    export_glb(arm, mesh, out)
+    export_glb(arm, [mesh, lod], out)
     print("BUILT", key, before, "->", tris(mesh), "tris", round(os.path.getsize(out)/1024), "KB")
 RATIO = float(os.environ.get('RATIO', '0.5'))
 for k in keys: build(k)

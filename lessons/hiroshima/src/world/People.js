@@ -23,6 +23,7 @@ const WHITE_UV = whiteUV();
 const IRIS = [0x3a2416, 0x2a1a10, 0x45301e, 0x4a3a2c]; // the eye colours there are
 const NEAR_FACE = 24, EYE_CELL = 48; // where in the picture sheet the close-up faces and the eyeballs begin
 const NEAR = 12; // within this many metres a person is drawn with the sculpted head
+const FAR_FIGURE = 30; // beyond this many metres a skinned person is drawn with the simple version (about a fifth of the triangles): at that distance they are a few dozen pixels tall
 
 // The grown-ups are people with a skeleton made in Blender (models/*.glb, see tools/hiroshima/people): each moment has its own cast, with the heights people
 // had then. [file, how many walk the streets, how tall (m)]
@@ -712,13 +713,16 @@ export class Crowd {
         this.p.z -= Math.sin(w.yaw) * sway;
       }
       this.s.setScalar(w.scale);
+      let far = false;
       if (camera) { // (a sphere round the body, a little generous, so nobody pops in at the edge of the view)
         this.sphere.center.set(x, y + 0.9, z);
         this.sphere.radius = 2.5;
-        if (this.sphere.center.distanceToSquared(this.eye) > 180 * 180 || !this.frustum.intersectsSphere(this.sphere)) continue;
+        const d2 = this.sphere.center.distanceToSquared(this.eye);
+        if (d2 > 180 * 180 || !this.frustum.intersectsSphere(this.sphere)) continue;
+        far = d2 > FAR_FIGURE * FAR_FIGURE;
       }
       this.m.compose(this.p, this.q, this.s);
-      if (w.crowd) { w.crowd.add(this.m, w.ph, w.rate, w.tint); continue; }
+      if (w.crowd) { w.crowd.add(this.m, w.ph, w.rate, w.tint, far); continue; }
       const mesh = camera && this.sphere.center.distanceToSquared(this.eye) < NEAR * NEAR ? w.nearMesh : w.mesh, n = mesh.count++;
       mesh.setMatrixAt(n, this.m);
       mesh.geometry.attributes.gait.setXYZ(n, w.ph, w.speed > 0 ? w.type.amp * w.swing : 0, w.freq);

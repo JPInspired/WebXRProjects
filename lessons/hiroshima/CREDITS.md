@@ -57,7 +57,7 @@ The coloured figures that show the others in a class session are [Kenney](https:
 
 ## The townspeople (10 Dec 2026)
 
-Every grown-up in the crowd is a person with a skeleton (`models/*.glb`); the walk of everyone is recorded motion from the Rocketbox library (inside their glb; `src/world/SkinnedFigures.js` plays it). They are built by `tools/hiroshima/people` (Blender): reduced to 3,400 to 6,200 triangles, all pictures packed into one WebP picture each.
+Every grown-up in the crowd is a person with a skeleton (`models/*.glb`); the walk of everyone is recorded motion from the Rocketbox library (inside their glb; `src/world/SkinnedFigures.js` plays it). They are built by `tools/hiroshima/people` (Blender): reduced to 3,400 to 6,200 triangles (plus a 1,100-triangle copy for people far away), all pictures packed into one WebP picture each.
 
 - `bm02*.glb`, `m09.glb`, `m10.glb`, `f03*.glb`: **Microsoft Rocketbox Avatar Library** (Business_Male_02, Male_Adult_09, Male_Adult_10, Female_Adult_03), **MIT licence**, copyright Microsoft Corporation (github.com/microsoft/Microsoft-Rocketbox). They walk with the library's own motion-capture walks (`m_walk_neutral`, `f_walk_neutral` and `f_walk_slow_01`, same MIT licence), put on our skeletons in Blender; the MakeHuman people use them too. The `_45` versions are recoloured for 1945 (khaki suit; cream blouse and indigo trousers, wider legs). The MIT licence text must stay with these files.
 - `mh_*.glb`: made by the owner in MakeHuman: the model and its skin, eyes, kimono, ankle boots and suits are **CC0**. The hair of the two men (`hair_04`, by culturalibre) is **CC-BY**: credit culturalibre. The young woman wears the old woman's hair (`hair1`, **CC0**), fitted to her head.

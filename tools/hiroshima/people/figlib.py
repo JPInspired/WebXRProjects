@@ -213,8 +213,20 @@ def add_walk(arm, clip_json, mapping, name='walk'):
     arm.animation_data.action.name = name
     return worst
 
+def add_lod(arm, mesh, target_tris=1100):
+    """A second, much simpler copy of the figure (same skeleton, weights and picture) for people far away: the model carries both, as 'lod0' and 'lod1'."""
+    lod = mesh.copy(); lod.data = mesh.data.copy(); lod.name = 'lod1'; mesh.name = 'lod0'
+    bpy.context.scene.collection.objects.link(lod)
+    for m in lod.modifiers:
+        if m.type == 'ARMATURE': m.object = arm
+    decimate(lod, target_tris / tris(mesh)); clear_normals(lod)
+    lod.parent = arm
+    print("LOD", tris(mesh), "->", tris(lod), "tris")
+    return lod
+
 def export_glb(arm, mesh, path):
-    select_only([arm, mesh], active=arm)
+    meshes = mesh if isinstance(mesh, list) else [mesh]
+    select_only([arm] + meshes, active=arm)
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_apply=False, export_animations=bool(arm.animation_data and arm.animation_data.action), export_animation_mode='ACTIONS', export_nla_strips=False, export_skins=True, export_extras=True,
         export_yup=True, export_image_format=os.environ.get('IMGFMT', 'WEBP'), export_image_quality=85, export_materials='EXPORT', export_normals=True, export_texcoords=True, export_cameras=False, export_lights=False)
 
