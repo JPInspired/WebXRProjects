@@ -109,6 +109,8 @@ def build(key):
     mesh.data.materials.clear()
     mesh.data.materials.append(atlas_material(key, atlas, f"{SP}/glb/{key}_atlas.png"))
     for p in mesh.data.polygons: p.material_index = 0
+    clip = os.environ.get('CLIP')
+    if clip: add_walk(arm, f"{SP}/clips/{'f' if spec['dir'].startswith('Female') else 'm'}_{clip}.json", MAP)
     select_only([mesh]); mesh.parent = arm
     if os.environ.get('PREVIEW'): render_preview(mesh, f"{SP}/pre_{key}.png")
     out = f"{SP}/glb/{key}.glb"

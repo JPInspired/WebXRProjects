@@ -133,9 +133,75 @@ def atlas_material(name, atlas, path_png, alpha=True):
         nt.links.new(tn.outputs['Alpha'], bs.inputs['Alpha']); m.surface_render_method = 'BLENDED'
     return m
 
+def add_walk(arm, clip_json, mapping, name='walk'):
+    """Puts a walk cycle of the Rocketbox animation library (sampled by sample_clip.py; the same Bip01 skeleton, rested in a different pose) onto this figure's renamed
+    bones, as one action. Each bone is first turned to lie along the animation skeleton's rest direction, then given the same turn the animation gives its bone, so every limb
+    points where the animation's limb points. The body is kept in place (the travel is taken out and written on the armature as `walkStride`, the ground one cycle covers),
+    and the movement of the pelvis is scaled by the leg length of this figure. Done by hand, hierarchy first."""
+    import json
+    from mathutils import Matrix
+    C = json.load(open(clip_json)); M = lambda r: Matrix(r)
+    inv = {v: k for k, v in mapping.items()}
+    N = C['frames']; worlds = [M(w) for w in C['worlds']]; Aw = worlds[0]
+    Fw = arm.matrix_world.copy(); Fi = Fw.inverted()
+    rot3 = lambda m: m.to_3x3().normalized()
+    names = [b.name for b in arm.data.bones]
+    src = {n: inv.get(n, n) for n in names}
+    assert all(src[n] in C['rest'] for n in names), [n for n in names if src[n] not in C['rest']]
+    rest = {b.name: b.matrix_local.copy() for b in arm.data.bones}
+    Arest = {n: M(C['rest'][src[n]]) for n in names}
+    RF = {n: rot3(Fw @ rest[n]) for n in names}
+    RA = {n: rot3(Aw @ Arest[n]) for n in names}
+    unit = lambda v: v.normalized() if v.length > 1e-9 else Vector((0, 1, 0))
+    toward = lambda b: (sum((c.head_local for c in b.children), Vector((0, 0, 0))) / len(b.children) if b.children else b.tail_local) - b.head_local
+    dirF = {b.name: unit(toward(b)) for b in arm.data.bones}   # (along each bone, towards the joint(s) after it, in armature space)
+    dirA = {n: unit(Vector(C['dir'][src[n]])) for n in names}
+    # (the direction of a bone in the world, at rest: the bone's own frame times its along-the-bone vector)
+    wF = {n: Fw.to_3x3() @ dirF[n] for n in names}; wA = {n: Aw.to_3x3() @ dirA[n] for n in names}
+    S = {n: wF[n].normalized().rotation_difference(wA[n].normalized()).to_matrix() for n in names}  # (turns this figure's bone to lie along the animation's rest bone)
+    order = sorted(arm.data.bones, key=lambda b: len(b.parent_recursive))
+    leg = lambda W, R, a, b: ((W @ R[a].translation) - (W @ R[b].translation)).length
+    k = leg(Fw, rest, 'thigh_l', 'calf_l') / leg(Aw, {n: Arest[n] for n in names}, 'thigh_l', 'calf_l')
+    root = next(b for b in arm.data.bones if not b.parent)
+    pos = [(worlds[i] @ M(C['pose'][i][src[root.name]])).translation for i in range(N)]
+    travel = pos[-1] - pos[0]
+    arm['walkStride'] = abs(travel.y) * k
+    print("WALK", name, "frames", N, "leg-length scale", round(k, 4), "stride", round(arm['walkStride'], 3), "m; aligning turns (degrees, largest)", sorted([(round(S[n].to_quaternion().angle * 180 / math.pi, 1), n) for n in names], reverse=True)[:4])
+    sc = bpy.context.scene; sc.render.fps = C['fps']
+    arm.animation_data_create(); arm.animation_data.action = None
+    for n in names: arm.pose.bones[n].rotation_mode = 'QUATERNION'
+    report = []; worst = 0.0; joints = {}
+    for i in range(N):
+        pose = {}
+        for b in order:
+            pm = worlds[i] @ M(C['pose'][i][src[b.name]])
+            D = rot3(pm) @ RA[b.name].inverted()
+            target = Fi.to_3x3().normalized() @ (D @ S[b.name] @ RF[b.name])
+            base = pose[b.parent.name] @ (rest[b.parent.name].inverted() @ rest[b.name]) if b.parent else rest[b.name].copy()
+            basis_rot = base.to_3x3().normalized().inverted() @ target
+            loc = Vector((0, 0, 0))
+            if not b.parent:  # (the root carries the movement of the body, the rest follow)
+                d = (pm.translation - (Aw @ Arest[b.name]).translation) - travel * (i / (N - 1))  # (the movement, with the travel taken out)
+                loc = base.to_3x3().inverted() @ (Fi.to_3x3() @ (d * k))
+            pose[b.name] = base @ (Matrix.Translation(loc) @ basis_rot.to_4x4())
+            p = arm.pose.bones[b.name]
+            p.rotation_quaternion = basis_rot.to_quaternion(); p.keyframe_insert('rotation_quaternion', frame=i + 1)
+            if not b.parent: p.location = loc; p.keyframe_insert('location', frame=i + 1)
+            along_F = (Fw.to_3x3() @ pose[b.name].to_3x3()) @ (rest[b.name].to_3x3().inverted() @ dirF[b.name]); along_A = (rot3(pm) @ (Arest[b.name].to_3x3().inverted() @ dirA[b.name]))
+            worst = max(worst, along_F.angle(along_A) * 180 / math.pi)
+        for a_, c_ in (('upperarm_l', 'lowerarm_l'), ('lowerarm_l', 'hand_l'), ('thigh_l', 'calf_l'), ('calf_l', 'foot_l'), ('upperarm_r', 'lowerarm_r'), ('thigh_r', 'calf_r')):
+            dF = (Fw @ pose[c_].translation) - (Fw @ pose[a_].translation); dA = (worlds[i] @ M(C['pose'][i][src[c_]]).translation) - (worlds[i] @ M(C['pose'][i][src[a_]]).translation)
+            joints[a_] = max(joints.get(a_, 0), dF.angle(dA) * 180 / math.pi)
+        report.append((i + 1, round((Fw @ pose['ball_l'].translation).z, 3), round((Fw @ pose['ball_r'].translation).z, 3), round((Fw @ pose['pelvis'].translation).z, 3), round((Fw @ pose['pelvis'].translation).y, 3)))
+    print("WALK limb direction error vs animation (degrees, worst)", round(worst, 2), "; joint to joint, measured on the posed skeletons:", {k: round(v, 1) for k, v in joints.items()})
+    print("WALK ball l/r, pelvis z/y per frame", report[::5])
+    sc.frame_start = 1; sc.frame_end = N
+    arm.animation_data.action.name = name
+    return worst
+
 def export_glb(arm, mesh, path):
     select_only([arm, mesh], active=arm)
-    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_apply=False, export_animations=False, export_skins=True,
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_apply=False, export_animations=bool(arm.animation_data and arm.animation_data.action), export_animation_mode='ACTIONS', export_nla_strips=False, export_skins=True, export_extras=True,
         export_yup=True, export_image_format=os.environ.get('IMGFMT', 'WEBP'), export_image_quality=85, export_materials='EXPORT', export_normals=True, export_texcoords=True, export_cameras=False, export_lights=False)
 
 def render_preview(mesh, path, face=True):

@@ -5,8 +5,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 // A skinned mesh cannot normally be instanced, so the walk is baked once when the model loads: the pose of every bone at each of FRAMES moments of one
 // step cycle goes into a small float picture (one row per moment, four pixels per bone). The vertex shader poses each vertex from that picture,
 // blending the two nearest rows, so every person is one entry in an InstancedMesh with their own place in the cycle and their own pace.
-// The walk itself is made here from the skeleton (the models carry no animation): joint angles through one step cycle, as people really walk, with the
-// feet kept on the ground by lifting or lowering the pelvis.
+// The walk comes from the model when it carries one: a clip called "walk" (one step cycle, in place, from the Microsoft Rocketbox animation library, put on the skeleton in
+// Blender) is sampled into the picture, and the model says how much ground one cycle covers ("walkStride"). A model without a clip is walked by WalkRig below, which makes the
+// walk from the skeleton: joint angles through one step cycle, as people really walk, with the feet kept on the ground by lifting or lowering the pelvis.
 
 const FRAMES = 32;
 const D2R = Math.PI / 180;
@@ -190,16 +191,27 @@ export class SkinnedFigure {
     const box = new THREE.Box3();
     for (const p of this.parts) { p.computeBoundingBox(); box.union(p.boundingBox.clone().applyMatrix4(p.matrixWorld)); }
     this.height = box.max.y - box.min.y;
-    this.rig = new WalkRig(this.scene);
-    this.stride = this.rig.stride(); // the ground one full cycle (two steps) covers, in the model's own size
-    this.texture = this.bake();
+    const clip = gltf.animations.find((a) => a.name === 'walk');
+    if (clip) {
+      let stride = 0;
+      this.scene.traverse((o) => { if (o.userData.walkStride) stride = o.userData.walkStride; });
+      if (!(stride > 0)) throw new Error('the walk of the model does not say how far one cycle goes');
+      const mixer = new THREE.AnimationMixer(this.scene);
+      mixer.clipAction(clip).play();
+      this.stride = stride; // the ground one full cycle (two steps) covers, in the model's own size
+      this.texture = this.bake((p) => mixer.setTime(clip.duration * p));
+    } else {
+      this.rig = new WalkRig(this.scene);
+      this.stride = this.rig.stride();
+      this.texture = this.bake((p) => this.rig.pose(p));
+    }
   }
 
-  /** The pose of each bone at each of FRAMES moments of the cycle, as a float picture. */
-  bake() {
+  /** The pose of each bone at each of FRAMES moments of the cycle, as a float picture (`pose(p)` puts the skeleton at moment p, from 0 to 1, of the cycle). */
+  bake(pose) {
     const width = this.bones * 4, data = new Float32Array(width * 4 * FRAMES);
     for (let f = 0; f < FRAMES; f++) {
-      this.rig.pose(f / FRAMES);
+      pose(f / FRAMES);
       this.scene.updateMatrixWorld(true);
       this.skeleton.update();
       data.set(this.skeleton.boneMatrices.subarray(0, this.bones * 16), f * width * 4);
