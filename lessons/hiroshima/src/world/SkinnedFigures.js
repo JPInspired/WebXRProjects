@@ -15,9 +15,9 @@ const D2R = Math.PI / 180;
 // walk: the knee bends a little as the weight lands, stays nearly straight in the middle of the step, bends sharply as the foot leaves the ground and
 // swings the lower leg forward, and the ankle lets the foot roll flat and then push off. Smaller and slower than a young person's walk.
 const HIP = { mid: 8, amp: 21 }; // the thigh swings from 29 degrees forward to 13 back
-const KNEE = [[0, 6], [0.12, 17], [0.3, 8], [0.45, 12], [0.6, 40], [0.72, 58], [0.85, 28], [1, 6]]; // knee bend
-const ANKLE = [[0, 0], [0.08, -7], [0.25, 7], [0.45, 11], [0.6, -17], [0.7, -5], [0.85, 4], [1, 0]]; // toes up is positive
-const ARM = 11; // how far each arm swings (against the opposite leg)
+const KNEE = [[0, 8], [0.12, 22], [0.3, 10], [0.45, 16], [0.6, 55], [0.72, 78], [0.85, 38], [1, 8]]; // knee bend (the foot is lifted clear of the ground as the leg swings through)
+const ANKLE = [[0, 0], [0.08, -8], [0.25, 7], [0.45, 12], [0.6, -20], [0.7, -4], [0.85, 8], [1, 0]]; // toes up is positive
+const ARM = 16; // how far each arm swings (against the opposite leg)
 
 /** A smooth curve through keys [[phase, value], ...] for a phase between 0 and 1. */
 function curve(keys, p) {
@@ -74,8 +74,8 @@ class WalkRig {
       const upperOut = out(upper, lower), lowerOut = out(lower, hand);
       const dir = Math.sign(lower.clone().sub(upper).dot(this.side)) || 1; // which side the arm sticks out to
       const sign = Math.sign(probe.dot(this.fwd)) * dir; // (a turn about the forward axis: which way brings it in is settled below)
-      this.hang[s] = { sign, upper: Math.max(0, upperOut - 7), lower: 0, lowerOut };
-      this.hang[s].lower = Math.max(0, lowerOut - (upperOut - this.hang[s].upper) - 4);
+      this.hang[s] = { sign, upper: Math.max(0, upperOut - 12), lower: 0, lowerOut };
+      this.hang[s].lower = Math.max(0, lowerOut - this.hang[s].upper - 4); // (the forearm hangs along the upper arm's turn already: only what is left)
     }
     this.checkHang();
   }

@@ -8,8 +8,8 @@ def S(c):  # (the pictures are handled as stored, so colours are used as they ar
     return tuple(c)
 SKIN = {'young': S((0.80, 0.60, 0.47)), 'old': S((0.74, 0.54, 0.42)), 'man': S((0.72, 0.52, 0.40))}
 SPECS = {
-  'young45': dict(fbx='Japanese_YoungTradWoman_01', skin='young', hair=S((0.18, 0.15, 0.14)), kimono=S((0.17, 0.20, 0.32)), glasses=False, height=1.50),
-  'young':   dict(fbx='Japanese_YoungTradWoman_01', skin='young', hair=(0.06, 0.045, 0.04), kimono=S((0.58, 0.17, 0.18)), glasses=False, height=1.50),
+  'young45': dict(hair_from='Japanese_OldTradWoman_01', hair_from_height=1.42, fbx='Japanese_YoungTradWoman_01', skin='young', hair=S((0.18, 0.15, 0.14)), kimono=S((0.17, 0.20, 0.32)), glasses=False, height=1.50),
+  'young':   dict(hair_from='Japanese_OldTradWoman_01', hair_from_height=1.42, fbx='Japanese_YoungTradWoman_01', skin='young', hair=(0.06, 0.045, 0.04), kimono=S((0.58, 0.17, 0.18)), glasses=False, height=1.50),
   'oldw45':  dict(fbx='Japanese_OldTradWoman_01', skin='old', hair=S((0.76, 0.75, 0.73)), kimono=S((0.27, 0.30, 0.25)), glasses=False, height=1.42),
   'oldw':    dict(fbx='Japanese_OldTradWoman_01', skin='old', hair=(0.62, 0.61, 0.60), kimono=S((0.30, 0.40, 0.45)), glasses=False, height=1.42),
   'yak1':    dict(fbx='Japanese_OldYakuzaGuy_01', skin='man', hair=None, kimono=None, glasses=False, height=1.70),
@@ -63,6 +63,33 @@ def cull_body(body, arm):
     loose = [v for v in bm.verts if not v.link_faces]; bmesh.ops.delete(bm, geom=loose, context='VERTS')
     bm.to_mesh(body.data); bm.free()
 
+def head_box(body):
+    names = {vg.index: vg.name for vg in body.vertex_groups}
+    pts = [v.co.copy() for v in body.data.vertices if sum(x.weight for x in v.groups if names[x.group] in ('head', 'neck_01')) > 0.5]
+    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts))); hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    return lo, hi
+
+def swap_hair(arm, meshes, donor_fbx, donor_height):
+    """Takes the hair mesh of another MakeHuman export and fits it to this head (same skeleton, so its weights carry over); this export's own hair is dropped."""
+    body = next(o for o in meshes if kind_of(o.name) == 'body')
+    d_objs = import_fbx(f"{EX}/{donor_fbx}.fbx")
+    d_arm = next(o for o in d_objs if o.type == 'ARMATURE'); d_meshes = [o for o in d_objs if o.type == 'MESH']
+    bake_pose_as_rest(d_arm, d_meshes); to_metres(d_arm, d_meshes); set_height(d_arm, d_meshes, donor_height)
+    d_body = next(o for o in d_meshes if kind_of(o.name) == 'body'); hair = next(o for o in d_meshes if kind_of(o.name) == 'hair')
+    (lo, hi), (dlo, dhi) = head_box(body), head_box(d_body)
+    k = (hi.z - lo.z) / (dhi.z - dlo.z); c, dc = (lo + hi) / 2, (dlo + dhi) / 2
+    for v in hair.data.vertices: v.co = c + (v.co - dc) * k
+    hair.data.update()
+    for m in hair.modifiers:
+        if m.type == 'ARMATURE': m.object = arm
+    for o in d_meshes:
+        if o is not hair: bpy.data.objects.remove(o)
+    bpy.data.objects.remove(d_arm)
+    kept = [o for o in meshes if kind_of(o.name) != 'hair']
+    for o in meshes:
+        if kind_of(o.name) == 'hair': bpy.data.objects.remove(o)
+    return kept + [hair]
+
 def build(key):
     spec = SPECS[key]
     reset()
@@ -70,6 +97,8 @@ def build(key):
     arm = [o for o in objs if o.type == 'ARMATURE'][0]; meshes = [o for o in objs if o.type == 'MESH']
     bake_pose_as_rest(arm, meshes)  # (first: the pose values are in the file's own units)
     to_metres(arm, meshes); set_height(arm, meshes, spec['height'])
+    if spec.get('hair_from'):  # the hair of another export (a CC0 one), fitted to this head
+        meshes = swap_hair(arm, meshes, spec['hair_from'], spec['hair_from_height'])
     keep = []
     for o in meshes:
         n = o.name.lower()
