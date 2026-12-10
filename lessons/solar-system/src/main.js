@@ -36,7 +36,7 @@ class App extends LessonApp {
       guess: { round: 0, id: null, options: [], answer: null, score: 0, played: 0, points: 0, clue: 1, seen: [] },
       explain: {
         title: 'Welcome to the Solar System',
-        text: 'You are standing in a planetarium. The Sun and its planets stand round you in a row, in order from the Sun. Pull the sky sideways to turn it, and press a planet to look closer.',
+        text: 'You are standing in a planetarium. The Sun and its planets stand around you in a row, in order from the Sun. Pull the sky sideways to turn it, and press a planet to look closer.',
       },
     };
     this.orderState = { solved: false, result: null };

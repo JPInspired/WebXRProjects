@@ -40,7 +40,7 @@ export const STATIONS = [
       ['Moons', 'none'],
     ],
     facts: [
-      'It is the fastest planet: it races round the Sun in only 88 Earth days.',
+      'It is the fastest planet: it races around the Sun in only 88 Earth days.',
       'Sunrise to sunrise takes 176 days, so one day on Mercury is twice as long as its year.',
       'It has almost no air to hold in the heat, so the day side is scorching and the night side is freezing.',
       'Its huge iron core takes up most of the planet. Its cratered surface looks very like our Moon.',
@@ -88,7 +88,7 @@ export const STATIONS = [
       'It is the only planet not named after a god: the word simply means ground.',
     ],
     moons: [
-      { id: 'moon', name: 'The Moon', tex: 'moon', a: 2.6, s: 0.27, text: 'About a quarter of Earth’s width, 384,400 km away. It turns once as it goes round once (27 days), so we always see the same face.' },
+      { id: 'moon', name: 'The Moon', tex: 'moon', a: 2.6, s: 0.27, text: 'About a quarter of Earth’s width, 384,400 km away. It turns once as it goes around once (27 days), so we always see the same face.' },
     ],
     clues: ['I am the only planet known to have life.', 'About three quarters of my surface is covered by water.', 'I am the third planet from the Sun, and I have one large moon.'],
   },
@@ -157,7 +157,7 @@ export const STATIONS = [
       'Galileo found its four biggest moons in 1610, which helped to show that not everything circles the Earth.',
     ],
     moons: [
-      { id: 'io', name: 'Io', tex: 'io', a: 1.9, s: 0.115, text: 'The most volcanic world known, with hundreds of active volcanoes. Jupiter’s pull squeezes it and heats it.' },
+      { id: 'io', name: 'Io', tex: 'io', a: 1.9, s: 0.115, text: 'The most volcanic moon known, with hundreds of active volcanoes. Jupiter’s pull squeezes it and heats it.' },
       { id: 'europa', name: 'Europa', tex: 'europa', a: 2.4, s: 0.1, text: 'A smooth shell of ice covers an ocean that holds about twice as much water as all Earth’s oceans.' },
       { id: 'ganymede', name: 'Ganymede', tex: 'ganymede', a: 3.0, s: 0.17, text: 'The biggest moon in the Solar System, wider than Mercury.' },
       { id: 'callisto', name: 'Callisto', tex: 'callisto', a: 3.7, s: 0.155, text: 'Its surface is the most heavily cratered known, and one of the oldest, at about four billion years.' },
@@ -190,7 +190,7 @@ export const STATIONS = [
   },
   {
     id: 'uranus', name: 'Uranus', title: 'Uranus', kind: 'planet', au: 19.2, r: 4.01,
-    tag: 'The ice giant that rolls round the Sun on its side',
+    tag: 'The ice giant that rolls around the Sun on its side',
     stats: [
       ['Width', '50,724 km'],
       ['Compared with Earth', '4 times wider'],
@@ -237,7 +237,7 @@ export const STATIONS = [
   },
   {
     id: 'kuiper', name: 'Kuiper Belt', title: 'The Kuiper Belt and Dwarf Planets', kind: 'kuiper', au: 42,
-    tag: 'A vast ring of icy worlds beyond Neptune, home to Pluto',
+    tag: 'A vast belt of icy dwarf planets beyond Neptune, home to Pluto',
     stats: [
       ['Where', 'beyond Neptune'],
       ['From the Sun', 'about 30 to 50 AU'],
@@ -284,7 +284,7 @@ export const STATIONS = [
     id: 'oort', name: 'Oort Cloud', title: 'The Oort Cloud', kind: 'cloud', au: 50000,
     tag: 'A giant shell of icy objects at the very edge of the Sun’s pull',
     stats: [
-      ['Where', 'a huge shell round everything'],
+      ['Where', 'a huge shell around everything'],
       ['From the Sun', 'about 2,000 to 100,000 AU'],
       ['Made of', 'icy bodies, perhaps a trillion'],
       ['Light to cross', 'more than a year'],

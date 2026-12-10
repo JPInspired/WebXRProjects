@@ -96,7 +96,7 @@ export function drawInfo(ui, app) {
 function drawOverview(ui, app) {
   const s = app.state;
   ui.title('The Solar System', { size: 32 });
-  ui.text('Eight planets, their moons, two belts of rocks and ice, comets and a vast cloud, all going round one star.', { size: 20 });
+  ui.text('Eight planets, their moons, two belts of rocks and ice, comets and a vast cloud, all going around one star.', { size: 20 });
   ui.heading('The planets in order', { size: 22 });
   for (const p of PLANETS) ui.kv(`${PLANETS.indexOf(p) + 1}  ${p.name}`, s.view === 'size' ? `${p.r < 10 ? p.r.toFixed(2) : p.r.toFixed(1)} × Earth wide` : `${p.au} AU from the Sun`, { size: 19 });
   ui.text(`To remember the order: ${MNEMONIC}.`, { size: 19, color: WARN });
