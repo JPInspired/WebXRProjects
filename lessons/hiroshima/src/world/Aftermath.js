@@ -12,7 +12,7 @@ const BRIDGE_PAVE = 10.6; // (the pavements run 2.4 m wide inside each balustrad
 
 // The shadows are our own people (the MakeHuman men and women), posed in their walk and thrown onto the ground as a sun about 40 degrees up would
 // (tools/hiroshima/people/shadowcast.py): textures/shadows/s*.png, white where the shadow falls, 180 pixels to the metre.
-const SHADOW_FILES = ['s6', 's1', 's7', 's13', 's9', 's3', 's18', 's4', 's10', 's19'];
+const SHADOW_FILES = ['s6', 's1', 's7', 's13', 's9', 's3', 's18', 's4', 's10', 's19', 's100', 's106', 's101', 's109', 's103', 's105']; // (the last six are sitting)
 const PX_PER_M = 180;
 
 /** The decal for one shadow: the surface bleached pale all round the person (a soft halo that follows the outline), the person left a little darker. */
@@ -43,7 +43,8 @@ function humanShadows(r) {
   const group = new THREE.Group();
   const mats = SHADOW_FILES.map((n) => new THREE.MeshLambertMaterial({ map: shadowTexture(n), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
   const where = [ // [x, side (-1 north pavement, +1 south)]
-    [-172, 1], [-158, -1], [-139, 1], [-127, -1], [-112, 1], [-98, -1], [-84, 1], [-196, -1], [-60, -1],
+    [-172, 1], [-158, -1], [-139, 1], [-127, -1], [-112, 1], [-98, -1], [-84, 1], [-196, -1], [-60, -1], [-72, 1],
+    [-210, 1], [-186, 1], [-150, -1], [-120, -1], [-92, 1], [-70, -1], // (sitting: on the kerb, as the figure on the Sumitomo Bank steps)
   ];
   where.forEach(([x, side], i) => {
     const z = BRIDGE.z + side * (BRIDGE_PAVE + (r() - 0.5) * 0.3);

@@ -63,3 +63,4 @@ Every grown-up in the crowd is a person with a skeleton (`models/*.glb`); the wa
 - `mh_*.glb`: made by the owner in MakeHuman: the model and its skin, eyes, kimono, ankle boots and suits are **CC0**. The hair of the two men (`hair_04`, by culturalibre) is **CC-BY**: credit culturalibre. The young woman wears the old woman's hair (`hair1`, **CC0**), fitted to her head.
 
 - `textures/shadows/s*.png`: the human shadows on the bridge in the afternoon scene. Made by us: the MakeHuman people above, posed in their walk and thrown on the ground as a low sun would (`tools/hiroshima/people/shadowcast.py`). No outside pictures.
+- The seated shadows come from the same people with their legs posed by hand (`tools/hiroshima/people/sitcast.py`).
