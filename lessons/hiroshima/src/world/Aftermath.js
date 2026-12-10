@@ -77,13 +77,18 @@ function charredGeometry(variant) {
 function charredFigures(r) {
   const base = [charredGeometry(0), charredGeometry(1)];
   const out = [];
-  const spots = [ // [x, z]: on the roadway, away from the burnt tram
+  const ROAD = 0.03, PAVEMENT = 0.14;
+  const spots = [ // [x, z, height of the surface, size of the ash]: on the roadway, away from the burnt tram
     [-218, -82], [-190, -73], [-176, -85], [-147, -71], [-133, -84], [-118, -72], [-103, -80], [-52, -84], [-38, -73], [-24, -80],
-  ];
+    [-150, -62], [-154, -57], [-146, -55.5], // down the stem
+  ].map(([x, z]) => [x, z, ROAD, 1]).concat([
+    [-157.4, -60], [-142.6, -57.5], // the stem's pavements
+    [-230, -67.4], [-48, -67.4], [-180, -88.6], [-110, -88.6], [-30, -88.6], // and the main span's, between the shadows
+  ].map(([x, z]) => [x, z, PAVEMENT, 0.55]));
   const ash = []; // (a pale scorch of ash round each one, so they show against the dark road)
-  for (const [x, z] of spots) {
-    out.push(base[r() < 0.5 ? 0 : 1].clone().scale(1.15, 1.15, 1.15).rotateY(r() * Math.PI * 2).translate(x, 0.03, z));
-    ash.push(new THREE.CircleGeometry(1.1 + r() * 0.3, 14).rotateX(-Math.PI / 2).scale(1.3, 1, 0.8).rotateY(r() * Math.PI).translate(x, 0.036, z));
+  for (const [x, z, y, k] of spots) {
+    out.push(base[r() < 0.5 ? 0 : 1].clone().scale(1.15, 1.15, 1.15).rotateY(r() * Math.PI * 2).translate(x, y, z));
+    ash.push(new THREE.CircleGeometry((1.1 + r() * 0.3) * k, 14).rotateX(-Math.PI / 2).scale(1.3, 1, 0.8).rotateY(r() * Math.PI).translate(x, y + 0.006, z));
   }
   const group = new THREE.Group();
   group.add(new THREE.Mesh(mergeGeometries(ash, false), new THREE.MeshLambertMaterial({ color: 0x9a9184, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
