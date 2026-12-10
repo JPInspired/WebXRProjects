@@ -2927,7 +2927,7 @@ function hillColour(c, y, n, m) {
  * join without seams. The material adds the fine detail by position: a canopy of tree-sized blotches, bare rock on steep slopes with strata,
  * and a thin haze of its own (the scene's fog would hide them completely at that distance).
  */
-const HILL = { SEG: 1152, ROWS: 72, SECTORS: 24, R0: 4200, R1: 9200 }; // (about 165k triangles in all, of which the ones in view are drawn: raise SEG and ROWS for finer, lower them to trim)
+const HILL = { SEG: 768, ROWS: 48, SECTORS: 24, R0: 4200, R1: 9200 }; // (about 74k triangles in all, of which the ones in view are drawn: raise SEG and ROWS for finer, lower them to trim)
 
 function hillMaterial() {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -2977,7 +2977,7 @@ function hillMaterial() {
 
 /** A hill near the city: a fan of rings, with ridged noise for its shape and the same colours. */
 function mound(cx, cz, radius, height, seed, material) {
-  const SEG = 128, ROWS = 48, pos = [], col = [], idx = [], c = new THREE.Color();
+  const SEG = 96, ROWS = 32, pos = [], col = [], idx = [], c = new THREE.Color();
   for (let j = 0; j <= ROWS; j++) {
     const t = j / ROWS;
     for (let i = 0; i < SEG; i++) {
