@@ -90,10 +90,11 @@ export class FigureCrowd {
     this.meshes = [];
     this.sets = [[], [], []]; // the instanced meshes of each level of detail
     this.n = [0, 0, 0];
+    this.cost = figure.lods[0].reduce((a, p) => a + (p.geometry.index ? p.geometry.index.count : p.geometry.attributes.position.count) / 3, 0); // (triangles of one person at full detail)
     this.materials = [];
     for (const part of figure.parts) {
       const src = part.material;
-      const m = new THREE.MeshLambertMaterial({ map: src.map, side: src.side, alphaTest: src.transparent ? 0.5 : 0 }); // (hair and eyes are cut out, not blended: blending would need sorting)
+      const m = new THREE.MeshLambertMaterial({ map: src.map, side: src.side, alphaTest: src.transparent ? 0.5 : 0, alphaToCoverage: src.transparent }); // (hair and eyes are cut out, not blended: blending would need sorting)
       m.onBeforeCompile = (sh) => {
         sh.uniforms.boneTex = { value: figure.texture };
         sh.uniforms.frames = { value: FRAMES };

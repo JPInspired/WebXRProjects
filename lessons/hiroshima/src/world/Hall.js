@@ -159,7 +159,7 @@ function materials() {
   const intact = hallWallTextures(false), ruined = hallWallTextures(true);
   shared = {
     wall: new THREE.MeshLambertMaterial({ map: intact.map, bumpMap: intact.bump, bumpScale: 1.2, side: THREE.DoubleSide }),
-    ruin: new THREE.MeshLambertMaterial({ map: ruined.map, bumpMap: ruined.bump, bumpScale: 2.2, alphaTest: 0.5, side: THREE.DoubleSide }),
+    ruin: new THREE.MeshLambertMaterial({ map: ruined.map, bumpMap: ruined.bump, bumpScale: 2.2, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide }),
     copper: new THREE.MeshStandardMaterial({ color: 0x5f9c86, roughness: 0.55, metalness: 0.35 }),
     roof: new THREE.MeshLambertMaterial({ color: 0x5a5550 }),
     trim: new THREE.MeshLambertMaterial({ color: 0xddd4bf }),

@@ -66,20 +66,20 @@ function mats() {
     kerb: new THREE.MeshLambertMaterial({ color: 0x8a867d }), // the stone kerb along every pavement
     pavement: { before: pavementMaterial('#c9c2b2', 12), rebuilt: pavementMaterial('#bdbab1', 5), today: pavementMaterial('#b3b2ad', 7) }, // the raised pavements: paving flags, one look for all of them
     stopSign: new THREE.MeshLambertMaterial({ color: 0x1f4e8c }), // the tram stop signs
-    tuft: new THREE.MeshLambertMaterial({ map: tuftTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // grass against the walls
-    tallGrass: new THREE.MeshLambertMaterial({ map: tallTexture(false), alphaTest: 0.5, side: THREE.DoubleSide }), // tall grass along fences and walls
-    reed: new THREE.MeshLambertMaterial({ map: tallTexture(true), alphaTest: 0.5, side: THREE.DoubleSide }), // reeds along the river banks
-    beds: [['#d8344f', '#e9667f', '#f4a0b0'], ['#f2c230', '#f08a24', '#f7dc6a'], ['#f4f1ea', '#e8e2cf'], ['#8a58c4', '#b48ae0', '#e9667f']].map((cols, i) => new THREE.MeshLambertMaterial({ map: bedTexture(cols, 140 + i), alphaTest: 0.5, side: THREE.DoubleSide })), // flower beds in the park: red and pink, yellow and orange, white, purple
-    flowers: new THREE.MeshLambertMaterial({ map: flowerTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // wild flowers in the grass
+    tuft: new THREE.MeshLambertMaterial({ map: tuftTexture(), alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide }), // grass against the walls
+    tallGrass: new THREE.MeshLambertMaterial({ map: tallTexture(false), alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide }), // tall grass along fences and walls
+    reed: new THREE.MeshLambertMaterial({ map: tallTexture(true), alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide }), // reeds along the river banks
+    beds: [['#d8344f', '#e9667f', '#f4a0b0'], ['#f2c230', '#f08a24', '#f7dc6a'], ['#f4f1ea', '#e8e2cf'], ['#8a58c4', '#b48ae0', '#e9667f']].map((cols, i) => new THREE.MeshLambertMaterial({ map: bedTexture(cols, 140 + i), alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide })), // flower beds in the park: red and pink, yellow and orange, white, purple
+    flowers: new THREE.MeshLambertMaterial({ map: flowerTexture(), alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide }), // wild flowers in the grass
     pebble: new THREE.MeshLambertMaterial({ color: 0x8d877d, flatShading: true }), // loose stones
     puddle: new THREE.MeshLambertMaterial({ color: 0x222d34, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), // wet patches in the road
-    fence: new THREE.MeshLambertMaterial({ map: fenceTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // the plank fences in front of the houses
+    fence: new THREE.MeshLambertMaterial({ map: fenceTexture(), alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide }), // the plank fences in front of the houses
     interior: new THREE.MeshBasicMaterial({ map: shopInteriorTexture(), color: 0xb8b8b8 }), // a shop seen through its open door, dimly lit
-    bicycle: new THREE.MeshLambertMaterial({ map: bicycleTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // bicycles leaning on walls
+    bicycle: new THREE.MeshLambertMaterial({ map: bicycleTexture(), alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide }), // bicycles leaning on walls
     cloth: new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), // bedding airing over fences (coloured one by one)
-    hedge: new THREE.MeshLambertMaterial({ map: hedgeTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // clipped hedges behind the fences
+    hedge: new THREE.MeshLambertMaterial({ map: hedgeTexture(), alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide }), // clipped hedges behind the fences
     shrub: new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), // garden shrubs (coloured one by one)
-    blockWall: new THREE.MeshLambertMaterial({ map: blockWallTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // the block walls and hedges in front of houses today
+    blockWall: new THREE.MeshLambertMaterial({ map: blockWallTexture(), alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide }), // the block walls and hedges in front of houses today
     houseNew: new THREE.MeshLambertMaterial({ map: newFronts.map, bumpMap: newFronts.bump, bumpScale: 1 }), // the small houses and shops of 1958
     houseModern: new THREE.MeshLambertMaterial({ map: modernFronts.map, bumpMap: modernFronts.bump, bumpScale: 0.8 }), // and of today
     paving: new THREE.MeshLambertMaterial({ color: 0x544f49, normalMap: wall, ...relief(1) }), // the flat stone at a gate
@@ -113,7 +113,7 @@ function mats() {
     tinted: new THREE.MeshLambertMaterial({ color: 0xffffff }), // plain boxes coloured one by one: vending machines, shop signs
     benchWood: new THREE.MeshLambertMaterial({ color: 0x7d5c3d }), // park benches
     soil: new THREE.MeshLambertMaterial({ color: 0x4a3a2b, flatShading: true }), // tilled ridges in the vegetable plots
-    crop: new THREE.MeshLambertMaterial({ map: cropTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), // leafy vegetables, sweet potato and pumpkin vines
+    crop: new THREE.MeshLambertMaterial({ map: cropTexture(), alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide }), // leafy vegetables, sweet potato and pumpkin vines
     brickStack: new THREE.MeshLambertMaterial({ color: 0xa8654a, flatShading: true }), // a bathhouse's brick chimney
     boatWood: new THREE.MeshLambertMaterial({ color: 0x5f4a38, map: boatPlanks, side: THREE.DoubleSide }), // river boats: tarred planking
     boatTan: new THREE.MeshLambertMaterial({ color: 0x9a7b56, map: boatPlanks, side: THREE.DoubleSide }), // and weathered, unpainted planking

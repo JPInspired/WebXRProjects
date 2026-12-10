@@ -22,6 +22,9 @@ const WHITE = 0xf2efe6;
 const WHITE_UV = whiteUV();
 const IRIS = [0x3a2416, 0x2a1a10, 0x45301e, 0x4a3a2c]; // the eye colours there are
 const NEAR_FACE = 24, EYE_CELL = 48; // where in the picture sheet the close-up faces and the eyeballs begin
+// The people close enough to be drawn in full detail (tens of thousands of triangles each) share this many triangles a frame: the nearest get it,
+// the rest are drawn with the lighter copy. Keeps a crowd round the viewer from swamping a headset.
+const FULL_BUDGET = 110000;
 const NEAR = 12; // within this many metres a person is drawn with the sculpted head
 
 // The grown-ups are people with a skeleton made in Blender (models/*.glb, see tools/hiroshima/people): each moment has its own cast, with the heights people
@@ -689,6 +692,7 @@ export class Crowd {
     }
     for (const m of this.meshes) m.count = 0;
     for (const c of this.figureCrowds) c.reset();
+    const full = []; // the people close enough for full detail, settled after the loop (nearest first)
     for (const w of this.walkers) {
       const q = w.route;
       w.u += w.dir * w.speed * dt;
@@ -721,7 +725,11 @@ export class Crowd {
         if (w.crowd) lod = w.crowd.level(d2);
       }
       this.m.compose(this.p, this.q, this.s);
-      if (w.crowd) { w.crowd.add(this.m, w.ph, w.rate, w.tint, lod); continue; }
+      if (w.crowd) {
+        if (lod === 0) full.push({ crowd: w.crowd, m: this.m.clone(), ph: w.ph, rate: w.rate, tint: w.tint, d2: this.sphere.center.distanceToSquared(this.eye) });
+        else w.crowd.add(this.m, w.ph, w.rate, w.tint, lod);
+        continue;
+      }
       const mesh = camera && this.sphere.center.distanceToSquared(this.eye) < NEAR * NEAR ? w.nearMesh : w.mesh, n = mesh.count++;
       mesh.setMatrixAt(n, this.m);
       mesh.geometry.attributes.gait.setXYZ(n, w.ph, w.speed > 0 ? w.type.amp * w.swing : 0, w.freq);
@@ -731,6 +739,13 @@ export class Crowd {
       m.instanceMatrix.needsUpdate = true;
       m.instanceColor.needsUpdate = true;
       m.geometry.attributes.gait.needsUpdate = true;
+    }
+    full.sort((a, b) => a.d2 - b.d2);
+    let budget = FULL_BUDGET;
+    for (const f of full) {
+      const ok = f.crowd.cost <= budget;
+      if (ok) budget -= f.crowd.cost;
+      f.crowd.add(f.m, f.ph, f.rate, f.tint, ok ? 0 : 1);
     }
     for (const c of this.figureCrowds) c.flush();
   }
