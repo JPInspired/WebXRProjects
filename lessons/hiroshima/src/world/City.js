@@ -19,7 +19,7 @@ import { parkMaterials, museumParts, cenotaphShell, craneGeometry, figureGeometr
 
 const DETAIL_CELL = 64; // the solid parts of the houses (frames, sills, lattices) are grouped in squares this wide...
 const DETAIL_RADIUS = 130; // ...and only the squares this near the viewer are drawn (the painted front does the rest at a distance)
-const SHELL_SQUARE = 192; // the walls and roofs are grouped in squares this wide, so the ones out of view (and out of the sun's shadow box) are skipped
+const SHELL_SQUARE = 512; // the walls and roofs are grouped in squares this wide (wide: fewer draw calls), so the ones out of view (and out of the sun's shadow box) are skipped
 const SHRUB_RADIUS = 100; // the garden shrubs (80 triangles each) are drawn only this near
 const POLE_RADIUS = 100; // the utility poles are drawn in full only this near (a thin pole of 30 triangles stands in for them further out)
 const ROOF_RADIUS = 90; // (the tile columns on the roofs only show fairly close up)
