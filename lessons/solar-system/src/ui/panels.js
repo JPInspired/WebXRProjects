@@ -12,7 +12,7 @@ const WARN = '#ffc36b';
 const ROW_NOTE = {
   order: 'Not to scale: spaced evenly so all eight fit.',
   size: 'True sizes. The Sun is 109 times wider than Earth.',
-  distance: 'True distances; the worlds are drawn far too big.',
+  distance: 'True distances; the planets are drawn far too big.',
 };
 
 // ───────────────────────── Left: where to look, and the activities ─────────────────────────
@@ -40,8 +40,8 @@ export function drawControls(ui, app) {
     if (st.id === 'venus') options.push({ id: 'peel', label: s.peel ? 'Clouds: Peeled Away' : 'Peel Away the Clouds', active: s.peel, onClick: () => app.togglePeel() });
     if (options.length) ui.buttons(options, { cols: 1, height: 48, size: 19, gap: 6 });
   } else {
-    ui.hint(`${app.presenting ? 'Pull the sky sideways' : 'Drag across the sky'} to turn it, and ${app.presenting ? 'press' : 'click'} a world to look closer.`);
-    ui.heading('Show the worlds', { size: 22 });
+    ui.hint(`${app.presenting ? 'Pull the sky sideways' : 'Drag across the sky'} to turn it, and ${app.presenting ? 'press' : 'click'} a planet to look closer.`);
+    ui.heading('Show the planets', { size: 22 });
     ui.buttons(VIEWS.map(([id, label]) => ({ id: `view-${id}`, label, active: s.view === id, onClick: () => app.setView(id) })), { cols: 3, height: 50, size: 17, gap: 6 });
     ui.text(ROW_NOTE[s.view], { size: 17, color: THEME.dim });
     if (s.view === 'distance') ui.buttons([{ id: 'beam', label: 'Send a Beam of Light from the Sun', onClick: () => app.startBeam() }], { height: 52, size: 18 });
@@ -89,7 +89,7 @@ export function drawInfo(ui, app) {
     ui.heading(st.dwarfs ? 'Dwarf planets' : 'Moons', { size: 22 });
     ui.buttons(sats.map((m) => ({ id: `moon-${m.id}`, label: m.name, active: s.moon === m.id, onClick: () => app.pickMoon(m.id) })), { cols: sats.length > 2 ? 2 : sats.length, height: 42, size: 18, gap: 6 });
     const m = sats.find((x) => x.id === s.moon);
-    ui.text(m ? m.text : `${app.presenting ? 'Press' : 'Click'} a name, or the world itself, to find out more. Orbits are drawn closer in than they really are.`, { size: 19, color: m ? THEME.text : THEME.dim });
+    ui.text(m ? m.text : `${app.presenting ? 'Press' : 'Click'} a name, or the planet itself, to find out more. Orbits are drawn closer in than they really are.`, { size: 19, color: m ? THEME.text : THEME.dim });
   }
 }
 

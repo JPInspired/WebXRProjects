@@ -36,7 +36,7 @@ class App extends LessonApp {
       guess: { round: 0, id: null, options: [], answer: null, score: 0, played: 0, points: 0, clue: 1, seen: [] },
       explain: {
         title: 'Welcome to the Solar System',
-        text: 'You are standing in a planetarium. The Sun and its worlds stand round you in a row, in order from the Sun. Pull the sky sideways to turn it, and press a world to look closer.',
+        text: 'You are standing in a planetarium. The Sun and its planets stand round you in a row, in order from the Sun. Pull the sky sideways to turn it, and press a planet to look closer.',
       },
     };
     this.orderState = { solved: false, result: null };
@@ -154,7 +154,7 @@ class App extends LessonApp {
       this.newRound();
     } else {
       this.state.labels = true;
-      this.explain({ title: 'Explore', text: 'Pull the sky sideways to turn it, or press a world to look closer. Names can be hidden on the left.' });
+      this.explain({ title: 'Explore', text: 'Pull the sky sideways to turn it, or press a planet to look closer. Names can be hidden on the left.' });
     }
     sound.tap();
     this.refresh();
@@ -360,8 +360,8 @@ class App extends LessonApp {
     const st = this.state.focus ? BY_ID[this.state.focus] : null;
     return [{
       heading: 'Show everyone',
-      text: this.showAll ? `Everyone is looking at ${st?.title ?? 'the Solar System'}. Pick another world to move them all to it.` : 'Bring every student to the world you are looking at, to explore it together.',
-      buttons: [{ id: 'admin-showall', label: this.showAll ? 'Showing Everyone (Tap to Stop)' : st ? `Show Everyone ${st.name}` : 'Look at a World First', active: !!this.showAll, disabled: !st && !this.showAll, onClick: () => this.toggleShowAll() }],
+      text: this.showAll ? `Everyone is looking at ${st?.title ?? 'the Solar System'}. Pick another planet to move them all to it.` : 'Bring every student to the world you are looking at, to explore it together.',
+      buttons: [{ id: 'admin-showall', label: this.showAll ? 'Showing Everyone (Tap to Stop)' : st ? `Show Everyone ${st.name}` : 'Look at a Planet First', active: !!this.showAll, disabled: !st && !this.showAll, onClick: () => this.toggleShowAll() }],
     }];
   }
 
@@ -385,7 +385,7 @@ class App extends LessonApp {
     if (id) {
       if (this.state.mode !== 'explore') this.setMode('explore');
       this.look(id);
-      if (!was) this.explain({ title: 'Look Together', text: 'Your teacher is showing everyone this world. Read about it in Activity, and look at its moons.' });
+      if (!was) this.explain({ title: 'Look Together', text: 'Your teacher is showing everyone this planet. Read about it in Activity, and look at its moons.' });
     } else this.overview();
     this.refresh();
   }

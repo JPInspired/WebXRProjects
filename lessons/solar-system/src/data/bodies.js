@@ -72,7 +72,7 @@ export const STATIONS = [
   },
   {
     id: 'earth', name: 'Earth', title: 'Earth and the Moon', kind: 'planet', au: 1, r: 1,
-    tag: 'Our home, the only world known to have life',
+    tag: 'Our home, the only planet known to have life',
     stats: [
       ['Width', '12,742 km'],
       ['From the Sun', '1 AU (150 million km)'],
@@ -90,7 +90,7 @@ export const STATIONS = [
     moons: [
       { id: 'moon', name: 'The Moon', tex: 'moon', a: 2.6, s: 0.27, text: 'About a quarter of Earth’s width, 384,400 km away. It turns once as it goes round once (27 days), so we always see the same face.' },
     ],
-    clues: ['I am the only world known to have life.', 'About three quarters of my surface is covered by water.', 'I am the third planet from the Sun, and I have one large moon.'],
+    clues: ['I am the only planet known to have life.', 'About three quarters of my surface is covered by water.', 'I am the third planet from the Sun, and I have one large moon.'],
   },
   {
     id: 'mars', name: 'Mars', title: 'Mars', kind: 'planet', au: 1.52, r: 0.53,
