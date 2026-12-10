@@ -82,6 +82,125 @@ export const QUIZ_POOL = {
         'A cell wall'
       ],
       answer: 3
+    },
+    {
+      type: 'mc',
+      q: 'Which part holds the slide still on the stage?',
+      options: [
+        'The stage clips',
+        'The coarse knob',
+        'The eyepiece lens',
+        'The microscope arm'
+      ],
+      answer: 0
+    },
+    {
+      type: 'mc',
+      q: 'How should you carry a microscope?',
+      options: [
+        'By the eyepiece lens',
+        'By the stage plate',
+        'By the arm and the base',
+        'By the light source'
+      ],
+      answer: 2
+    },
+    {
+      type: 'mc',
+      q: 'What does the revolving nosepiece let you do?',
+      options: [
+        'Swap the objective lens',
+        'Move the slide sideways',
+        'Switch the light on',
+        'Raise the whole stage'
+      ],
+      answer: 0
+    },
+    {
+      type: 'mc',
+      q: 'The eyepiece is ×10 and the objective is ×10. What is the total magnification?',
+      options: [
+        '×20',
+        '×10',
+        '×1000',
+        '×100'
+      ],
+      answer: 3
+    },
+    {
+      type: 'mc',
+      q: 'Which stain makes the nucleus of an onion cell easier to see?',
+      options: [
+        'Iodine',
+        'Salt water',
+        'Food dye',
+        'Washing-up liquid'
+      ],
+      answer: 0
+    },
+    {
+      type: 'mc',
+      q: 'Which stain is used to show the nucleus of cheek cells?',
+      options: [
+        'Methylene blue',
+        'Orange squash',
+        'Lemon juice',
+        'Salt solution'
+      ],
+      answer: 0
+    },
+    {
+      type: 'mc',
+      q: 'Why do air bubbles under a coverslip cause a problem?',
+      options: [
+        'They hide the cells below',
+        'They make the cells grow faster',
+        'They turn the stain red',
+        'They warm the slide up'
+      ],
+      answer: 0
+    },
+    {
+      type: 'tf',
+      q: 'You should always start looking at a slide with the ×40 lens.',
+      answer: false
+    },
+    {
+      type: 'tf',
+      q: 'Pondweed cells have chloroplasts, so they look green without a stain.',
+      answer: true
+    },
+    {
+      type: 'tf',
+      q: 'Cheek cells have a cell wall, like onion cells.',
+      answer: false
+    },
+    {
+      type: 'mc',
+      q: 'Which part of a plant cell contains chlorophyll for photosynthesis?',
+      options: [
+        'The nucleus',
+        'The vacuole',
+        'The cell membrane',
+        'The chloroplast'
+      ],
+      answer: 3
+    },
+    {
+      type: 'mc',
+      q: 'What does the nucleus of a cell do?',
+      options: [
+        'Holds the DNA, controls the cell',
+        'Stores sap to keep the cell firm',
+        'Makes the green pigment for light',
+        'Gives the cell a stiff outer layer'
+      ],
+      answer: 0
+    },
+    {
+      type: 'tf',
+      q: 'Moving to a higher power lets you see more detail, but a smaller area.',
+      answer: true
     }
   ]
 };
