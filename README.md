@@ -158,7 +158,7 @@ Each person has **their own models**, and sees the teacher's bench (or the stude
 - **Enzyme Lab:** **Activity for everyone** (Experiment / Class graph), **Level for everyone** (which also chooses the quiz file), and how many temperatures each student has done. The board shows the class graph.
 - **Microscope Lab:** **Activity for everyone** (Microscope parts / Prepare + view), **Level for everyone**, and how many labels each student has placed. The board shows the part the teacher taps or the teacher’s view down the microscope.
 - **Osmosis Lab:** **Activity for everyone** (Predict / Experiment / Class graph), **Level for everyone**, and how many pieces each student has finished. The board shows the prediction question, then everyone’s % mass change plotted against concentration; the teacher’s own controls choose the prediction and reveal the answer.
-- **Identifying Organs:** **Activity for everyone** (Sticky notes / Build the body / Functions / Body systems / Quiz), **Level for everyone**, **Show the answers in every skeleton** (a glowing ghost of each missing organ in its place, like the original "Load Answers"), **System for everyone** (in Body systems), and how many organs each student has in place. The teacher's own controls mark the sticky notes and show the class quiz results.
+- **Identifying Organs:** **Activity for everyone** (Sticky notes / Build the body / Functions / Body systems), **Level for everyone**, **Show the answers in every skeleton** (a glowing ghost of each missing organ in its place, like the original "Load Answers"), **System for everyone** (in Body systems), and how many organs each student has in place. The teacher's own controls mark the sticky notes.
 - **Heart Lab:** **Activity for everyone**, **Level for everyone** (Core / Advanced). The class heart mirrors the teacher’s own heart; a part the teacher taps lights up for everyone. While students label, the menu shows each student’s score.
 - **Reef Dive:** the reef is centred on each student; the teacher's activity and water level reach everyone.
 - **Students:** **Menus: locked** hides students' settings (moving the panels, placing, seated mode, water level, leaving the lesson; only Voice stays). Each student is listed with **Show** (their bench on every board, see above) and a **Remove** button (press twice) that takes them out of the session.
@@ -608,7 +608,7 @@ Rebuilt from the original EngageVR lesson, where students filled skeletons with 
 | (plenary) Revisit the whole organ-skeleton system, focusing on interdependence | **Body systems:** the completed body; digestive, respiratory, circulatory, urinary and nervous systems light up one at a time (the rest fade), and the board shows each system's job and what it depends on; discussion prompts. |
 | 10-question quiz | **Quiz:** the plan's 10 questions on each student's panel with instant feedback; scores on the class board, and how the class did on each question when the teacher shows the results. |
 
-**Class board:** the sticky notes, then everyone's progress (organs in place, mistakes, cards matched), the system being discussed, and the quiz results.
+**Class board:** the sticky notes, then everyone's progress (organs in place, mistakes, cards matched), and the system being discussed.
 
 **Ask the doctor:** 8 pre-written answers (what an organ is, the biggest organ, organs you can live without, why one lung is smaller, how long the intestines are, what the bones protect, how organs are controlled, transplants). An AI doctor can be connected later with `doctorEndpoint` in `lessons/organs-lab/config.js`.
 
@@ -811,7 +811,7 @@ lessons/heart-lab/
 tools/heart-model/                 rebuilds the Heart Lab model from the BodyParts3D files (not needed to run anything)
 lessons/organs-lab/
   models/body.glb                  the skeleton (with a removable skull cap) and 17 organs (BodyParts3D, CC BY-SA; the skull is the Visible Human, CC BY)
-  src/data/organs.js               organs and where they go, function cards, body systems, sticky notes, quiz, answers
+  src/data/organs.js               organs and where they go, function cards, body systems, sticky notes, answers (the quiz pool is in quiz.js)
   src/model/                       Body (skeleton, desk, organs, function cards), Board (class board)
 tools/organs-model/                rebuilds body.glb from the BodyParts3D files and the Visible Human skull (not needed to run anything)
 tools/lesson-images/               captures the lessons page pictures from the lessons (not needed to run anything)

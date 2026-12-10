@@ -123,7 +123,7 @@ export const GUIDES = [
     id: 'organs-lab', title: 'Identifying Organs', subject: 'biology', mins: 30, ages: 'Ages 9–14 · KS2–KS3', mode: 'Mixed reality · class board',
     intro: 'A life-size skeleton for every student, waiting for its organs to be put back in place.',
     aims: ['Locate the major organs of the human body', 'Describe the function of each organ', 'Explain how the body systems depend on one another'],
-    steps: [['Sticky Notes', 'Students share an organ and its job on the class board.'], ['Build the Body', 'Each organ is placed in its correct position in the skeleton.'], ['Functions', 'Function cards are matched to the organs.'], ['Body Systems', 'The class explores one system at a time and how they work together.'], ['Quiz', 'A ten-question quiz reviews the lesson.']],
+    steps: [['Sticky Notes', 'Students share an organ and its job on the class board.'], ['Build the Body', 'Each organ is placed in its correct position in the skeleton.'], ['Functions', 'Function cards are matched to the organs.'], ['Body Systems', 'The class explores one system at a time and how they work together.'], ['Quiz', 'A short quiz reviews the lesson: run it for the class from a laptop (Class tab, Run a Quiz), or students take it alone from the Quiz button.']],
     tips: ['Use the hint on each organ’s name for students who need support.', 'Ask pairs to explain one connection between two body systems.', 'The teacher can show the answers on the class board at the end.'],
   },
   {
