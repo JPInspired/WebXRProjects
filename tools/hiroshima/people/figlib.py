@@ -1,0 +1,160 @@
+# Shared helpers: turn an imported character into one skinned mesh with one atlas texture, game-sized, ready for the Hiroshima crowd.
+import bpy, sys, math, os, numpy as np
+from mathutils import Vector
+
+def reset():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    for im in list(bpy.data.images): bpy.data.images.remove(im)
+
+def load_px(path):
+    img = bpy.data.images.load(path)
+    w, h = img.size
+    a = np.empty(w*h*4, dtype=np.float32); img.pixels.foreach_get(a)
+    return a.reshape(h, w, 4), img
+
+def resize(a, size):
+    h, w = a.shape[:2]
+    img = bpy.data.images.new("tmp", w, h, alpha=True)
+    img.pixels.foreach_set(a.ravel()); img.scale(size, size)
+    out = np.empty(size*size*4, dtype=np.float32); img.pixels.foreach_get(out)
+    bpy.data.images.remove(img)
+    return out.reshape(size, size, 4)
+
+def import_fbx(path):
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.fbx(filepath=path)
+    new = [o for o in bpy.data.objects if o not in before]
+    for o in new:
+        if o.animation_data: o.animation_data_clear()  # (a leftover one-frame action would put the 0.01 scale back at every scene update)
+    for a in list(bpy.data.actions): bpy.data.actions.remove(a)
+    return new
+
+def select_only(objs, active=None):
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objs: o.select_set(True)
+    bpy.context.view_layer.objects.active = active or objs[0]
+
+def to_metres(arm, meshes):
+    """Bakes the object scale/rotation (the FBX files carry a 0.01 or 0.1 scale and a turn) into the data, so the glb is in metres, upright, facing -Y."""
+    for o in meshes + [arm]:
+        mw = o.matrix_world.copy(); o.parent = None; o.matrix_world = mw
+    for e in [o for o in bpy.data.objects if o.type == 'EMPTY']: bpy.data.objects.remove(e)
+    select_only(meshes + [arm]); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+
+def bake_pose_as_rest(arm, meshes):
+    """The MakeHuman bind pose lives in pose values: apply the modifier on each mesh, make the pose the rest, put the modifier back."""
+    for o in meshes:
+        select_only([o])
+        for m in list(o.modifiers):
+            if m.type == 'ARMATURE': bpy.ops.object.modifier_apply(modifier=m.name)
+    select_only([arm]); bpy.ops.object.mode_set(mode='POSE'); bpy.ops.pose.select_all(action='SELECT'); bpy.ops.pose.armature_apply(); bpy.ops.object.mode_set(mode='OBJECT')
+    for o in meshes:
+        md = o.modifiers.new('Armature', 'ARMATURE'); md.object = arm
+
+def rename_bones(arm, meshes, mapping):
+    for old, new in mapping.items():
+        if old in arm.data.bones: arm.data.bones[old].name = new
+        for o in meshes:
+            vg = o.vertex_groups.get(old)
+            if vg: vg.name = new
+
+def join(meshes):
+    select_only(meshes); bpy.ops.object.join(); return bpy.context.view_layer.objects.active
+
+def clear_normals(o):
+    select_only([o])
+    try: bpy.ops.mesh.customdata_custom_splitnormals_clear()
+    except Exception: pass
+    for p in o.data.polygons: p.use_smooth = True
+
+def decimate(o, ratio, protect=None):
+    """Reduces the mesh; `protect` is a vertex group (weight 1 = free to simplify, 0 = left alone)."""
+    if ratio >= 1: return
+    select_only([o])
+    md = o.modifiers.new('dec', 'DECIMATE'); md.ratio = ratio
+    if protect: md.vertex_group = protect; md.vertex_group_factor = 1.0
+    bpy.ops.object.modifier_apply(modifier=md.name)
+
+def tris(o): return sum(len(p.vertices)-2 for p in o.data.polygons)
+
+def pack_atlas(tiles, size=1024, big=None):
+    """tiles: list of (key, rgba array, square pow2). Binary-splits a square atlas; with big=<key> that tile takes a whole square of its own on the left and the rest share the right square
+    (an atlas twice as wide). Returns the atlas array and {key: (ox, oy, scale_u, scale_v)} in UV units."""
+    W = size*2 if big else size
+    atlas = np.zeros((size, W, 4), dtype=np.float32); atlas[..., 3] = 1.0
+    placed = {}
+    rest = list(tiles)
+    x_off = 0
+    if big:
+        bk, ba = next(t for t in tiles if t[0] == big)
+        assert ba.shape[0] == size
+        atlas[:, 0:size] = ba; placed[bk] = (0.0, 0.0, size/W, 1.0); rest = [t for t in tiles if t[0] != big]; x_off = size
+    free = [(x_off, 0, size)]
+    for key, a in sorted(rest, key=lambda t: -t[1].shape[0]):
+        s = a.shape[0]
+        free.sort(key=lambda fr: fr[2])
+        spot = next(fr for fr in free if fr[2] >= s)
+        free.remove(spot); x, y, fs = spot
+        while fs > s:
+            fs //= 2
+            free += [(x+fs, y, fs), (x, y+fs, fs), (x+fs, y+fs, fs)]
+        atlas[y:y+s, x:x+s] = a
+        placed[key] = (x/W, y/size, s/W, s/size)
+    return atlas, placed
+
+def remap_uvs(o, material_keys, placed, pad_px, tile_px):
+    """Moves each polygon's UVs into its tile. material_keys[i] is the atlas key of material slot i."""
+    uvl = o.data.uv_layers.active.data
+    n = len(uvl); uv = np.empty(n*2, dtype=np.float32); uvl.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
+    mi = np.empty(len(o.data.polygons), dtype=np.int32); o.data.polygons.foreach_get('material_index', mi)
+    tot = np.empty(len(o.data.polygons), dtype=np.int32); o.data.polygons.foreach_get('loop_total', tot)
+    per_loop = np.repeat(mi, tot)
+    out = uv.copy()
+    for slot, key in enumerate(material_keys):
+        ox, oy, su, sv = placed[key]
+        sel = per_loop == slot
+        pad = pad_px / tile_px[key]
+        u = np.clip(uv[sel, 0], 0, 1) * (1 - 2*pad) + pad
+        v = np.clip(uv[sel, 1], 0, 1) * (1 - 2*pad) + pad
+        out[sel, 0] = ox + u*su; out[sel, 1] = oy + v*sv
+    uvl.foreach_set('uv', out.ravel())
+
+def atlas_material(name, atlas, path_png, alpha=True):
+    img = bpy.data.images.new(name, atlas.shape[1], atlas.shape[0], alpha=True)
+    img.pixels.foreach_set(atlas.ravel()); img.filepath_raw = path_png; img.file_format = 'PNG'; img.save()
+    img = bpy.data.images.load(path_png)
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree
+    for nd in list(nt.nodes): nt.nodes.remove(nd)
+    out = nt.nodes.new('ShaderNodeOutputMaterial'); bs = nt.nodes.new('ShaderNodeBsdfPrincipled'); nt.links.new(bs.outputs[0], out.inputs[0])
+    tn = nt.nodes.new('ShaderNodeTexImage'); tn.image = img
+    nt.links.new(tn.outputs['Color'], bs.inputs['Base Color'])
+    bs.inputs['Roughness'].default_value = 0.9; bs.inputs['Specular IOR Level'].default_value = 0.0
+    if alpha:
+        nt.links.new(tn.outputs['Alpha'], bs.inputs['Alpha']); m.surface_render_method = 'BLENDED'
+    return m
+
+def export_glb(arm, mesh, path):
+    select_only([arm, mesh], active=arm)
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_apply=False, export_animations=False, export_skins=True,
+        export_yup=True, export_image_format=os.environ.get('IMGFMT', 'WEBP'), export_image_quality=85, export_materials='EXPORT', export_normals=True, export_texcoords=True, export_cameras=False, export_lights=False)
+
+def render_preview(mesh, path, face=True):
+    import math
+    sc = bpy.context.scene
+    w = bpy.data.worlds.new("w"); w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (0.62,0.66,0.72,1); sc.world = w
+    sun = bpy.data.lights.new("sun", 'SUN'); sun.energy = 3.0; sun.use_shadow = False; so = bpy.data.objects.new("sun", sun); sc.collection.objects.link(so); so.rotation_euler = (math.radians(50), 0, math.radians(30))
+    cam = bpy.data.cameras.new("c"); co = bpy.data.objects.new("c", cam); sc.collection.objects.link(co); sc.camera = co; cam.clip_end = 500; cam.lens = 85
+    sc.render.engine = os.environ.get('ENGINE', 'BLENDER_EEVEE'); sc.render.resolution_x = sc.render.resolution_y = 450
+    if sc.render.engine == 'BLENDER_WORKBENCH': sc.display.shading.light = 'FLAT'; sc.display.shading.color_type = 'TEXTURE'
+    for mt in bpy.data.materials: mt.surface_render_method = 'DITHERED'
+    dg = bpy.context.evaluated_depsgraph_get(); e = mesh.evaluated_get(dg); m = e.to_mesh(); zs = [v.co.z for v in m.vertices]; e.to_mesh_clear()
+    z1, z0 = max(zs), min(zs); H = z1 - z0
+    co.location = (0, -H*0.9, z1 - H*0.075); co.rotation_euler = (math.radians(90), 0, 0)
+    sc.render.filepath = path; bpy.ops.render.render(write_still=True)
+
+def set_height(arm, meshes, height):
+    """Uniformly scales the figure to a real height in metres (the MakeHuman exports come out ten times too big)."""
+    zs = [v.co.z for o in meshes for v in o.data.vertices]
+    k = height / (max(zs) - min(zs))
+    for o in meshes + [arm]: o.scale = (k, k, k)
+    select_only(meshes + [arm]); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)

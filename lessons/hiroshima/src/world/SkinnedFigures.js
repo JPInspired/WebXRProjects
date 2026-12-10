@@ -107,6 +107,14 @@ class WalkRig {
     R.bone.quaternion.copy(this.qb).multiply(R.q);
   }
 
+  /** Turns bone `n` a further `deg` degrees about a world axis, on top of whatever it is already doing (whatever the bone's own orientation is). */
+  turn(n, axis, deg) {
+    const R = this.rest[n];
+    this.qa.setFromAxisAngle(axis, deg * D2R);
+    this.qb.copy(R.parent).invert().multiply(this.qa).multiply(R.parent);
+    R.bone.quaternion.premultiply(this.qb);
+  }
+
   /** The height of the lowest of the heel, ball and toe points of both feet. */
   lowest() {
     let low = Infinity;
@@ -132,13 +140,13 @@ class WalkRig {
       const h = this.hang[s];
       this.swing('upperarm_' + s, arm[s]);
       // the arm hangs in from its resting pose, then swings; the elbow bends more as the arm comes forward
-      R['upperarm_' + s].bone.quaternion.premultiply(this.qb.setFromAxisAngle(this.fwd.clone().multiplyScalar(h.sign), h.upper * D2R));
+      this.turn('upperarm_' + s, this.fwd.clone().multiplyScalar(h.sign), h.upper);
       // the forearm hangs nearly straight down, bending forward only a little (more as the arm comes forward): measured, since the model's own forearm rests bent
       this.swing('lowerarm_' + s, 0);
       this.root.updateMatrixWorld(true);
       const e = this.at('lowerarm_' + s), d = this.at('hand_' + s).sub(e);
       this.swing('lowerarm_' + s, 8 + 10 * Math.max(0, arm[s] / ARM) - Math.atan2(d.dot(this.fwd), -d.dot(this.up)) / D2R);
-      R['lowerarm_' + s].bone.quaternion.premultiply(this.qb.setFromAxisAngle(this.fwd.clone().multiplyScalar(h.sign), h.lower * D2R));
+      this.turn('lowerarm_' + s, this.fwd.clone().multiplyScalar(h.sign), h.lower);
     }
     // the body: the shoulders turn against the hips, the head stays facing the way they walk, and a slight stoop
     const twist = Math.sin(2 * Math.PI * p);

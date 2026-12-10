@@ -24,12 +24,15 @@ const IRIS = [0x3a2416, 0x2a1a10, 0x45301e, 0x4a3a2c]; // the eye colours there 
 const NEAR_FACE = 24, EYE_CELL = 48; // where in the picture sheet the close-up faces and the eyeballs begin
 const NEAR = 12; // within this many metres a person is drawn with the sculpted head
 
-// The first person made in Blender (models/oldman.glb: a man in a suit, with a real skeleton): a few of him walk among the others in every moment.
-// The men made in Blender (models/*.glb): how many of each walk the streets, and how tall (m)
-const MEN = [
-  { model: SkinnedFigure.load(new URL('../../models/oldman.glb', import.meta.url).toString()), count: 4, height: 1.6 },
-  { model: SkinnedFigure.load(new URL('../../models/bizman.glb', import.meta.url).toString()), count: 4, height: 1.74 },
-];
+// The grown-ups are people with a skeleton made in Blender (models/*.glb, see tools/hiroshima/people): each moment has its own cast, with the heights people
+// had then. [file, how many walk the streets, how tall (m)]
+const MODELS = new Map();
+const model = (file) => { if (!MODELS.has(file)) MODELS.set(file, SkinnedFigure.load(new URL('../../models/' + file + '.glb', import.meta.url).toString())); return MODELS.get(file); };
+const FIGURES = {
+  before: [['bm02_45', 30, 1.6], ['f03_45', 24, 1.48], ['mh_young45', 8, 1.48], ['mh_oldw45', 8, 1.4], ['mh_yak1', 3, 1.62], ['mh_yak2', 3, 1.62]],
+  rebuilt: [['bm02', 22, 1.64], ['m10', 10, 1.64], ['f03_45', 18, 1.51], ['mh_young', 10, 1.51], ['mh_oldw', 6, 1.42], ['mh_yak1', 5, 1.66], ['mh_yak2', 5, 1.66]],
+  today: [['bm02', 18, 1.72], ['m09', 12, 1.72], ['m10', 10, 1.7], ['f03', 22, 1.59], ['mh_young', 8, 1.58], ['mh_oldw', 4, 1.5], ['mh_yak1', 4, 1.7], ['mh_yak2', 4, 1.7]],
+};
 
 // the dress of each moment, as lists of colours to choose from
 const DRESS = {
@@ -515,10 +518,10 @@ function person(era, kind, seed, cell, near = false) {
 }
 
 /** The mix of people for each moment: [kind, how many different ones]. */
-const CAST = {
-  before: [['man', 6], ['woman', 6], ['boy', 3], ['girl', 3], ['elderM', 2], ['elderW', 3]],
-  rebuilt: [['man', 7], ['woman', 6], ['boy', 3], ['girl', 3], ['elderM', 2], ['elderW', 2]],
-  today: [['man', 7], ['woman', 7], ['boy', 3], ['girl', 3], ['elderM', 2], ['elderW', 2]],
+const CAST = { // (the children; everyone grown up is a figure from FIGURES)
+  before: [['boy', 3], ['girl', 3]],
+  rebuilt: [['boy', 3], ['girl', 3]],
+  today: [['boy', 3], ['girl', 3]],
 };
 
 const STOPS = TRAM_STOPS; // where the trams wait on Aioi-dori
@@ -596,7 +599,7 @@ export class Crowd {
       this.types.push(ty);
     }
     IRIS.forEach((c, k) => this.sheet.paintEye(EYE_CELL + k, c));
-    const per = Math.ceil(count / this.types.length);
+    const per = Math.ceil(count * 0.14 / this.types.length); // (the rest of the crowd is the grown-ups of FIGURES)
     this.walkers = [];
     const R = routes(era);
     const totalWeight = R.reduce((a, q) => a + Math.hypot(q.x1 - q.x0, q.z1 - q.z0) * q.weight, 0);
@@ -643,7 +646,7 @@ export class Crowd {
     this.pickRoute = pickRoute;
     this.disposed = false;
     this.figureCrowds = [];
-    for (const man of MEN) man.model.then((figure) => { if (!this.disposed) this.addFigure(figure, man); });
+    for (const [file, n, height] of FIGURES[era]) model(file).then((figure) => { if (!this.disposed) this.addFigure(figure, { count: n, height }); });
     this.m = new THREE.Matrix4();
     this.q = new THREE.Quaternion();
     this.p = new THREE.Vector3();
