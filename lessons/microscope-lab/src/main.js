@@ -4,7 +4,8 @@ import { addContactShadows } from '../../../shared/util/contactShadows.js';
 import { studioReflections } from '../../../shared/util/reflections.js';
 import { CanvasPanel } from '../../../shared/ui/CanvasPanel.js';
 import { sound } from '../../../shared/util/sound.js';
-import { SAMPLES, SAMPLE_IDS, PARTS, PART_IDS, FIELD, QUIZ, QUIZ_ADVANCED, ANSWERS, ABOUT_LABEL, labelsFor } from './data/micro.js';
+import { SAMPLES, SAMPLE_IDS, PARTS, PART_IDS, FIELD, ANSWERS, ABOUT_LABEL, labelsFor } from './data/micro.js';
+import { QUIZ_POOL, QUIZ_POOL_ADVANCED } from './data/quiz.js';
 import { Bench } from './model/Bench.js';
 import { Board } from './model/Board.js';
 import { renderView, viewToSlide, findStructure } from './model/Specimens.js';
@@ -13,7 +14,7 @@ import { drawControls, drawInfo, drawCard, MODES } from './ui/panels.js';
 // Microscope Lab, rebuilt from the original lesson: the same bench and steps (pipette a drop onto a slide,
 // coverslip on, slide under the microscope, focus with − / +), plus three objective lenses, coarse and fine
 // focus, six real samples drawn in code, labelling what you see, a starter on the parts of the microscope and
-// a closing quiz. The view down the microscope is on a screen above it (as in the original) and the
+// a quiz (shared/quiz). The view down the microscope is on a screen above it (as in the original) and the
 // teacher's view is big on the class board.
 
 const BOARD_IN_LAB = new THREE.Vector3(0, 1.0, -2.0);
@@ -37,7 +38,6 @@ class App extends LessonApp {
       pick: null, // the label being placed
       lastLabel: null,
       found: {}, // sample → [{ label, x, y }]
-      quiz: { i: 0, picked: null, score: 0, answered: 0 },
       bio: { qid: null, answer: null },
       explain: {
         title: 'Welcome to the Microscope Lab',
@@ -95,7 +95,6 @@ class App extends LessonApp {
     const text = {
       parts: ['Parts of the microscope', 'Tap each part of your microscope (or its button on the left) to find out what it does.'],
       lab: ['Prepare and view', 'Pick up the pipette and hold it over a slide to add a drop. Then put a coverslip on it and move the slide onto the stage. Start with the ×4 lens and focus.'],
-      quiz: ['Quiz', 'Questions about the parts of the microscope and preparing slides. Answer in Activity.'],
     }[mode];
     this.state.explain = { title: text[0], text: text[1] };
     this.refresh();
@@ -265,31 +264,9 @@ class App extends LessonApp {
     this.view.texture.needsUpdate = true;
   }
 
-  // ───────────── quiz ─────────────
-
-  quiz() {
-    return this.state.level === 'advanced' ? [...QUIZ, ...QUIZ_ADVANCED] : QUIZ;
-  }
-
-  answer(i) {
-    const q = this.state.quiz;
-    if (q.picked != null) return;
-    q.picked = i;
-    q.answered++;
-    const right = i === this.quiz()[q.i].answer;
-    if (right) q.score++;
-    sound[right ? 'bond' : 'refuse']();
-  }
-
-  nextQuestion() {
-    const q = this.state.quiz;
-    q.i++;
-    q.picked = null;
-    if (q.i >= this.quiz().length) this.explain({ done: true, title: `Quiz done: ${q.score} / ${this.quiz().length}`, text: 'What was hardest about preparing and focusing the slides? How could these skills be used in real research?' });
-  }
-
-  restartQuiz() {
-    this.state.quiz = { i: 0, picked: null, score: 0, answered: 0 };
+  /** This lesson's pool of quiz questions (shared/quiz draws a random quiz from it): the core ones, or all of them at Advanced. */
+  get quizPool() {
+    return this.state.level === 'advanced' ? QUIZ_POOL_ADVANCED : QUIZ_POOL;
   }
 
   // ───────────── ask the biologist ─────────────
@@ -330,11 +307,7 @@ class App extends LessonApp {
     const d = this.demo;
     const who = !this.presence ? '' : this.isAdmin ? this.presence.name : this.adminName === 'the teacher' ? 'Teacher' : this.adminName;
     if (d.mode === 'parts') return { kind: 'parts', part: d.part };
-    if (d.mode === 'lab') return { kind: 'view', who, sample: d.sample, mag: d.mag, blur: d.blur, pins: d.pins ?? [], t: d.sample === 'pond' ? Math.round(this.time() * 8) / 8 : 0 };
-    const me = this.presence?.people.find((p) => p.you);
-    const people = [{ name: this.presence?.name ?? 'You', color: me?.color ?? 0x5b9bff, score: this.state.quiz.score, n: this.state.quiz.answered, total: this.quiz().length }];
-    for (const p of this.presence?.peers.values() ?? []) people.push({ name: p.name, color: p.color, score: p.replica?.q ?? 0, n: p.replica?.qn ?? 0, total: p.replica?.qt ?? 0 });
-    return { kind: 'quiz', people };
+    return { kind: 'view', who, sample: d.sample, mag: d.mag, blur: d.blur, pins: d.pins ?? [], t: d.sample === 'pond' ? Math.round(this.time() * 8) / 8 : 0 };
   }
 
   placeBoard() {
@@ -385,7 +358,7 @@ class App extends LessonApp {
         ],
       });
     }
-    const peers = [...(this.presence?.peers.values() ?? [])].filter((p) => p.replica?.qn != null);
+    const peers = [...(this.presence?.peers.values() ?? [])].filter((p) => p.replica?.l != null);
     sections.push({ heading: 'Class progress', text: `Labels placed: ${peers.length ? peers.map((p) => `${p.name} ${p.replica.l}`).join(' · ') : 'nobody yet'}. The board shows your own microscope.`, buttons: [] });
     return sections;
   }
@@ -415,19 +388,16 @@ class App extends LessonApp {
 
   netState() {
     const s = this.state;
-    return { q: s.quiz.score, qn: s.quiz.answered, qt: this.quiz().length, l: Object.values(s.found).reduce((a, f) => a + f.length, 0) };
+    return { l: Object.values(s.found).reduce((a, f) => a + f.length, 0) };
   }
 
   createReplica() {
     const r = {
       group: new THREE.Group(),
-      q: 0,
-      qn: null,
-      qt: 0,
-      l: 0,
+      l: null,
       apply: (st) => {
-        const fresh = JSON.stringify([st.qn, st.l]) !== JSON.stringify([r.qn, r.l]);
-        Object.assign(r, { q: st.q ?? 0, qn: st.qn ?? 0, qt: st.qt ?? 0, l: st.l ?? 0 });
+        const fresh = JSON.stringify([st.l]) !== JSON.stringify([r.l]);
+        Object.assign(r, { l: st.l ?? 0 });
         if (fresh && this.isAdmin && this.adminPanel?.mesh.visible) this.adminPanel.redraw();
       },
     };
@@ -438,12 +408,6 @@ class App extends LessonApp {
 
   grabTargets() {
     return this.bench.targets;
-  }
-
-  /** Quiz questions answered, out of all of them. */
-  progress() {
-    const q = this.state.quiz;
-    return q ? Math.min(1, q.i / this.quiz().length) : null;
   }
 
   refresh() {

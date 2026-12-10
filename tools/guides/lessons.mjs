@@ -109,7 +109,7 @@ export const GUIDES = [
     id: 'microscope-lab', title: 'Microscope Lab', subject: 'biology', mins: 35, ages: 'Ages 11–16 · KS3–KS4', mode: 'Mixed reality · class board',
     intro: 'A thorough grounding in light microscopy, from naming each part to labelling real cells.',
     aims: ['Name the parts of a light microscope and their functions', 'Prepare a wet-mount slide', 'Focus correctly at low, medium and high power', 'Identify and label cells and their structures'],
-    steps: [['Microscope Parts', 'Students learn each part of the microscope before using it.'], ['Prepare and View', 'Six samples are prepared, placed on the stage, focused at three magnifications and labelled.'], ['Quiz', 'A closing quiz reviews preparation, focusing and identification.']],
+    steps: [['Microscope Parts', 'Students learn each part of the microscope before using it.'], ['Prepare and View', 'Six samples are prepared, placed on the stage, focused at three magnifications and labelled.'], ['Quiz', 'A closing quiz reviews preparation, focusing and identification: run it for the class from a laptop (Class tab, Run a Quiz), or students take it alone from the Quiz button.']],
     tips: ['Emphasise using only the fine focus at high power: the lesson explains why.', 'The teacher’s view appears on the class board, which is useful for modelling technique.', 'Ask students to calculate the total magnification for each lens.'],
   },
   {

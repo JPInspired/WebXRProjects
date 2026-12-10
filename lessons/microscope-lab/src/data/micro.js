@@ -1,5 +1,5 @@
 // Everything the Microscope Lab knows: the samples and their stains, what can be labelled in each, the parts
-// of the microscope, the quiz and the biologist's answers.
+// of the microscope and the biologist's answers (the quiz questions are in quiz.js).
 
 export const MAGS = [4, 10, 40]; // objective lenses; the eyepiece is ×10
 export const FIELD = { 4: 4000, 10: 1600, 40: 400 }; // µm across the field of view
@@ -54,22 +54,6 @@ export const STEPS = [
   ['cover', 'Put a coverslip on the slide'],
   ['stage', 'Put the slide on the microscope’s stage'],
   ['focus', 'Focus it, starting with the ×4 lens'],
-];
-
-// ───────────── quiz ─────────────
-
-export const QUIZ = [
-  { q: 'Which part of the microscope do you look through?', options: ['The objective lens', 'The eyepiece lens', 'The stage', 'The light'], answer: 1, why: 'You look through the eyepiece lens at the top. It magnifies ×10.' },
-  { q: 'Which objective lens should you start with?', options: ['The highest power (×40)', 'Any of them', 'The lowest power (×4)', 'The middle one (×10)'], answer: 2, why: 'Start with the lowest power: you see a big area, so it is easy to find the specimen and focus. Then move up.' },
-  { q: 'Why do we add a stain to many samples?', options: ['To kill the cells', 'To make parts of the cells show up', 'To make the slide stick', 'To keep it warm'], answer: 1, why: 'Cells are mostly clear. A stain colours some parts (like the nucleus) so that you can see them.' },
-  { q: 'What is the coverslip for?', options: ['It keeps the sample flat, stops it drying out and protects the lens', 'It magnifies the sample', 'It adds colour', 'Nothing'], answer: 0, why: 'The thin coverslip holds the sample flat and thin, stops it drying out and keeps stain off the lens.' },
-  { q: 'Which knob should you use at high power (×40)?', options: ['The coarse focus knob', 'The fine focus knob', 'Both, as fast as possible', 'Neither'], answer: 1, why: 'Only the fine focus: at high power the lens is very close to the slide, and the coarse knob could crash it into the slide.' },
-  { q: 'The eyepiece is ×10 and the objective is ×40. What is the total magnification?', options: ['×50', '×4', '×400', '×4000'], answer: 2, why: 'Total magnification = eyepiece × objective = 10 × 40 = ×400.' },
-  { q: 'Which of these do plant cells have but animal cells do not?', options: ['A nucleus', 'Cytoplasm', 'A cell membrane', 'A cell wall'], answer: 3, why: 'Plant cells have a cell wall (and often chloroplasts and a large vacuole). Both have a nucleus, cytoplasm and a membrane.' },
-];
-export const QUIZ_ADVANCED = [
-  { q: 'Why do red blood cells have no nucleus?', options: ['They are dead', 'To leave more room for haemoglobin to carry oxygen', 'They lost it in the stain', 'So they can divide faster'], answer: 1, why: 'Without a nucleus there is more space for haemoglobin, so each red blood cell can carry more oxygen.' },
-  { q: 'What do the cilia of a paramecium do?', options: ['Make food by photosynthesis', 'Beat to make it swim and sweep food in', 'Store water', 'Nothing'], answer: 1, why: 'Thousands of tiny hairs beat together, rowing the cell along and sweeping food into it.' },
 ];
 
 // ───────────── ask the biologist ─────────────

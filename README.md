@@ -156,7 +156,7 @@ Each person has **their own models**, and sees the teacher's bench (or the stude
 - **Circular Motion:** **Activity for everyone** (Predict / Experiment / Real world), **Level for everyone**, and how many results each student has recorded. The teacher's own controls choose the prediction and reveal the answer.
 - **Radiation Lab:** **Activity for everyone** (The counter / Test sources / Half-life at Advanced / Class results), **Level for everyone**, **Reveal the answers** (class results), and how many sources each student has decided about. The board shows the teacher’s Geiger counter, half-life graph or the class’s verdicts.
 - **Enzyme Lab:** **Activity for everyone** (Experiment / Class graph), **Level for everyone** (which also chooses the quiz file), and how many temperatures each student has done. The board shows the class graph.
-- **Microscope Lab:** **Activity for everyone** (Microscope parts / Prepare + view / Quiz), **Level for everyone**, and how many labels each student has placed. The board shows the part the teacher taps, the teacher’s view down the microscope, or everyone’s quiz scores.
+- **Microscope Lab:** **Activity for everyone** (Microscope parts / Prepare + view), **Level for everyone**, and how many labels each student has placed. The board shows the part the teacher taps or the teacher’s view down the microscope.
 - **Osmosis Lab:** **Activity for everyone** (Predict / Experiment / Class graph), **Level for everyone**, and how many pieces each student has finished. The board shows the prediction question, then everyone’s % mass change plotted against concentration; the teacher’s own controls choose the prediction and reveal the answer.
 - **Identifying Organs:** **Activity for everyone** (Sticky notes / Build the body / Functions / Body systems / Quiz), **Level for everyone**, **Show the answers in every skeleton** (a glowing ghost of each missing organ in its place, like the original "Load Answers"), **System for everyone** (in Body systems), and how many organs each student has in place. The teacher's own controls mark the sticky notes and show the class quiz results.
 - **Heart Lab:** **Activity for everyone**, **Level for everyone** (Core / Advanced). The class heart mirrors the teacher’s own heart; a part the teacher taps lights up for everyone. While students label, the menu shows each student’s score.
@@ -799,7 +799,7 @@ lessons/enzyme-lab/
   src/data/enzymes.js              catalase activity against temperature, the steps, answers
   src/model/                       Bench (liver, scalpel, flask, hot plate, stopper and tube, trough and cylinder), Board (class board)
 lessons/microscope-lab/
-  src/data/micro.js                samples and stains, labels, microscope parts, quiz, answers
+  src/data/micro.js                samples and stains, labels, microscope parts, answers (the quiz pool is in quiz.js)
   src/model/                       Specimens (every sample drawn in code, and what can be labelled where), Bench (slides, pipette, coverslips, microscope), Board
 lessons/osmosis-lab/
   src/data/osmosis.js              the osmosis model (% change by concentration and time), predictions, exit ticket, answers

@@ -3,7 +3,7 @@ import { PARTS, SAMPLES } from '../data/micro.js';
 import { renderView } from './Specimens.js';
 
 // The class board (2.6 m wide). Starter: a labelled diagram of the microscope with the part the teacher has
-// just tapped highlighted. Lab: the teacher's view down the microscope, big. Quiz: everyone's scores.
+// just tapped highlighted. Lab: the teacher's view down the microscope, big. 
 
 const W = 1664;
 const H = 832;
@@ -12,7 +12,6 @@ const DIM = '#aab3d8';
 const GOOD = '#7ee2a8';
 const HL = '#ffd166';
 const FONT = 'system-ui, sans-serif';
-const css = (c) => `#${c.toString(16).padStart(6, '0')}`;
 
 export class Board {
   constructor() {
@@ -33,7 +32,7 @@ export class Board {
     this.key = '';
   }
 
-  /** v: { kind: 'parts', part } | { kind: 'view', sample, mag, blur, t, pins, who } | { kind: 'quiz', people } */
+  /** v: { kind: 'parts', part } | { kind: 'view', sample, mag, blur, t, pins, who } */
   draw(v) {
     const key = JSON.stringify(v);
     if (key === this.key) return;
@@ -46,7 +45,7 @@ export class Board {
     c.fillStyle = '#ffffff';
     c.font = `700 46px ${FONT}`;
     if (v.kind === 'parts') this.drawParts(c, v.part);
-    else if (v.kind === 'view') {
+    else {
       c.fillText(`${v.who ? `${v.who}’s` : 'The'} view down the microscope`, 40, 66);
       renderView(this.view, v, this.sharp);
       c.drawImage(this.view, 40, 100, 700, 700);
@@ -67,29 +66,6 @@ export class Board {
         c.fillStyle = '#e6eaff';
         lines.slice(0, 6).forEach((l, i) => c.fillText(l, 800, 430 + i * 40));
       }
-    } else {
-      c.fillText('Quiz: microscopes', 40, 66);
-      const rowH = Math.min(70, 660 / Math.max(1, v.people.length));
-      v.people.forEach((p, i) => {
-        const y = 110 + i * rowH;
-        c.fillStyle = css(p.color);
-        c.beginPath();
-        c.arc(60, y + rowH / 2, 12, 0, Math.PI * 2);
-        c.fill();
-        c.font = `600 ${Math.round(rowH * 0.45)}px ${FONT}`;
-        c.fillStyle = '#ffffff';
-        c.fillText(p.name, 90, y + rowH * 0.62);
-        c.fillStyle = 'rgba(255,255,255,0.08)';
-        c.fillRect(560, y + rowH * 0.2, 900, rowH * 0.6);
-        if (p.total) {
-          c.fillStyle = GOOD;
-          c.fillRect(560, y + rowH * 0.2, (900 * p.score) / p.total, rowH * 0.6);
-        }
-        c.fillStyle = '#ffffff';
-        c.textAlign = 'right';
-        c.fillText(p.n ? `${p.score} / ${p.total}` : 'not started', W - 40, y + rowH * 0.62);
-        c.textAlign = 'left';
-      });
     }
     this.tex.needsUpdate = true;
   }
