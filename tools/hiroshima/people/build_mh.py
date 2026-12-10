@@ -9,7 +9,7 @@ for s, t in (('L','l'),('R','r')):
 EX = "C:/Users/Joao.Pedro/Documents/makehuman/v1py3/exports"
 SPECS = {
   'young':   dict(clip='f_walk_neutral', hair_from='Japanese_OldTradWoman_01', hair_from_height=1.42, fbx='Japanese_YoungTradWoman_01', glasses=False, height=1.50),
-  'oldw':    dict(clip='f_walk_slow_01', fbx='Japanese_OldTradWoman_01', glasses=False, height=1.42),
+  'oldw':    dict(clip='f_walk_slow_01', fbx='Japanese_OldTradWoman_01', glasses=False, height=1.42, grey_hair=True),
   'yak1':    dict(deep_cull=True, clip='m_walk_neutral', fbx='Japanese_OldYakuzaGuy_01', glasses=False, height=1.70),
   'yak2':    dict(deep_cull=True, clip='m_walk_neutral', fbx='Japanese_OldYakuzaGuy_02', glasses=False, height=1.70),
 }
@@ -101,10 +101,24 @@ def fit_eye_uvs(o):
     for p in o.data.polygons:
         for l, i in zip(p.loop_indices, p.vertices): uvl[l].uv = uv[i]
 
-def full_part(o, key):
+SKIN_TINT = np.array([0.90, 0.80, 0.70], dtype=np.float32)  # the export's skin picture is a pale northern-European scan: warmed and deepened towards a Japanese tone
+
+def tinted(a, k, spec):
+    """The skin (body, hands, face all share one picture) in a Japanese tone; and the donor's blonde hair (only the young woman has it) dark brown-black."""
+    a = a.copy()
+    if k == 'body': a[..., :3] *= SKIN_TINT
+    elif k == 'hair' and spec.get('grey_hair'):
+        lum = (a[..., :3] * np.array([0.299, 0.587, 0.114], dtype=np.float32)).sum(-1, keepdims=True)
+        a[..., :3] = np.clip(lum * 0.9 + 0.12, 0, 1) * np.array([0.9, 0.9, 0.92], dtype=np.float32)
+    elif k == 'hair' and spec.get('hair_from'):
+        lum = (a[..., :3] * np.array([0.299, 0.587, 0.114], dtype=np.float32)).sum(-1, keepdims=True)
+        a[..., :3] = np.clip(lum * 0.2, 0, 1) * np.array([1.0, 0.85, 0.72], dtype=np.float32)
+    return a
+
+def full_part(o, key, spec):
     """A part exactly as exported: its own mesh (every triangle) and its own picture (at most FULL pixels along the longest side), in a material of its own."""
     k = kind_of(o.name)
-    a = eye_picture(FULL[k]) if k == 'eyes' else load_px(diffuse_path(o))[0]
+    a = eye_picture(FULL[k]) if k == 'eyes' else tinted(load_px(diffuse_path(o))[0], k, spec)
     sh, sw = a.shape[:2]; f = min(1.0, FULL[k] / max(sw, sh))
     a = scaled(a, max(1, round(sw * f)), max(1, round(sh * f)))
     if k not in ALPHA: a = a.copy(); a[..., 3] = 1.0
@@ -133,7 +147,7 @@ def build(key):
     for o in keep:
         if kind_of(o.name) == 'eyes': fit_eye_uvs(o)
     # lod0, close up: the export itself, every part with its own picture
-    lod0 = join([full_part(o, key) for o in keep]); lod0.name = 'lod0'
+    lod0 = join([full_part(o, key, spec) for o in keep]); lod0.name = 'lod0'
     clear_normals(lod0)
     # lod1 and lod2, further away: the parts simplified, their pictures shrunk into one
     lashes = [o for o in keep if kind_of(o.name) == 'lash']; keep = [o for o in keep if kind_of(o.name) != 'lash']
@@ -141,7 +155,7 @@ def build(key):
     tiles = []; order = []
     for o in keep:
         k = kind_of(o.name); o['kind'] = k
-        a = (eye_picture(TILE[k]) if k == 'eyes' else load_px(diffuse_path(o))[0]).copy()
+        a = eye_picture(TILE[k]) if k == 'eyes' else tinted(load_px(diffuse_path(o))[0], k, spec)
         if k == 'brow': a[..., 3] = np.clip(a[..., 3] * 2.0, 0, 1)  # (thin strokes shrunk to a small tile fade, and the cut-out drops them: make them solid)
         if k not in ('hair', 'brow', 'glasses'): a[..., 3] = 1.0
         size = TILE['cloth'] if k == 'cloth' else TILE[k]
