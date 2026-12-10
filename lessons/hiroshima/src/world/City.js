@@ -50,6 +50,7 @@ function mats() {
     m.onBeforeCompile = (sh) => {
       sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114))), diffuseColor.rgb, 0.12);');
     };
+    m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -1; // (a thin layer over the bridge's slab: drawn in front of it)
     return m;
   };
   const fronts = houseTextures(false);
@@ -131,7 +132,7 @@ function mats() {
     carChrome: new THREE.MeshLambertMaterial({ color: 0xcdd0d4 }), // bumpers, rims, trim
     carFront: new THREE.MeshBasicMaterial({ color: 0xfff2c8 }),
     carRear: new THREE.MeshBasicMaterial({ color: 0xa81818 }),
-    setts: new THREE.MeshLambertMaterial({ map: settsTexture() }), // the granite setts the tram tracks are laid in
+    setts: new THREE.MeshLambertMaterial({ map: settsTexture(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), // the granite setts the tram tracks are laid in (a thin layer over the road: drawn in front of it, so they never flicker through it at a distance)
     railSteel: new THREE.MeshLambertMaterial({ color: 0x6a6a6e }), // the tram rails
     white: new THREE.MeshLambertMaterial({ color: 0xe6e2d8 }),
     concreteLight: new THREE.MeshLambertMaterial({ color: 0xd2cdc2 }),
@@ -1458,7 +1459,7 @@ export class City {
         const byWall = !open(i + 1, j) || !open(i - 1, j) || !open(i, j + 1) || !open(i, j - 1);
         if (byWall && !paved) {
           const wet = inWater(x + 1.6, z) || inWater(x - 1.6, z) || inWater(x, z + 1.6) || inWater(x, z - 1.6);
-          if (wet && r() < 0.3) reeds.push({ x, z, y: 0, sx: 1.6 + r(), sy: 1.4 + r() * 1.1, sz: 1, ry: r() * Math.PI, c: new THREE.Color().setHSL(0.15 + r() * 0.05, 0.2, 0.7 + r() * 0.3) });
+          if (wet && r() < 0.3) reeds.push({ x, z, y: 0, sx: (1.6 + r()) / 7, sy: (1.4 + r() * 1.1) / 7, sz: 1, ry: r() * Math.PI, c: new THREE.Color().setHSL(0.15 + r() * 0.05, 0.2, 0.7 + r() * 0.3) });
           else if (!wet && r() < 0.03 * wild) clumps.push({ x, z, y: 0, sx: 0.9 + r() * 0.7, sy: 0.6 + r() * 0.8, sz: 1, ry: r() * Math.PI, c: new THREE.Color().setHSL(0.2 + r() * 0.06, 0.25, 0.7 + r() * 0.3) });
         } else if (!byWall && !paved && r() < 0.0022 * wild) flowers.push({ x, z, y: 0, sx: 0.8 + r() * 0.8, sy: 0.7 + r() * 0.8, sz: 1, ry: r() * Math.PI });
         if (byWall && !paved && r() < 0.08) tufts.push({ x, z, y: 0, sx: 1.3 + r() * 1.1, sy: 1 + r() * 1.1, sz: 1, ry: r() * Math.PI, c: new THREE.Color().setHSL(0.2 + r() * 0.06, 0.3, 0.42 + r() * 0.25) });
@@ -2337,10 +2338,10 @@ export class City {
     const broken = era === 'after';
     const z = BRIDGE.z, w = BRIDGE.w, s = BRIDGE.stem;
     // the slab (the girders and piers under it are in buildStatic) and the road surface on it, in asphalt
-    const slab = [new THREE.BoxGeometry(BRIDGE.x1 - BRIDGE.x0, 0.5, w).translate((BRIDGE.x0 + BRIDGE.x1) / 2, -0.27, z), new THREE.BoxGeometry(s.w, 0.5, s.z1 - s.z0 - w / 2).translate(s.x, -0.27, (s.z0 + w / 2 + s.z1) / 2)];
+    const slab = [new THREE.BoxGeometry(BRIDGE.x1 - BRIDGE.x0, 0.5, w).translate((BRIDGE.x0 + BRIDGE.x1) / 2, -0.32, z), new THREE.BoxGeometry(s.w, 0.5, s.z1 - s.z0 - w / 2).translate(s.x, -0.32, (s.z0 + w / 2 + s.z1) / 2)];
     g.add(new THREE.Mesh(mergeGeometries(slab, false), M.deck));
     const surface = (cx, cz, sx, sz) => {
-      const p = new THREE.PlaneGeometry(sx, sz).rotateX(-Math.PI / 2).translate(cx, 0.004, cz);
+      const p = new THREE.PlaneGeometry(sx, sz).rotateX(-Math.PI / 2).translate(cx, 0.03, cz);
       const uv = p.attributes.uv;
       for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * sx / 4, uv.getY(i) * sz / 4);
       return p;
@@ -2351,7 +2352,7 @@ export class City {
     // painted dashes down each side of the tram lanes in 1958 and today, as on Aioi-dori
     if (era === 'rebuilt' || era === 'today') {
       const dashes = [];
-      for (const dz of [-6.9, 6.9]) for (let x = BRIDGE.x0 + 1; x < BRIDGE.x1 - 3; x += 6) if (dz < 0 || Math.abs(x + 1.5 - s.x) > s.w / 2 + 1) dashes.push(new THREE.BoxGeometry(3, 0.012, 0.25).translate(x + 1.5, 0.014, z + dz));
+      for (const dz of [-6.9, 6.9]) for (let x = BRIDGE.x0 + 1; x < BRIDGE.x1 - 3; x += 6) if (dz < 0 || Math.abs(x + 1.5 - s.x) > s.w / 2 + 1) dashes.push(new THREE.BoxGeometry(3, 0.012, 0.25).translate(x + 1.5, 0.045, z + dz));
       g.add(new THREE.Mesh(mergeFlat(dashes), new THREE.MeshLambertMaterial({ color: era === 'today' ? 0xeeeeea : 0xc9c6b8, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })));
     }
     // the tram tracks down the middle
@@ -2359,11 +2360,11 @@ export class City {
     const tracks = [], rails = [];
     const bandLen = BRIDGE.x1 - BRIDGE.x0 + 520, bandX = (BRIDGE.x0 + BRIDGE.x1 + 520) / 2;
     for (const dz of [-2.4, 2.4]) {
-      const band = new THREE.PlaneGeometry(bandLen, 1.9).rotateX(-Math.PI / 2).translate(bandX, 0.02, z + dz);
+      const band = new THREE.PlaneGeometry(bandLen, 1.9).rotateX(-Math.PI / 2).translate(bandX, 0.05, z + dz);
       const uv = band.attributes.uv;
       for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (bandLen / 1.2), uv.getY(i) * (1.9 / 1.2));
       tracks.push(band);
-      for (const rz of [-0.7175, 0.7175]) rails.push(new THREE.BoxGeometry(bandLen, 0.12, 0.07).translate(bandX, 0.08, z + dz + rz));
+      for (const rz of [-0.7175, 0.7175]) rails.push(new THREE.BoxGeometry(bandLen, 0.12, 0.07).translate(bandX, 0.1, z + dz + rz));
     }
     g.add(new THREE.Mesh(mergeGeometries(tracks, false), M.setts), new THREE.Mesh(mergeGeometries(rails, false), M.railSteel));
     // the balustrades (the blast tore long stretches of them away): a low plinth, a row of balusters, a top rail, and a taller post every four panels

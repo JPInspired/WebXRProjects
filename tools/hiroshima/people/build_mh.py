@@ -82,10 +82,10 @@ def swap_hair(arm, meshes, donor_fbx, donor_height):
 def eye_picture(size):
     """An eye, painted: off-white, a brown iris with a darker rim, a black pupil. The tile reaches one eyeball's radius each way from its middle."""
     v, u = np.mgrid[0:size, 0:size].astype(np.float32); d = np.hypot((u + 0.5) / size - 0.5, (v + 0.5) / size - 0.5) * 2
-    a = np.ones((size, size, 4), dtype=np.float32); a[..., :3] = (0.88, 0.85, 0.80)
-    iris = d < 0.46; a[iris, :3] = (0.22, 0.13, 0.07)
-    a[(d > 0.40) & iris, :3] = (0.09, 0.06, 0.04)
-    a[d < 0.19, :3] = (0.02, 0.015, 0.01)
+    a = np.ones((size, size, 4), dtype=np.float32); a[..., :3] = (0.92, 0.89, 0.84)
+    iris = d < 0.30; a[iris, :3] = (0.36, 0.22, 0.12)
+    a[(d > 0.26) & iris, :3] = (0.18, 0.11, 0.07)
+    a[d < 0.11, :3] = (0.04, 0.03, 0.02)
     return a
 
 def fit_eye_uvs(o):
