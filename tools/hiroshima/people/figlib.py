@@ -76,6 +76,7 @@ def clear_normals(o):
     try: bpy.ops.mesh.customdata_custom_splitnormals_clear()
     except Exception: pass
     for p in o.data.polygons: p.use_smooth = True
+    for e in o.data.edges: e.use_edge_sharp = False  # (the import marks edges sharp, which splits the shading into flat patches: a smooth cloth looks faceted)
 
 def decimate(o, ratio, protect=None):
     """Reduces the mesh; `protect` is a vertex group (weight 1 = free to simplify, 0 = left alone)."""
