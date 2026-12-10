@@ -3,17 +3,20 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from figlib import *
 args = sys.argv[sys.argv.index('--')+1:]
 SP = args[0]; keys = args[1:]
+MAP = {'Bip01 Pelvis':'pelvis','Bip01 Spine':'spine_01','Bip01 Spine1':'spine_02','Bip01 Spine2':'spine_03','Bip01 Neck':'neck_01','Bip01 Head':'head'}  # (the animation's bones for ours)
+for s, t in (('L','l'),('R','r')):
+    MAP.update({f'Bip01 {s} Clavicle':f'clavicle_{t}', f'Bip01 {s} UpperArm':f'upperarm_{t}', f'Bip01 {s} Forearm':f'lowerarm_{t}', f'Bip01 {s} Hand':f'hand_{t}', f'Bip01 {s} Thigh':f'thigh_{t}', f'Bip01 {s} Calf':f'calf_{t}', f'Bip01 {s} Foot':f'foot_{t}', f'Bip01 {s} Toe0':f'ball_{t}'})
 EX = "C:/Users/Joao.Pedro/Documents/makehuman/v1py3/exports"
 def S(c):  # (the pictures are handled as stored, so colours are used as they are)
     return tuple(c)
 SKIN = {'young': S((0.80, 0.60, 0.47)), 'old': S((0.74, 0.54, 0.42)), 'man': S((0.72, 0.52, 0.40))}
 SPECS = {
-  'young45': dict(hair_from='Japanese_OldTradWoman_01', hair_from_height=1.42, fbx='Japanese_YoungTradWoman_01', skin='young', hair=S((0.18, 0.15, 0.14)), kimono=S((0.17, 0.20, 0.32)), glasses=False, height=1.50),
-  'young':   dict(hair_from='Japanese_OldTradWoman_01', hair_from_height=1.42, fbx='Japanese_YoungTradWoman_01', skin='young', hair=(0.06, 0.045, 0.04), kimono=S((0.58, 0.17, 0.18)), glasses=False, height=1.50),
-  'oldw45':  dict(fbx='Japanese_OldTradWoman_01', skin='old', hair=S((0.76, 0.75, 0.73)), kimono=S((0.27, 0.30, 0.25)), glasses=False, height=1.42),
-  'oldw':    dict(fbx='Japanese_OldTradWoman_01', skin='old', hair=(0.62, 0.61, 0.60), kimono=S((0.30, 0.40, 0.45)), glasses=False, height=1.42),
-  'yak1':    dict(fbx='Japanese_OldYakuzaGuy_01', skin='man', hair=None, kimono=None, glasses=False, height=1.70),
-  'yak2':    dict(fbx='Japanese_OldYakuzaGuy_02', skin='man', hair=None, kimono=None, glasses=False, height=1.70),
+  'young45': dict(clip='f_walk_neutral', hair_from='Japanese_OldTradWoman_01', hair_from_height=1.42, fbx='Japanese_YoungTradWoman_01', skin='young', hair=S((0.18, 0.15, 0.14)), kimono=S((0.17, 0.20, 0.32)), glasses=False, height=1.50),
+  'young':   dict(clip='f_walk_neutral', hair_from='Japanese_OldTradWoman_01', hair_from_height=1.42, fbx='Japanese_YoungTradWoman_01', skin='young', hair=(0.06, 0.045, 0.04), kimono=S((0.58, 0.17, 0.18)), glasses=False, height=1.50),
+  'oldw45':  dict(clip='f_walk_slow_01', fbx='Japanese_OldTradWoman_01', skin='old', hair=S((0.76, 0.75, 0.73)), kimono=S((0.27, 0.30, 0.25)), glasses=False, height=1.42),
+  'oldw':    dict(clip='f_walk_slow_01', fbx='Japanese_OldTradWoman_01', skin='old', hair=(0.62, 0.61, 0.60), kimono=S((0.30, 0.40, 0.45)), glasses=False, height=1.42),
+  'yak1':    dict(clip='m_walk_neutral', fbx='Japanese_OldYakuzaGuy_01', skin='man', hair=None, kimono=None, glasses=False, height=1.70),
+  'yak2':    dict(clip='m_walk_neutral', fbx='Japanese_OldYakuzaGuy_02', skin='man', hair=None, kimono=None, glasses=False, height=1.70),
 }
 TARGET = {'body': int(os.environ.get('BODYT', '2600')), 'cloth': 1900, 'hair': 900, 'boots': 300, 'eyes': 300, 'glasses': 400, 'brow': 192}  # triangles each part is reduced to
 TILE = {'body': 1024, 'cloth': 512, 'hair': 256, 'boots': 256, 'eyes': 128, 'brow': 128, 'glasses': 128}
@@ -147,6 +150,7 @@ def build(key):
     clear_normals(mesh)
     mesh.data.materials.clear(); mesh.data.materials.append(atlas_material(key, atlas, f"{SP}/glb/mh_{key}_atlas.png"))
     for p in mesh.data.polygons: p.material_index = 0
+    if spec.get('clip'): add_walk(arm, f"{SP}/clips/{spec['clip']}.json", MAP)
     select_only([mesh]); mesh.parent = arm
     if os.environ.get('PREVIEW'): render_preview(mesh, f"{SP}/pre_mh_{key}.png")
     out = f"{SP}/glb/mh_{key}.glb"

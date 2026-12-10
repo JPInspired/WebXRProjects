@@ -133,6 +133,11 @@ def atlas_material(name, atlas, path_png, alpha=True):
         nt.links.new(tn.outputs['Alpha'], bs.inputs['Alpha']); m.surface_render_method = 'BLENDED'
     return m
 
+BODY = {'pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head', 'clavicle_l', 'clavicle_r', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r', 'ball_l', 'ball_r'}
+NEXT = {'pelvis': 'spine_01', 'spine_01': 'spine_02', 'spine_02': 'spine_03', 'spine_03': 'neck_01', 'neck_01': 'head'}  # (a bone points to the next joint of its chain...)
+for _s in ('l', 'r'): NEXT.update({f'clavicle_{_s}': f'upperarm_{_s}', f'upperarm_{_s}': f'lowerarm_{_s}', f'lowerarm_{_s}': f'hand_{_s}', f'thigh_{_s}': f'calf_{_s}', f'calf_{_s}': f'foot_{_s}', f'foot_{_s}': f'ball_{_s}'})
+CONT = {'head': 'neck_01', 'hand_l': 'lowerarm_l', 'hand_r': 'lowerarm_r', 'ball_l': 'foot_l', 'ball_r': 'foot_r'}  # (...and these, with nothing after them, carry on the way the bone before them points)
+
 def add_walk(arm, clip_json, mapping, name='walk'):
     """Puts a walk cycle of the Rocketbox animation library (sampled by sample_clip.py; the same Bip01 skeleton, rested in a different pose) onto this figure's renamed
     bones, as one action. Each bone is first turned to lie along the animation skeleton's rest direction, then given the same turn the animation gives its bone, so every limb
@@ -147,26 +152,34 @@ def add_walk(arm, clip_json, mapping, name='walk'):
     rot3 = lambda m: m.to_3x3().normalized()
     names = [b.name for b in arm.data.bones]
     src = {n: inv.get(n, n) for n in names}
-    assert all(src[n] in C['rest'] for n in names), [n for n in names if src[n] not in C['rest']]
+    mapped = [n for n in names if n in BODY and src[n] in C['rest']]  # (the bones of the body the animation moves; the others, such as fingers and the face, just follow their parent)
     rest = {b.name: b.matrix_local.copy() for b in arm.data.bones}
-    Arest = {n: M(C['rest'][src[n]]) for n in names}
+    Arest = {n: M(C['rest'][src[n]]) for n in mapped}
     RF = {n: rot3(Fw @ rest[n]) for n in names}
-    RA = {n: rot3(Aw @ Arest[n]) for n in names}
-    unit = lambda v: v.normalized() if v.length > 1e-9 else Vector((0, 1, 0))
-    toward = lambda b: (sum((c.head_local for c in b.children), Vector((0, 0, 0))) / len(b.children) if b.children else b.tail_local) - b.head_local
-    dirF = {b.name: unit(toward(b)) for b in arm.data.bones}   # (along each bone, towards the joint(s) after it, in armature space)
-    dirA = {n: unit(Vector(C['dir'][src[n]])) for n in names}
-    # (the direction of a bone in the world, at rest: the bone's own frame times its along-the-bone vector)
-    wF = {n: Fw.to_3x3() @ dirF[n] for n in names}; wA = {n: Aw.to_3x3() @ dirA[n] for n in names}
-    S = {n: wF[n].normalized().rotation_difference(wA[n].normalized()).to_matrix() for n in names}  # (turns this figure's bone to lie along the animation's rest bone)
+    RA = {n: rot3(Aw @ Arest[n]) for n in mapped}
+    # the way each bone points at rest, in the world: towards the next joint of its chain (the bones' own tails are not reliable in these files)
+    headF = lambda n: Fw @ rest[n].translation; headA = lambda n: Aw @ Arest[n].translation
+    def along(head):
+        out = {}
+        for n in mapped:
+            t = n
+            while t not in NEXT: t = CONT[t]
+            out[n] = (head(NEXT[t]) - head(t)).normalized()
+        return out
+    wF = along(headF); wA = along(headA)
+    fwd, upv = Vector((0, -1, 0)), Vector((0, 0, 1))
+    def canon(d):  # (a frame for a bone: along it, and rolled so the front of the body is on the same side: the two skeletons are bound with different rolls)
+        d = d.normalized(); r = upv if abs(d.dot(fwd)) > 0.85 else fwd
+        x = (r - d * r.dot(d)).normalized()
+        return Matrix((x, d, x.cross(d))).transposed()
+    S = {n: (canon(wA[n]) @ canon(wF[n]).inverted()) for n in mapped}  # (turns this figure's bone to lie along, and face the same way as, the animation's rest bone)
     order = sorted(arm.data.bones, key=lambda b: len(b.parent_recursive))
     leg = lambda W, R, a, b: ((W @ R[a].translation) - (W @ R[b].translation)).length
-    k = leg(Fw, rest, 'thigh_l', 'calf_l') / leg(Aw, {n: Arest[n] for n in names}, 'thigh_l', 'calf_l')
-    root = next(b for b in arm.data.bones if not b.parent)
-    pos = [(worlds[i] @ M(C['pose'][i][src[root.name]])).translation for i in range(N)]
+    k = leg(Fw, rest, 'thigh_l', 'calf_l') / leg(Aw, Arest, 'thigh_l', 'calf_l')
+    pos = [(worlds[i] @ M(C['pose'][i][src['pelvis']])).translation for i in range(N)]
     travel = pos[-1] - pos[0]
     arm['walkStride'] = abs(travel.y) * k
-    print("WALK", name, "frames", N, "leg-length scale", round(k, 4), "stride", round(arm['walkStride'], 3), "m; aligning turns (degrees, largest)", sorted([(round(S[n].to_quaternion().angle * 180 / math.pi, 1), n) for n in names], reverse=True)[:4])
+    print("WALK", name, "frames", N, "leg-length scale", round(k, 4), "stride", round(arm['walkStride'], 3), "m; aligning turns (degrees, largest)", sorted([(round(S[n].to_quaternion().angle * 180 / math.pi, 1), n) for n in mapped], reverse=True)[:4])
     sc = bpy.context.scene; sc.render.fps = C['fps']
     arm.animation_data_create(); arm.animation_data.action = None
     for n in names: arm.pose.bones[n].rotation_mode = 'QUATERNION'
@@ -174,21 +187,22 @@ def add_walk(arm, clip_json, mapping, name='walk'):
     for i in range(N):
         pose = {}
         for b in order:
-            pm = worlds[i] @ M(C['pose'][i][src[b.name]])
-            D = rot3(pm) @ RA[b.name].inverted()
-            target = Fi.to_3x3().normalized() @ (D @ S[b.name] @ RF[b.name])
             base = pose[b.parent.name] @ (rest[b.parent.name].inverted() @ rest[b.name]) if b.parent else rest[b.name].copy()
-            basis_rot = base.to_3x3().normalized().inverted() @ target
+            if b.name in mapped:
+                pm = worlds[i] @ M(C['pose'][i][src[b.name]])
+                D = rot3(pm) @ RA[b.name].inverted()
+                target = Fi.to_3x3().normalized() @ (D @ S[b.name] @ RF[b.name])
+                basis_rot = base.to_3x3().normalized().inverted() @ target
+            else:
+                basis_rot = Matrix.Identity(3)
             loc = Vector((0, 0, 0))
-            if not b.parent:  # (the root carries the movement of the body, the rest follow)
+            if b.name == 'pelvis':  # (the pelvis carries the movement of the body, the rest follow)
                 d = (pm.translation - (Aw @ Arest[b.name]).translation) - travel * (i / (N - 1))  # (the movement, with the travel taken out)
                 loc = base.to_3x3().inverted() @ (Fi.to_3x3() @ (d * k))
             pose[b.name] = base @ (Matrix.Translation(loc) @ basis_rot.to_4x4())
             p = arm.pose.bones[b.name]
             p.rotation_quaternion = basis_rot.to_quaternion(); p.keyframe_insert('rotation_quaternion', frame=i + 1)
-            if not b.parent: p.location = loc; p.keyframe_insert('location', frame=i + 1)
-            along_F = (Fw.to_3x3() @ pose[b.name].to_3x3()) @ (rest[b.name].to_3x3().inverted() @ dirF[b.name]); along_A = (rot3(pm) @ (Arest[b.name].to_3x3().inverted() @ dirA[b.name]))
-            worst = max(worst, along_F.angle(along_A) * 180 / math.pi)
+            if b.name == 'pelvis': p.location = loc; p.keyframe_insert('location', frame=i + 1)
         for a_, c_ in (('upperarm_l', 'lowerarm_l'), ('lowerarm_l', 'hand_l'), ('thigh_l', 'calf_l'), ('calf_l', 'foot_l'), ('upperarm_r', 'lowerarm_r'), ('thigh_r', 'calf_r')):
             dF = (Fw @ pose[c_].translation) - (Fw @ pose[a_].translation); dA = (worlds[i] @ M(C['pose'][i][src[c_]]).translation) - (worlds[i] @ M(C['pose'][i][src[a_]]).translation)
             joints[a_] = max(joints.get(a_, 0), dF.angle(dA) * 180 / math.pi)
