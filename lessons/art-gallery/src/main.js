@@ -3,7 +3,8 @@ import { LessonApp } from '../../../shared/LessonApp.js';
 import { CanvasPanel } from '../../../shared/ui/CanvasPanel.js';
 import { sound } from '../../../shared/util/sound.js';
 import { studioReflections } from '../../../shared/util/reflections.js';
-import { PAINTINGS, QUIZ } from './data/paintings.js';
+import { PAINTINGS } from './data/paintings.js';
+import { QUIZ_POOL } from './data/quiz.js';
 import { Gallery } from './model/Gallery.js';
 import { drawControls, drawInfo, drawCard } from './ui/panels.js';
 
@@ -23,7 +24,6 @@ class App extends LessonApp {
       mode: 'gallery',
       painting: 'starry',
       trueSize: false,
-      quiz: { i: 0, picked: null, score: 0 },
       game: { round: 0, id: null, options: [], answer: null, score: 0, played: 0, points: 0, t: 0, seen: [] },
       explain: {
         title: 'Welcome to the Art Gallery',
@@ -62,9 +62,6 @@ class App extends LessonApp {
     if (mode === 'guess') {
       this.explain({ title: 'Guess the Painting', text: 'A tiny part of a painting appears on the easel and slowly zooms out. Pick its name in Activity as soon as you recognise it.' });
       this.newRound();
-    } else if (mode === 'quiz') {
-      this.gallery.zoom = 1;
-      this.explain({ title: 'Quiz', text: 'Eight questions about the paintings: what you saw, how they were made and when. Answer in Activity.' });
     } else {
       this.gallery.zoom = 1;
       this.explain({ title: 'The Gallery', text: 'Pick a painting on the left. Look for the glowing rings on it, and read its story and its place in history in Activity.' });
@@ -136,30 +133,9 @@ class App extends LessonApp {
     this.refresh();
   }
 
-  // ───────────── quiz ─────────────
-
-  answer(i) {
-    const q = this.state.quiz;
-    if (q.picked != null) return;
-    q.picked = i;
-    const right = i === QUIZ[q.i].answer;
-    if (right) q.score++;
-    sound[right ? 'correct' : 'wrong']();
-    this.refresh();
-  }
-
-  nextQuestion() {
-    const q = this.state.quiz;
-    q.i++;
-    q.picked = null;
-    if (q.i >= QUIZ.length) this.explain({ title: `Quiz Done: ${q.score} of ${QUIZ.length}`, text: 'Which painting would you most like to see in a real gallery, and why?' });
-    this.refresh();
-  }
-
-  restartQuiz() {
-    this.state.quiz = { i: 0, picked: null, score: 0 };
-    this.set({ explain: null });
-    this.refresh();
+  /** This lesson's pool of quiz questions (shared/quiz draws a random quiz from it). */
+  get quizPool() {
+    return QUIZ_POOL;
   }
 
   // ───────────── the teacher shows everyone a painting ─────────────
