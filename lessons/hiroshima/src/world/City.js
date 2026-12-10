@@ -11,6 +11,7 @@ import { hallIntact, hallRuin, hallFootprint } from './Hall.js';
 import { detailGeometry, detailMaterials } from './houseDetail.js';
 import { NOM } from './openings.js';
 import { tramCar } from './tram.js';
+import { aftermath } from './Aftermath.js';
 import { Crowd } from './People.js';
 import { carParts } from './car.js';
 import { bridgeFrame, bollardGeometry } from './bridgeDetail.js';
@@ -1932,6 +1933,16 @@ export class City {
       if (Math.hypot(p.x, p.z) > 600) continue;
       e.fires.push({ x: p.x, z: p.z, size: p.far ? 3 : 1.5 + fr() * 1.5 });
     }
+    // small fires smouldering low in the rubble near the hypocentre, each with its own thin column of smoke
+    for (let i = 0, n = 0; i < 400 && n < 24; i++) {
+      const p = list[Math.floor(fr() * list.length)];
+      if (p.far || Math.hypot(p.x - HYPO.x, p.z - HYPO.z) > 260) continue;
+      e.fires.push({ x: p.x, z: p.z, size: 0.5 + fr() * 0.3 });
+      n++;
+    }
+    // what the bomb left of the people (the lesson can hide it)
+    e.aftermath = aftermath();
+    group.add(e.aftermath);
   }
 
   // ───────────── 1958 and today ─────────────

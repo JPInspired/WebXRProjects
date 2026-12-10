@@ -6,6 +6,7 @@ import { HYPO } from './layout.js';
 // the hills. Both are made of puffs (see Puffs.js), so they cost one or two draw calls each.
 
 const SMOKE_PER_FIRE = 22;
+const MAX_FIRES = 104; // (the big fires, and the small ones smouldering low in the rubble)
 
 /**
  * Flames: tall tongues that stand on the ground and turn to face you only sideways (so they stay upright), each drawn by a shader as a
@@ -99,8 +100,8 @@ class Flames {
 
 export class Fires {
   constructor(scene) {
-    this.smoke = new Puffs(80 * SMOKE_PER_FIRE);
-    this.flames = new Flames(80 * 9);
+    this.smoke = new Puffs(MAX_FIRES * SMOKE_PER_FIRE);
+    this.flames = new Flames(MAX_FIRES * 9);
     scene.add(this.smoke.mesh, this.flames.mesh);
     this.spots = [];
     this.parts = [];
@@ -110,7 +111,7 @@ export class Fires {
 
   /** Where the fires are: [{ x, z, size }]. */
   setSpots(spots) {
-    this.spots = spots.slice(0, 80);
+    this.spots = spots.slice(0, MAX_FIRES);
     this.parts = [];
     this.tongues = [];
     const fr = mulberry(31);

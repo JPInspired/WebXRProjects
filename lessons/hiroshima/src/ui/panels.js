@@ -114,6 +114,7 @@ export function drawSettings(ui, app) {
     { id: 'turn', label: L.turn(app.turnLabel()), onClick: () => app.cycleTurn() },
     { id: 'markers', label: L.markers(s.markers), active: s.markers, onClick: () => app.toggleMarkers() },
     { id: 'flash', label: L.flash(s.flash), active: s.flash, onClick: () => app.toggleFlash() },
+    { id: 'graphic', label: L.graphic(s.graphic), active: s.graphic, onClick: () => app.toggleGraphic() },
   ], { cols: 2, height: 50, size: 19, gap: 8 });
   // the frame-rate test: what each part of the city costs (temporary, English only): the number shows in the corner of the view
   const t = app.city.test;

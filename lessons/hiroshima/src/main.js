@@ -40,6 +40,7 @@ class App extends LessonApp {
       selected: null,
       markers: true,
       flash: true,
+      graphic: true,
       turn: 0,
       panels: true,
       quiz: { i: 0, picked: null, score: 0 },
@@ -93,6 +94,7 @@ class App extends LessonApp {
     const e = this.city.show(visual);
     if (visual === 'before' && !blast && this.blast?.e) this.blast.reset(this.blast.e); // (a finished 8:15 leaves the morning's houses fallen: stand them up again)
     this.walker.walk = e.walk;
+    this.applyGraphic();
     if (!keepLook) this.atmos.set(visual);
     else this.atmos.apply();
     this.fires.setSpots(e.fires ?? []);
@@ -351,6 +353,18 @@ class App extends LessonApp {
   explain(e) {
     super.explain(e);
     this.cardAt = this.viewerFeet();
+  }
+
+  /** The people the bomb left behind (shadows and charred figures in the afternoon) are shown or hidden. */
+  toggleGraphic() {
+    this.state.graphic = !this.state.graphic;
+    this.applyGraphic();
+    this.refresh();
+  }
+
+  applyGraphic() {
+    const a = this.city.eras.after?.aftermath;
+    if (a) a.visible = this.state.graphic;
   }
 
   toggleFlash() {
