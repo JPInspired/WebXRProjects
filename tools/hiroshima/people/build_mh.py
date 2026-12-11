@@ -12,6 +12,7 @@ SPECS = {
   'oldw':    dict(clip='f_walk_slow_01', fbx='Japanese_OldTradWoman_01', glasses=False, height=1.42, grey_hair=True),
   'yak1':    dict(deep_cull=True, clip='m_walk_neutral', fbx='Japanese_OldYakuzaGuy_01', glasses=False, height=1.70),
   'kidf':    dict(clip='f_walk_neutral', fbx='JAP_TradChildFem_01', glasses=False, height=1.30),
+  'kidm45':  dict(clip='m_walk_neutral', fbx='JAP_TradChildMale_01', glasses=False, height=1.32, wartime=True),
   'kidm':    dict(clip='m_walk_neutral', fbx='JAP_TradChildMale_01', glasses=False, height=1.32),
   'yak2':    dict(deep_cull=True, clip='m_walk_neutral', fbx='Japanese_OldYakuzaGuy_02', glasses=False, height=1.70),
 }
@@ -105,10 +106,14 @@ def fit_eye_uvs(o):
 
 SKIN_TINT = np.array([0.90, 0.80, 0.70], dtype=np.float32)  # the export's skin picture is a pale northern-European scan: warmed and deepened towards a Japanese tone
 
-def tinted(a, k, spec):
+def tinted(a, k, spec, name=''):
     """The skin (body, hands, face all share one picture) in a Japanese tone; and the donor's blonde hair (only the young woman has it) dark brown-black."""
     a = a.copy()
     if k == 'body': a[..., :3] *= SKIN_TINT
+    elif k == 'cloth' and spec.get('wartime'):  # plain wartime clothes: the shirt a dull khaki, the shorts a dark one, keeping the cloth's light and shade
+        lum = (a[..., :3] * np.array([0.299, 0.587, 0.114], dtype=np.float32)).sum(-1, keepdims=True)
+        col = np.array([0.30, 0.27, 0.17] if 'trunks' in name.lower() else [0.62, 0.56, 0.38], dtype=np.float32)
+        a[..., :3] = np.clip(col * np.clip(0.45 + lum * 0.9, 0.3, 1.4), 0, 1)
     elif k == 'hair' and spec.get('grey_hair'):
         lum = (a[..., :3] * np.array([0.299, 0.587, 0.114], dtype=np.float32)).sum(-1, keepdims=True)
         a[..., :3] = np.clip(lum * 0.9 + 0.12, 0, 1) * np.array([0.9, 0.9, 0.92], dtype=np.float32)
@@ -120,7 +125,7 @@ def tinted(a, k, spec):
 def full_part(o, key, spec):
     """A part exactly as exported: its own mesh (every triangle) and its own picture (at most FULL pixels along the longest side), in a material of its own."""
     k = kind_of(o.name)
-    a = eye_picture(FULL[k]) if k == 'eyes' else tinted(load_px(diffuse_path(o))[0], k, spec)
+    a = eye_picture(FULL[k]) if k == 'eyes' else tinted(load_px(diffuse_path(o))[0], k, spec, o.name)
     sh, sw = a.shape[:2]; f = min(1.0, FULL[k] / max(sw, sh))
     a = scaled(a, max(1, round(sw * f)), max(1, round(sh * f)))
     if k not in ALPHA: a = a.copy(); a[..., 3] = 1.0
@@ -157,7 +162,7 @@ def build(key):
     tiles = []; order = []
     for o in keep:
         k = kind_of(o.name); o['kind'] = k
-        a = eye_picture(TILE[k]) if k == 'eyes' else tinted(load_px(diffuse_path(o))[0], k, spec)
+        a = eye_picture(TILE[k]) if k == 'eyes' else tinted(load_px(diffuse_path(o))[0], k, spec, o.name)
         if k == 'brow': a[..., 3] = np.clip(a[..., 3] * 2.0, 0, 1)  # (thin strokes shrunk to a small tile fade, and the cut-out drops them: make them solid)
         if k not in ('hair', 'brow', 'glasses'): a[..., 3] = 1.0
         size = TILE['cloth'] if k == 'cloth' else TILE[k]
