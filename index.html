@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; upgrade-insecure-requests; script-src 'self' 'wasm-unsafe-eval' 'sha256-n0CdevGsENhDb2QC8JwXYTIb6fIldLauelowx8b3Z5Y=' 'sha256-HzgtgyHzeaUGfVT8g3iIRq0xqAkOngbIW9eo6rJaaaE=' 'sha256-1nFtIMQCHPpVOteMWUQAOJSnNh2PlkZRNdqYX7S1avk=' 'sha256-ftZE1LeHKmu48DAjUwxzfzNsDVD/k/cBI4WbHTE9Z48='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: wss://nos.lol wss://relay.primal.net wss://nostr.mom; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; upgrade-insecure-requests; script-src 'self' 'wasm-unsafe-eval' 'sha256-n0CdevGsENhDb2QC8JwXYTIb6fIldLauelowx8b3Z5Y=' 'sha256-HzgtgyHzeaUGfVT8g3iIRq0xqAkOngbIW9eo6rJaaaE=' 'sha256-PYVE7DTxMi1FMB7fmMh1V8+2T3c119bcKFB+wWRJ2bo=' 'sha256-ftZE1LeHKmu48DAjUwxzfzNsDVD/k/cBI4WbHTE9Z48='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: wss://nos.lol wss://relay.primal.net wss://nostr.mom; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>WebXR Library</title>
   <meta name="description" content="Mixed reality lessons in science, computing, art and the humanities that run in the browser: open them on a Meta Quest or any screen, alone or as a whole class.">
@@ -151,10 +151,7 @@
     :root[data-theme="dark"] .btn.primary { --fill: var(--brand); --edge: var(--brand); --text: #1a1405; }
     :root[data-theme="dark"] .btn.primary:hover { --fill: #ffc467; --edge: #ffc467; --text: #1a1405; }
     .btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
-    .facts { display: flex; flex-wrap: wrap; gap: 36px; margin-top: 42px; padding-top: 20px; border-top: 2px solid var(--line-2); max-width: 560px; }
-    .facts div { font-size: 14px; color: var(--ink-3); }
-    .facts b { display: block; font: 700 34px/1.1 var(--serif); color: var(--ink); }
-    :root[data-theme="dark"] .facts b { color: var(--brand); }
+    .line { margin: 42px 0 0; padding-top: 18px; border-top: 2px solid var(--line-2); max-width: 420px; font: 400 19px/1.4 var(--serif); }
     /* the rotating model sits in a framed panel */
     .stage { position: relative; aspect-ratio: 1 / 1; max-height: 640px; width: 100%; margin: 0; background: var(--stage); border: 2px solid var(--line-2); box-shadow: 14px 14px 0 var(--shade); }
     :root[data-theme="dark"] .stage { box-shadow: none; }
@@ -238,10 +235,26 @@
     .media .play::before { content: ""; width: 8px; height: 8px; background: #ff5f57; }
     .card.live .play { opacity: 1; transform: none; }
     .body { display: flex; flex-direction: column; flex: 1; padding: 18px 20px 20px; }
-    .tags { display: flex; flex-wrap: wrap; gap: 6px; }
-    .tag { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); padding: 3px 8px; border-radius: 0; background: var(--bg-2); }
-    .tag.subject { color: var(--on-accent); background: var(--accent); }
-    .card h4 { font: 700 26px/1.12 var(--serif); letter-spacing: -0.01em; margin: 14px 0 8px; }
+    .mode { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+    .card h4 { font: 700 26px/1.12 var(--serif); letter-spacing: -0.01em; margin: 8px 0 8px; }
+    /* the spotlight: one lesson, picked at random on every visit, shown large above the subjects */
+    .spotlight { margin-top: 30px; }
+    .spotlight[hidden] { display: none; }
+    .spotlight .label { display: flex; align-items: center; gap: 8px; margin: 0 0 18px; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brand-text); }
+    .spotlight .label::before { content: ""; border-left: 8px solid currentColor; border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+    .card.feature { display: grid; grid-template-columns: 1.2fr 1fr; width: 100%; }
+    .feature .media { aspect-ratio: auto; min-height: 280px; border-bottom: 0; border-right: 2px solid var(--line-2); }
+    :root[data-theme="dark"] .feature .media { border-right: 0; }
+    .feature .body { justify-content: center; padding: 28px 32px; }
+    .feature h4 { font-size: 36px; margin: 10px 0 12px; }
+    .feature p { font-size: 17px; }
+    .feature .open { margin-top: 20px; padding-top: 0; }
+    @media (max-width: 860px) {
+      .card.feature { grid-template-columns: 1fr; }
+      .feature .media { min-height: 0; aspect-ratio: 16 / 10; border-right: 0; border-bottom: 2px solid var(--line-2); }
+      .feature .body { padding: 20px; }
+      .feature h4 { font-size: 28px; }
+    }
     .card p { margin: 0; color: var(--ink-2); font-size: 15px; }
     .do { display: block; margin-top: 12px; font-size: 14px; color: var(--ink-2); }
     .do b { color: var(--ink); font-weight: 700; }
@@ -300,7 +313,6 @@
       .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -24px; padding: 0 24px 2px; }
       .filters::-webkit-scrollbar { display: none; }
       .filters button { flex: none; }
-      .facts { gap: 24px; }
       .stage-dots { left: 0; right: 0; bottom: 56px; justify-content: center; }
       .stage figcaption { left: 0; text-align: center; }
       h1 { margin-top: 12px; }
@@ -350,11 +362,7 @@
             <a class="btn" href="#how">How It Works</a>
           </div>
           <p class="helpline">Not sure what to do? <a href="help/">Click here for help.</a></p>
-          <div class="facts">
-            <div><b>22</b>lessons</div>
-            <div><b>6</b>subjects</div>
-            <div><b>0</b>apps to install</div>
-          </div>
+          <p class="line">Open it in the headset’s browser. Nothing to install, nothing to set up.</p>
         </div>
         <figure class="stage" id="stage">
           <img src="assets/lessons/heart-lab.webp" alt="The Heart Lab’s anatomical heart" id="stage-fallback">
@@ -394,13 +402,14 @@
           <nav class="filters" aria-label="Subjects" id="filters"></nav>
         </div>
         <p class="no-match" id="no-match" hidden></p>
+        <section class="spotlight" id="spotlight" aria-label="Spotlight" hidden><p class="label">Spotlight</p></section>
         <section class="subject" data-subject="chemistry" id="chemistry">
           <header><h3>Chemistry</h3><p>Atoms, reactions and careful measurement at the lab bench.</p></header>
           <div class="grid">
             <button class="card" data-lesson="atomic-models" data-keywords="atoms atom electrons protons neutrons nucleus periodic table elements molecules scale bohr">
               <span class="media"><img src="assets/lessons/atomic-models.webp" data-loop="assets/lessons/atomic-models-loop.webp" alt="" loading="lazy" width="960" height="600"><span class="play">Live from the lesson</span></span>
               <span class="body">
-                <span class="tags"><span class="tag subject">Chemistry</span><span class="tag">Mixed reality</span></span>
+                <span class="mode">Mixed reality</span>
                 <h4>Atom Scale Lab</h4>
                 <p>An immersive introduction to the structure and scale of matter. Students assemble atoms and molecules by hand, carry out reactions on the bench and discover the true size of an atom by looking out across the world beyond the classroom window.</p>
                 <span class="do"><b>Students</b> build atoms, compare sizes and react molecules</span>
@@ -410,7 +419,7 @@
             <button class="card" data-lesson="acid-lab" data-keywords="acids alkalis bases ph indicator neutralisation neutralization litmus salts">
               <span class="media"><img src="assets/lessons/acid-lab.webp" data-loop="assets/lessons/acid-lab-loop.webp" alt="" loading="lazy" width="960" height="600"><span class="play">Live from the lesson</span></span>
               <span class="body">
-                <span class="tags"><span class="tag subject">Chemistry</span><span class="tag">Mixed reality</span><span class="tag">Class board</span></span>
+                <span class="mode">Mixed reality · Class board</span>
                 <h4>Acid Lab</h4>
                 <p>A personal lab bench for every student, designed around careful measurement. Everyday substances are sorted on the pH scale, mystery solutions are tested three ways and the accuracy of each method is compared across the class.</p>
                 <span class="do"><b>Students</b> sort, test with indicators and compare methods</span>
@@ -420,7 +429,7 @@
             <button class="card" data-lesson="lithium-lab" data-keywords="lithium alkali metals group 1 reactivity water sodium potassium battery">
               <span class="media"><img src="assets/lessons/lithium-lab.webp" data-loop="assets/lessons/lithium-lab-loop.webp" alt="" loading="lazy" width="960" height="600"><span class="play">Live from the lesson</span></span>
               <span class="body">
-                <span class="tags"><span class="tag subject">Chemistry</span><span class="tag">Mixed reality</span><span class="tag">Class board</span></span>
+                <span class="mode">Mixed reality · Class board</span>
                 <h4>Lithium Reactions</h4>
                 <p>A safe way to explore one of the most dramatic reactions in chemistry. Students observe lithium and four unknown alkali metals in water and in a Bunsen flame, then use their observations and a reference chart to identify each metal.</p>
                 <span class="do"><b>Students</b> observe, record and identify the metals</span>
@@ -430,7 +439,7 @@
             <button class="card" data-lesson="kinetics-lab" data-keywords="rates of reaction rate temperature concentration surface area catalyst collision theory">
               <span class="media"><img src="assets/lessons/kinetics-lab.webp" data-loop="assets/lessons/kinetics-lab-loop.webp" alt="" loading="lazy" width="960" height="600"><span class="play">Live from the lesson</span></span>
               <span class="body">
-                <span class="tags"><span class="tag subject">Chemistry</span><span class="tag">Mixed reality</span><span class="tag">Class board</span></span>
+                <span class="mode">Mixed reality · Class board</span>
                 <h4>Kinetics Lab</h4>
                 <p>A focused investigation into what makes a reaction faster. Students time magnesium and marble in acid, read a gas syringe and draw conclusions about temperature, surface area, concentration and catalysts.</p>
                 <span class="do"><b>Students</b> time reactions, read a gas syringe and conclude</span>
@@ -440,7 +449,7 @@
             <button class="card" data-lesson="voltaic-lab" data-keywords="battery batteries cells electricity voltage electrochemistry electrochemical metals electrolyte current">
               <span class="media"><img src="assets/lessons/voltaic-lab.webp" data-loop="assets/lessons/voltaic-lab-loop.webp" alt="" loading="lazy" width="960" height="600"><span class="play">Live from the lesson</span></span>
               <span class="body">
-                <span class="tags"><span class="tag subject">Chemistry</span><span class="tag">Mixed reality</span><span class="tag">Class board</span></span>
+                <span class="mode">Mixed reality · Class board</span>
                 <h4>Voltaic Lab</h4>
                 <p>Electricity made from chemistry, from the first metal strip to a real battery. Students build simple and two-beaker cells, measure their voltage, connect them in series and follow the electrons as they flow.</p>
                 <span class="do"><b>Students</b> build cells, measure voltage and open batteries</span>
@@ -455,7 +464,7 @@
             <button class="card" data-lesson="waves-lab" data-keywords="waves sound light frequency wavelength amplitude transverse longitudinal">
               <span class="media"><img src="assets/lessons/waves-lab.webp" data-loop="assets/lessons/waves-lab-loop.webp" alt="" loading="lazy" width="960" height="600"><span class="play">Live from the lesson</span></span>
               <span class="body">
-                <span class="tags"><span class="tag subject">Physics</span><span class="tag">Mixed reality</span><span class="tag">Class board</span></span>
+                <span class="mode">Mixed reality · Class board</span>
                 <h4>Waves Lab</h4>
                 <p>A rope and a ripple tank for every student, with every variable in their hands. Waves are frozen, measured, heard as sound and seen as light, before students work out which variable has been changed.</p>
                 <span class="do"><b>Students</b> change, freeze and measure waves</span>
@@ -465,7 +474,7 @@
             <button class="card" data-lesson="bounce-lab" data-keywords="bounce energy forces gravity drop elastic potential kinetic efficiency">
               <span class="media"><img src="assets/lessons/bounce-lab.webp" data-loop="assets/lessons/bounce-lab-loop.webp" alt="" loading="lazy" width="960" height="600"><span class="play">Live from the lesson</span></span>
               <span class="body">
-                <span class="tags"><span class="tag subject">Physics</span><span class="tag">Mixed reality</span><span class="tag">Class board</span></span>
+                <span class="mode">Mixed reality · Class board</span>
                 <h4>Bounce Lab</h4>
                 <p>A practical investigation set out on the real classroom floor. Students drop six life-size balls onto different surfaces, read each rebound from a slow-motion replay and compare their findings with the whole class.</p>
                 <span class="do"><b>Students</b> drop, measure the rebound and compare</span>
@@ -475,7 +484,7 @@
             <button class="card" data-lesson="radiation-lab" data-keywords="radiation radioactivity radioactive alpha beta gamma geiger nuclear half-life">
               <span class="media"><img src="assets/lessons/radiation-lab.webp" data-loop="assets/lessons/radiation-lab-loop.webp" alt="" loading="lazy" width="960" height="600"><span class="play">Live from the lesson</span></span>
               <span class="body">
-                <span class="tags"><span class="tag subject">Physics</span><span class="tag">Mixed reality</span><span class="tag">Class board</span></span>
+                <span class="mode">Mixed reality · Class board</span>
                 <h4>Radiation Lab</h4>
                 <p>A safe introduction to radioactivity and how it is measured. With a Geiger counter, sealed sources and everyday materials, students identify alpha, beta and gamma radiation and learn to handle sources responsibly.</p>
                 <span class="do"><b>Students</b> count, shield and identify the radiation</span>
@@ -485,7 +494,7 @@
             <button class="card" data-lesson="circular-lab" data-keywords="circular motion centripetal force forces orbit satellite">
               <span class="media"><img src="assets/lessons/circular-lab.webp" data-loop="assets/lessons/circular-lab-loop.webp" alt="" loading="lazy" width="960" height="600"><span class="play">Live from the lesson</span></span>
               <span class="body">
-                <span class="tags"><span class="tag subject">Physics</span><span class="tag">Mixed reality</span><span class="tag">Class board</span></span>
+                <span class="mode">Mixed reality · Class board</span>
                 <h4>Circular Motion</h4>
                 <p>A classic practical brought to life above every student’s head. Students swing a ball on a string, time its turns with a stopwatch and a light gate, and test how mass and length affect the motion.</p>
                 <span class="do"><b>Students</b> swing, time and compare masses and lengths</span>
@@ -495,7 +504,7 @@
             <button class="card" data-lesson="kinematics-lab" data-keywords="kinematics motion speed velocity acceleration forces graphs free fall gravity">
               <span class="media"><img src="assets/lessons/kinematics-lab.webp" data-loop="assets/lessons/kinematics-lab-loop.webp" alt="" loading="lazy" width="960" height="600"><span class="play">Live from the lesson</span></span>
               <span class="body">
-                <span class="tags"><span class="tag subject">Physics</span><span class="tag">Maths</span><span class="tag">Mixed reality</span><span class="tag">Class board</span></span>
+                <span class="mode">Maths · Mixed reality · Class board</span>
                 <h4>Kinematics Lab</h4>
                 <p>Four experiments in one laboratory, from a tower drop seen at full height to a ball on a ramp. Students chart displacement, velocity and acceleration, and calculate g, periods and spring constants from their own data.</p>
                 <span class="do"><b>Students</b> measure, chart and calculate motion</span>
@@ -505,7 +514,7 @@
             <button class="card" data-lesson="pendulum-lab" data-keywords="pendulum oscillation time period energy forces gravity clock">
               <span class="media"><img src="assets/lessons/pendulum-lab.webp" data-loop="assets/lessons/pendulum-lab-loop.webp" alt="" loading="lazy" width="960" height="600"><span class="play">Live from the lesson</span></span>
               <span class="body">
-                <span class="tags"><span class="tag subject">Physics</span><span class="tag">Mixed reality</span><span class="tag">Class board</span></span>
+                <span class="mode">Mixed reality · Class board</span>
                 <h4>Pendulum Lab</h4>
                 <p>A clear route into oscillation, from a simple pendulum to a grandfather clock. Students time swings by hand and with a light gate, see how energy is lost and use what they learn to regulate a clock.</p>
                 <span class="do"><b>Students</b> time swings, test length and regulate a clock</span>
@@ -515,7 +524,7 @@
             <button class="card" data-lesson="solar-system" data-keywords="solar system planets space sun moon moons asteroid belt kuiper comet oort cloud orbit mercury venus earth mars jupiter saturn uranus neptune pluto astronomy planetarium stars">
               <span class="media"><img src="assets/lessons/solar-system.webp" data-loop="assets/lessons/solar-system-loop.webp" alt="" loading="lazy" width="960" height="600"><span class="play">Live from the lesson</span></span>
               <span class="body">
-                <span class="tags"><span class="tag subject">Physics</span><span class="tag">Mixed reality</span></span>
+                <span class="mode">Mixed reality</span>
                 <h4>Solar System</h4>
                 <p>The classroom becomes a planetarium. The Sun, the eight planets and their moons, the asteroid belt, the Kuiper Belt, comets and the Oort Cloud stand round every student in order, to be turned, approached and examined.</p>
                 <p>Students compare real sizes and real distances, time a beam of light from the Sun to Neptune, put the planets in order and name a planet from its clues alone.</p>
@@ -531,7 +540,7 @@
             <button class="card" data-lesson="cell-explorer" data-keywords="cells cell organelles nucleus mitochondria membrane plant animal">
               <span class="media"><img src="assets/lessons/cell-explorer.webp" data-loop="assets/lessons/cell-explorer-loop.webp" alt="" loading="lazy" width="960" height="600"><span class="play">Live from the lesson</span></span>
               <span class="body">
-                <span class="tags"><span class="tag subject">Biology</span><span class="tag">Mixed reality</span></span>
+                <span class="mode">Mixed reality</span>
                 <h4>Cell Explorer</h4>
                 <p>Animal, plant and bacterial cells enlarged thousands of times. Students name every structure, remove organelles to examine them closely and discover what happens to the cell when one is missing.</p>
                 <span class="do"><b>Students</b> name, examine and compare cells</span>
@@ -541,7 +550,7 @@
             <button class="card" data-lesson="heart-lab" data-keywords="heart circulation blood anatomy organs cardiovascular">
               <span class="media"><img src="assets/lessons/heart-lab.webp" data-loop="assets/lessons/heart-lab-loop.webp" alt="" loading="lazy" width="960" height="600"><span class="play">Live from the lesson</span></span>
               <span class="body">
-                <span class="tags"><span class="tag subject">Biology</span><span class="tag">Mixed reality</span><span class="tag">Class heart</span></span>
+                <span class="mode">Mixed reality · Class heart</span>
                 <h4>Heart Lab</h4>
                 <p>A beating human heart on every desk, with a larger one for the whole class. Students name each part, follow the blood through the chambers and valves, and connect the cardiac cycle to a live ECG.</p>
                 <span class="do"><b>Students</b> label, follow the blood and read the ECG</span>
@@ -551,7 +560,7 @@
             <button class="card" data-lesson="enzyme-lab" data-keywords="enzymes digestion catalase amylase temperature ph proteins">
               <span class="media"><img src="assets/lessons/enzyme-lab.webp" data-loop="assets/lessons/enzyme-lab-loop.webp" alt="" loading="lazy" width="960" height="600"><span class="play">Live from the lesson</span></span>
               <span class="body">
-                <span class="tags"><span class="tag subject">Biology</span><span class="tag">Mixed reality</span><span class="tag">Class board</span></span>
+                <span class="mode">Mixed reality · Class board</span>
                 <h4>Enzyme Lab</h4>
                 <p>A complete enzyme practical, from preparation to class results. Students measure the oxygen produced by catalase at different temperatures and build a shared graph that reveals the pattern.</p>
                 <span class="do"><b>Students</b> prepare, measure and graph the results</span>
@@ -561,7 +570,7 @@
             <button class="card" data-lesson="microscope-lab" data-keywords="microscope cells magnification slides">
               <span class="media"><img src="assets/lessons/microscope-lab.webp" data-loop="assets/lessons/microscope-lab-loop.webp" alt="" loading="lazy" width="960" height="600"><span class="play">Live from the lesson</span></span>
               <span class="body">
-                <span class="tags"><span class="tag subject">Biology</span><span class="tag">Mixed reality</span><span class="tag">Class board</span></span>
+                <span class="mode">Mixed reality · Class board</span>
                 <h4>Microscope Lab</h4>
                 <p>A thorough grounding in light microscopy. Students learn each part of the microscope, prepare six slides, focus at three magnifications and label the cells they observe.</p>
                 <span class="do"><b>Students</b> prepare slides, focus and label the cells</span>
@@ -571,7 +580,7 @@
             <button class="card" data-lesson="osmosis-lab" data-keywords="osmosis diffusion water potato cells membrane concentration">
               <span class="media"><img src="assets/lessons/osmosis-lab.webp" data-loop="assets/lessons/osmosis-lab-loop.webp" alt="" loading="lazy" width="960" height="600"><span class="play">Live from the lesson</span></span>
               <span class="body">
-                <span class="tags"><span class="tag subject">Biology</span><span class="tag">Mixed reality</span><span class="tag">Class board</span></span>
+                <span class="mode">Mixed reality · Class board</span>
                 <h4>Osmosis Lab</h4>
                 <p>The osmosis practical, carried out with precision. Students cut, dry and weigh potato samples, soak them in five salt solutions, observe a 24-hour time-lapse and plot the class’s results.</p>
                 <span class="do"><b>Students</b> cut, weigh, soak and plot</span>
@@ -581,7 +590,7 @@
             <button class="card" data-lesson="organs-lab" data-keywords="organs body anatomy human body systems skeleton heart lungs">
               <span class="media"><img src="assets/lessons/organs-lab.webp" data-loop="assets/lessons/organs-lab-loop.webp" alt="" loading="lazy" width="960" height="600"><span class="play">Live from the lesson</span></span>
               <span class="body">
-                <span class="tags"><span class="tag subject">Biology</span><span class="tag">Mixed reality</span><span class="tag">Class board</span></span>
+                <span class="mode">Mixed reality · Class board</span>
                 <h4>Identifying Organs</h4>
                 <p>A life-size skeleton for every student, waiting for its organs. Students place each organ in position, match it to its function and see how the body’s systems depend on one another.</p>
                 <span class="do"><b>Students</b> place, match and connect the organs</span>
@@ -591,7 +600,7 @@
             <button class="card" data-lesson="reef-dive" data-keywords="ocean sea marine coral reef ecology ecosystems animals fish climate">
               <span class="media"><img src="assets/lessons/reef-dive.webp" data-loop="assets/lessons/reef-dive-loop.webp" alt="" loading="lazy" width="960" height="600"><span class="play">Live from the lesson</span></span>
               <span class="body">
-                <span class="tags"><span class="tag subject">Biology</span><span class="tag">IB</span><span class="tag">Mixed reality</span><span class="tag">Whole room</span></span>
+                <span class="mode">IB · Mixed reality · Whole room</span>
                 <h4>Reef Dive</h4>
                 <p>The classroom becomes the sea floor. Students identify marine life swimming around them at real size and investigate how temperature, pH, nutrients and light shape the health of a reef.</p>
                 <span class="do"><b>Students</b> identify species and test the conditions</span>
@@ -606,7 +615,7 @@
             <button class="card" data-lesson="pc-builder" data-keywords="computer pc hardware cpu gpu motherboard ram components computing build">
               <span class="media"><img src="assets/lessons/pc-builder.webp" data-loop="assets/lessons/pc-builder-loop.webp" alt="" loading="lazy" width="960" height="600"><span class="play">Live from the lesson</span></span>
               <span class="body">
-                <span class="tags"><span class="tag subject">Computer Science</span><span class="tag">Mixed reality</span></span>
+                <span class="mode">Mixed reality</span>
                 <h4>PC Builder Lab</h4>
                 <p>A computer built from real, life-size components. Students check that every part is compatible, power the machine on and follow the power and data to understand how the components work together.</p>
                 <span class="do"><b>Students</b> assemble, check and power on</span>
@@ -621,7 +630,7 @@
             <button class="card" data-lesson="art-gallery" data-keywords="art gallery painting paintings artist mona lisa starry night van gogh monet vermeer rembrandt hokusai history">
               <span class="media"><img src="assets/lessons/art-gallery.webp" data-loop="assets/lessons/art-gallery-loop.webp" alt="" loading="lazy" width="960" height="600"><span class="play">Live from the lesson</span></span>
               <span class="body">
-                <span class="tags"><span class="tag subject">Art</span><span class="tag">Mixed reality</span><span class="tag">Seated</span></span>
+                <span class="mode">Mixed reality · Seated</span>
                 <h4>Art Gallery</h4>
                 <p>Twelve famous paintings arrive on an easel at each desk, at their real size wherever they fit. Students look closer at glowing details, place each work on a timeline of world events and play Guess the Painting.</p>
                 <span class="do"><b>Students</b> look closely, compare and guess</span>
@@ -636,7 +645,7 @@
             <button class="card" data-lesson="hiroshima" data-keywords="hiroshima history literature flowers of hiroshima edita morris atomic bomb dome peace park japan second world war 1945 greek ελληνικά">
               <span class="media"><img src="assets/lessons/hiroshima.webp" data-loop="assets/lessons/hiroshima-loop.webp" alt="" loading="lazy" width="960" height="600"><span class="play">Live from the lesson</span></span>
               <span class="body">
-                <span class="tags"><span class="tag subject">Humanities</span><span class="tag">VR</span><span class="tag">English and Greek</span></span>
+                <span class="mode">VR · English and Greek</span>
                 <h4>Hiroshima, 6 August 1945</h4>
                 <p>The streets around the Industrial Promotion Hall in five moments: the morning of 6 August 1945, 8:15, that afternoon, the rebuilt city of 1958 and today. Made for reading The Flowers of Hiroshima, with questions on the text, a quiz and paper cranes for the Children’s Peace Monument.</p>
                 <span class="do"><b>Students</b> walk the city, read its history and reflect on the text</span>
@@ -774,9 +783,18 @@
     const norm = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
     // data-keywords: extra words a teacher might search for (e.g. “battery” for the Voltaic Lab)
     for (const c of document.querySelectorAll('.card')) c.dataset.text = norm(`${c.textContent} ${c.dataset.keywords ?? ''}`);
+    // ── spotlight: a random lesson, shown large (a copy of its card, so it opens the same way) ──
+    const spot = document.getElementById('spotlight');
+    const lessonCards = [...document.querySelectorAll('.card')];
+    const feature = lessonCards[Math.floor(Math.random() * lessonCards.length)].cloneNode(true);
+    feature.classList.add('feature');
+    for (const p of [...feature.querySelectorAll('p')].slice(1)) p.remove();
+    spot.append(feature);
+    spot.hidden = false;
     let subject = 'all';
     const apply = () => {
       const words = norm(search.value).trim().split(' ').filter(Boolean);
+      spot.hidden = subject !== 'all' || words.length > 0;
       const matches = (c) => words.every((w) => c.dataset.text.includes(w));
       let shown = 0, elsewhere = 0;
       for (const sec of sections) {
@@ -827,14 +845,14 @@
       b.onclick = () => show(subject);
       filters.appendChild(b);
     };
-    addFilter('all', 'All lessons', document.querySelectorAll('.card').length);
+    addFilter('all', 'All lessons', lessonCards.length);
     for (const sec of sections) addFilter(sec.dataset.subject, sec.querySelector('h3').textContent.trim(), sec.querySelectorAll('.card').length);
     let saved = 'all';
     try { saved = sessionStorage.getItem('webxr-classes:subject') || 'all'; } catch {}
     show(sections.some((x) => x.dataset.subject === saved) ? saved : 'all');
 
     // ── cards come alive: the loop plays on hover (or, on touch screens, while the card is in view) ──
-    const cards = [...document.querySelectorAll('.card')];
+    const cards = [...document.querySelectorAll('.card')]; // (the spotlight's copy included)
     const play = (card, on) => {
       const img = card.querySelector('.media img');
       if (!img?.dataset.loop) return;
