@@ -15,9 +15,9 @@ const model = (file) => { if (!MODELS.has(file)) MODELS.set(file, SkinnedFigure.
 
 // each moment has its own cast, with the heights people had then. [file, how many walk the streets, how tall (m)]
 const FIGURES = {
-  before: [['bm02_45', 30, 1.6], ['f03_45', 24, 1.48], ['mh_young', 8, 1.48], ['mh_oldw', 8, 1.4], ['mh_yak1', 3, 1.62], ['mh_yak2', 3, 1.62], ['cf1_45', 6, 1.3], ['cm1_45', 6, 1.32]],
-  rebuilt: [['bm02', 22, 1.64], ['m10', 10, 1.64], ['f03_45', 18, 1.51], ['mh_young', 10, 1.51], ['mh_oldw', 6, 1.42], ['mh_yak1', 5, 1.66], ['mh_yak2', 5, 1.66], ['cf1_45', 6, 1.34], ['cm1_45', 6, 1.36]],
-  today: [['bm02', 18, 1.72], ['m09', 12, 1.72], ['m10', 10, 1.7], ['f03', 22, 1.59], ['mh_young', 8, 1.58], ['mh_oldw', 4, 1.5], ['mh_yak1', 4, 1.7], ['mh_yak2', 4, 1.7], ['cf1', 6, 1.4], ['cm1', 6, 1.42]],
+  before: [['bm02_45', 30, 1.6], ['f03_45', 24, 1.48], ['mh_young', 8, 1.48], ['mh_oldw', 8, 1.4], ['mh_yak1', 3, 1.62], ['mh_yak2', 3, 1.62], ['mh_kidf', 6, 1.3], ['mh_kidm', 6, 1.32]],
+  rebuilt: [['bm02', 22, 1.64], ['m10', 10, 1.64], ['f03_45', 18, 1.51], ['mh_young', 10, 1.51], ['mh_oldw', 6, 1.42], ['mh_yak1', 5, 1.66], ['mh_yak2', 5, 1.66], ['mh_kidf', 6, 1.34], ['mh_kidm', 6, 1.36]],
+  today: [['bm02', 18, 1.72], ['m09', 12, 1.72], ['m10', 10, 1.7], ['f03', 22, 1.59], ['mh_young', 8, 1.58], ['mh_oldw', 4, 1.5], ['mh_yak1', 4, 1.7], ['mh_yak2', 4, 1.7], ['mh_kidf', 6, 1.4], ['mh_kidm', 6, 1.42]],
 };
 
 /** The routes people walk: pavements along Aioi-dori (and the bridge), the side streets, and the island's streets. Each is a straight line with a height. */

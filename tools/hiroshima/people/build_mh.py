@@ -11,6 +11,8 @@ SPECS = {
   'young':   dict(clip='f_walk_neutral', hair_from='Japanese_OldTradWoman_01', hair_from_height=1.42, fbx='Japanese_YoungTradWoman_01', glasses=False, height=1.50),
   'oldw':    dict(clip='f_walk_slow_01', fbx='Japanese_OldTradWoman_01', glasses=False, height=1.42, grey_hair=True),
   'yak1':    dict(deep_cull=True, clip='m_walk_neutral', fbx='Japanese_OldYakuzaGuy_01', glasses=False, height=1.70),
+  'kidf':    dict(clip='f_walk_neutral', fbx='JAP_TradChildFem_01', glasses=False, height=1.30),
+  'kidm':    dict(clip='m_walk_neutral', fbx='JAP_TradChildMale_01', glasses=False, height=1.32),
   'yak2':    dict(deep_cull=True, clip='m_walk_neutral', fbx='Japanese_OldYakuzaGuy_02', glasses=False, height=1.70),
 }
 TARGET = {'body': int(os.environ.get('BODYT', '2600')), 'cloth': 1900, 'hair': 900, 'boots': 300, 'eyes': 300, 'glasses': 400, 'brow': 192}  # triangles each part is reduced to
@@ -22,11 +24,11 @@ ALPHA = ('hair', 'brow', 'lash', 'glasses')  # (parts with a cut-out picture)
 def kind_of(name):
     n = name.lower()
     if 'eyelash' in n: return 'lash'
-    if 'hair' in n: return 'hair'
+    if 'hair' in n or 'bangs' in n or n.startswith('short01'): return 'hair'
     if 'eyebrow' in n: return 'brow'
-    if 'boots' in n: return 'boots'
+    if 'boots' in n or 'flipflops' in n or n.startswith('shoes'): return 'boots'
     if 'glasses' in n: return 'glasses'
-    if 'high-poly' in n: return 'eyes'
+    if 'high-poly' in n or 'low-poly' in n: return 'eyes'
     if 'generic' in n: return 'body'
     return 'cloth'
 
