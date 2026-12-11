@@ -189,7 +189,8 @@ class App extends LessonApp {
     const cam = this.renderer.xr.getCamera();
     const e = new THREE.Euler().setFromQuaternion(cam.getWorldQuaternion(new THREE.Quaternion()), 'YXZ');
     const head = cam.getWorldPosition(new THREE.Vector3());
-    const hand = (side) => this.interaction.controllers.find((c) => c.userData.inputSource?.handedness === side)?.getWorldPosition(new THREE.Vector3()).toArray() ?? null;
+    // (a controller that has been put down or lost tracking is not visible: its last position would leave a hand frozen in the air)
+    const hand = (side) => this.interaction.controllers.find((c) => c.visible && c.userData.inputSource?.handedness === side)?.getWorldPosition(new THREE.Vector3()).toArray() ?? null;
     return { p: [e.x, e.z, head.y - this.viewerFeet()[1]], l: hand('left'), r: hand('right') };
   }
 

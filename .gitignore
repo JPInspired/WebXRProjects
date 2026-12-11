@@ -3,3 +3,6 @@ node_modules/
 
 # the picture tools run only on this computer: their exact package versions stay local
 tools/lesson-images/package-lock.json
+
+# Python caches
+__pycache__/

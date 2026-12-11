@@ -2,8 +2,9 @@
 
 The city, the Industrial Promotion Hall (the Atomic Bomb Dome), the Aioi Bridge, the Peace Memorial Park, the trams, trees,
 smoke and the cloud are made in code for this project, and so are the drawn textures (on canvases, in `src/world/textures.js`)
-and every sound (`src/audio.js`). The only pictures from elsewhere are the CC0 photographs below, and the only model from elsewhere is the figure for
-classmates below. There are no sound files from anywhere else.
+and every sound (`src/audio.js`). The pictures from elsewhere are the CC0 photographs and the three.js water ripples below; the models from elsewhere are the classmate
+figure and the Rocketbox people below (the other people were made by the owner in MakeHuman); the only sound files from elsewhere are
+the three recorded loops at the end. Every other sound is made in code.
 
 The layout is simplified from the real city: the rivers, the T-shaped bridge, the hall, Shima Hospital (the
 hypocentre) and the park's axis are where they are, at about their real distances; the houses and streets are

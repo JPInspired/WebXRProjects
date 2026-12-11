@@ -9,7 +9,6 @@
 //    the hall lined up along one axis.
 
 export const WATER_Y = -2.4; // the river's surface
-export const BANK_Y = 0; // the top of the embankments
 
 // rivers (x ranges, north of and south of the fork)
 export const FORK_Z = -60; // the island's northern tip
