@@ -288,7 +288,7 @@ export class LessonAudio {
       loopNoise('lowpass', 90, 0.8, 0.12);
     } else {
       // birds and a quiet city: pigeons, kites, boats on the water
-      recorded(era === 'today' ? 'tokyo' : 'street1958', era === 'today' ? 0.9 : 0.8);
+      recorded(era === 'today' ? 'tokyo' : 'street1958', era === 'today' ? 0.45 : 0.8);
       pigeons();
       boats(era === 'today');
       timers.push(setInterval(() => { if (Math.random() < 0.5) kite(); }, 23000));
