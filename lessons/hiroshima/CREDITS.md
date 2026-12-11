@@ -65,3 +65,11 @@ Every grown-up in the crowd is a person with a skeleton (`models/*.glb`); the wa
 
 - `textures/shadows/s*.png`: the human shadows on the bridge in the afternoon scene. Made by us: the MakeHuman people above, posed in their walk and thrown on the ground as a low sun would (`tools/hiroshima/people/shadowcast.py`). No outside pictures.
 - The seated shadows come from the same people with their legs posed by hand (`tools/hiroshima/people/sitcast.py`).
+
+## Recorded ambience (11 Dec 2026)
+
+The background of three moments is a short recorded loop (`audio/*.mp3`), under the sounds the lesson makes in code (`src/audio.js`). All three come from Pixabay (pixabay.com/sound-effects), free under the **Pixabay Content License** (use in a project, no credit required; the files may not be sold or given out on their own). Each was trimmed, made seamless, turned to mono and compressed.
+
+- `street1958.mp3` (1958): "Calm Street" by oldhiccup (Freesound), posted on Pixabay by freesound_community; one minute of the 2:39 recording.
+- `tokyo.mp3` (today): "003093 busy tokyo street evening rush" posted on Pixabay by freesound_community; one minute of the 6:18 recording.
+- `ruinswind.mp3` (after the blast): "Chapel Wind" posted on Pixabay by freesound_community; the 23 s recording.

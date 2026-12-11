@@ -4,7 +4,7 @@ import { OTA, MOTOYASU, HONKAWA, FORK_Z, PARK, AIOI_ST, onBridge } from './world
 // The lesson's own sounds, made in code like every other sound in the library (no audio files), through the
 // shared output so that ⚙ Settings › Sound: off silences them too.
 //   ambience(era)  the background of each moment: soft cicadas, kites, boats, sandals, trams and bicycle bells in 1945; wind, fire, distant collapses
-//                  and creaking timber after; birds, trams and a few vehicles in 1958; traffic and the crossing signal today
+//                  and creaking timber after (over a recording of wind); birds, trams and bells over a recorded quiet street in 1958; a recorded Tokyo street and the crossing signal today
 //   place(x, z)    every frame: where you stand. The river laps louder near the water, leaves rustle in the park, and footsteps
 //                  on the screen change with the surface (hard paving, earth, gravel, rubble)
 //   drone()        the bomber, high overhead
@@ -32,6 +32,15 @@ function source(ctx, loop = true) {
   s.loop = loop;
   s.loopStart = Math.random();
   return s;
+}
+
+// the recorded background of a moment (audio/*.mp3: short, seamless loops, see CREDITS.md), decoded once
+const RECORDINGS = new Map();
+function recording(ctx, name) {
+  if (!RECORDINGS.has(name)) {
+    RECORDINGS.set(name, fetch(new URL('../audio/' + name + '.mp3', import.meta.url)).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b)));
+  }
+  return RECORDINGS.get(name);
 }
 
 function filter(ctx, type, f, q = 0.7) {
@@ -122,6 +131,18 @@ export class LessonAudio {
       s.start(t);
       s.stop(t + secs + 0.1);
     };
+    // a recorded loop under everything else (it joins once decoded, unless the moment has changed by then)
+    const recorded = (name, level) => recording(ctx, name).then((buffer) => {
+      if (this.amb?.gain !== gain) return;
+      const s = ctx.createBufferSource();
+      const g = ctx.createGain();
+      s.buffer = buffer;
+      s.loop = true;
+      g.gain.value = level;
+      s.connect(g).connect(gain);
+      s.start();
+      nodes.push(s);
+    });
     // cicadas (1945 only): a high, pulsing buzz that swells and fades; `level()` says how loud they are
     const cicadas = (level) => {
       const c = loopNoise('bandpass', 4600, 6, 0.0);
@@ -226,9 +247,8 @@ export class LessonAudio {
         }
       }, 9000));
     } else if (era === 'after') {
-      // wind, and fire crackling
-      loopNoise('lowpass', 500, 0.6, 0.09);
-      loopNoise('bandpass', 180, 0.8, 0.06);
+      // wind over the ruins (a recording), and fire crackling
+      recorded('ruinswind', 0.5);
       // now and then something gives way far off (a dull thud and a slide of rubble), and a charred timber creaks
       timers.push(setInterval(() => {
         if (Math.random() < 0.45) return;
@@ -268,21 +288,18 @@ export class LessonAudio {
       loopNoise('lowpass', 90, 0.8, 0.12);
     } else {
       // birds and a quiet city: pigeons, kites, boats on the water
-      loopNoise('lowpass', 420, 0.5, 0.045);
+      recorded(era === 'today' ? 'tokyo' : 'street1958', era === 'today' ? 0.9 : 0.8);
       pigeons();
       boats(era === 'today');
       timers.push(setInterval(() => { if (Math.random() < 0.5) kite(); }, 23000));
       if (era === 'today') {
-        // the traffic's hum, cars sweeping past, and the pedestrian crossing's two-note signal
-        loopNoise('lowpass', 260, 0.6, 0.06);
-        timers.push(setInterval(() => { if (Math.random() < 0.3) pass(220, 700, 0.04, 3 + Math.random() * 2); }, 2500));
+        // (the traffic is in the recording) and the pedestrian crossing's two-note signal
         timers.push(setInterval(() => {
           if (Math.random() < 0.4) return;
           for (let i = 0; i < 6; i++) tone(i % 2 ? 1180 : 1480, 0.012, 0.3, i * 0.45, 'triangle');
         }, 14000));
       } else {
-        // 1958: a few vehicles, a tram's bell, a bicycle bell
-        timers.push(setInterval(() => { if (Math.random() < 0.2) pass(180, 460, 0.035, 4); }, 4000));
+        // 1958: a tram's bell, a bicycle bell (the street's murmur and vehicles are in the recording)
         timers.push(setInterval(() => {
           if (Math.random() < 0.6) return;
           tone(1320, 0.02, 0.6);
