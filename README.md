@@ -128,7 +128,7 @@ Every lesson can be opened **solo** or in a **shared session**:
 1. On the lessons page, enter your name, pick a lesson and choose **Start a Class Session** (or press it on the lesson's own start screen). You get a 6-character code (from the browser's secure random numbers, so it cannot be guessed), shown large on the start screen with who has joined, e.g. `K7QM2D`, and on a small panel under the controls in the headset.
 2. Students type the code into **Joining a Class?** at the very top of the lessons page (with their name) and press **Join the Class**: the page asks the teacher's open lesson which lesson it is, then opens it for them, with one big **Enter** button. They can also open a lesson and choose **Join a Class**, or open the teacher's link from **Copy the Link for Students**.
 
-   How the code finds the lesson (`shared/net/lobby.js`): the teacher's lesson (the one that started the session) also waits in a small lobby named after the code, on the same connection as the lessons. A student's page joins that lobby, receives the lesson's name, and leaves. So the teacher's lesson must be open for students to join this way; if nobody answers within 20 seconds the page says so.
+   How the code finds the lesson (`shared/net/lobby.js`): the teacher's lesson (the one that started the session) also waits in a small lobby named after the code, on the same network-only connection as the lessons. A student's page joins that lobby, receives the lesson's name, and leaves. So the teacher's lesson must be open for students to join this way; if nobody answers within 20 seconds the page says so.
 
 **Who is in the class:** the **Class** button in the dock opens a card with the code, the status and everyone in the session, with who is the admin (and, for the teacher, each student's progress).
 
@@ -176,9 +176,9 @@ Only the person who started the session is ever admin. If their headset drops ou
 
 **How it connects:** peer-to-peer (WebRTC) using [Trystero](https://github.com/dmotz/trystero), bundled in `shared/vendor/`. No server of our own is needed, so it works on GitHub Pages. Settings are in `shared/net/config.js`.
 
-1. **Any network (since 11 December 2026).** The class code alone is the way in, from a school, a home or a hotspot. Each device asks a STUN server for its public address, which helps two devices find a direct route. The old rule, `sameNetworkOnly: true` in `config.js`, still works: the network's public address then becomes part of the session's name (as a one-way hash), so only devices on the same network can meet. It is kept for a LAN-only option later. There is no TURN relay yet (`turnServers` is empty), so a few connections between different networks may fail.
+1. **Same network only.** Each device asks a STUN server for its network's public address. Devices behind the same school router share it, so it becomes part of the session's name (as a one-way hash; the address isn't sent anywhere). Only devices on the same network can find each other, even with the right code. No Wi-Fi name (SSID) is needed. A school with several public addresses side by side still works: only the first three numbers must match (`networkPrefix`).
 2. **Introductions** go through three fixed public Nostr relays (`relayUrls`). Only short, encrypted connection notes pass through them.
-3. **Lesson data** then flows directly between the devices.
+3. **Lesson data** then flows directly between the devices, inside the school network.
 
 **Lining up (switched off with same room; kept in the code)** (`shared/net/RoomLineUp.js`; `ROOM_LINEUP.enabled = false` goes back to the silent automatic line-up):
 
@@ -196,7 +196,7 @@ Only the person who started the session is ever admin. If their headset drops ou
 
 Measured in tests: a student whose connection dies is back in about 8 seconds, a teacher in about 16. Joining takes about 2 seconds once the lesson has loaded; a teacher's change reaches students in under a second; someone leaving is noticed in under a second.
 
-If something is wrong, the Class card says so in plain words: the network can't be checked (STUN blocked), devices found each other but can't connect (Wi-Fi "client isolation"), nobody found yet (wrong code, or the teacher's lesson is not open), or the teacher isn't connected.
+If something is wrong, the Class card says so in plain words: the network can't be checked (STUN blocked), devices found each other but can't connect (Wi-Fi "client isolation"), nobody found yet (wrong code or a different Wi-Fi), or the teacher isn't connected.
 
 **For the school's IT / web filter (e.g. Lightspeed):** allow the site (`*.github.io`, or wherever it is hosted), `cdn.jsdelivr.net`, the relays `nos.lol`, `relay.primal.net` and `nostr.mom` (secure WebSockets, port 443), and outgoing UDP to the STUN servers (`stun.l.google.com` and `stun1.l.google.com` port 19302, `stun.cloudflare.com` port 3478). Devices on the headsets' Wi-Fi must be able to reach each other (client isolation off). If direct connections are impossible, add a TURN server in `config.js`.
 
@@ -697,7 +697,7 @@ showing starts it for everyone, and a student who joins part-way through catches
 The site is static (no server of our own, no accounts, no passwords, no data stored anywhere but on each device), so most web risks do not apply. What is in place, as reviewed on 19 November 2026:
 
 - **Only the real teacher runs the class** (`shared/net/teacherKey.js`). The teacher's headset makes a secret key when it starts a session and signs its own connection with it; every other headset checks the signature. A student who opens the session with `host=1` in the address gets the Teacher menu on their own headset only: their Pause, Lock, Remove and other commands are ignored by everyone else. Students learn which teacher to trust from the code (the join boxes on the lessons page and on each lesson's start screen ask the teacher's lesson) or from the teacher's shared link (`&teacher=…`). Otherwise a headset trusts the teacher that the other students' headsets trust; a headset claiming to be a teacher gets no vote, so a pretend teacher cannot outvote the class.
-- **The class code is the way in.** It has eight characters (about 853 billion codes) and a session only exists while the teacher's lesson is open. (With `sameNetworkOnly: true` the code is also useless from outside the network.) The public relays that introduce headsets see only encrypted introduction notes; lesson data goes directly between the headsets (encrypted by WebRTC).
+- **Only the same school network.** A session's name includes a fingerprint of the network's public address, so the code is useless from anywhere else. The public relays that introduce headsets see only encrypted introduction notes; lesson data goes directly between the headsets (encrypted by WebRTC).
 - **Messages from other headsets are checked** before use: names are cut to 24 characters, positions and the teacher's bench copy must be numbers in a sensible range (pictures must be pictures from this site), only the teacher (proven by the teacher's key) or the student the teacher chose is listened to for the copy, lesson names from the join box must be plain lesson folder names, and one headset sending something broken cannot stop the lesson for everyone.
 - **No page writes another device's words into the page as HTML**: names and messages are drawn onto panels or set as plain text.
 - **Nothing personal leaves the school network.** A name typed on the lessons page stays on the device and is shared only with the other headsets in the class.

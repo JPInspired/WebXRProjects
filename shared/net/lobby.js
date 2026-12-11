@@ -53,6 +53,6 @@ export async function findClass(code, { net = 'p2p', timeoutMs = 20000 } = {}) {
       }, 1500);
     });
     t.onPeerJoin((peerId) => ch.send({ ask: true }, peerId));
-    const timer = setTimeout(() => finish(reject, new Error('No class was found with that code. Check the code and that the teacher’s lesson is open. If both are right, one of your networks may be blocking the connection: try the same Wi-Fi as your teacher.')), timeoutMs);
+    const timer = setTimeout(() => finish(reject, new Error('No class was found with that code. Check the code, that the teacher’s lesson is open, and that this device is on the same Wi-Fi as the teacher.')), timeoutMs);
   });
 }

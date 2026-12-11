@@ -71,7 +71,7 @@ To run on a computer without GitHub: serve the folder with any static web server
 | --- | --- | --- |
 | (none since 27 Nov 2026) | three.js and the model decoders are kept in `shared/vendor/three/` | the `importmap` in each page |
 | Nostr relays `nos.lol`, `relay.primal.net`, `nostr.mom` | introducing devices in a shared session | `shared/net/config.js` |
-| STUN servers (Google, Cloudflare) | connecting devices (and, only if sameNetworkOnly is on, checking they are on the same network) | `shared/net/config.js` |
+| STUN servers (Google, Cloudflare) | checking devices are on the same network; connecting them | `shared/net/config.js` |
 | GitHub Pages | hosting | `.github/workflows/pages.yml` |
 
 ## Licences: check before using commercially
@@ -136,9 +136,9 @@ scripts, by fingerprint), network connections only to this site and the three cl
 `node tools/security/csp.mjs` writes it into every page: **run it after changing an inline script in a page, or after
 adding an outside service** (add the service to the script first). The teacher guides' builder runs it by itself.
 
-**Class sessions.** Codes are eight characters, shown as ABCD-EFGH, from the browser's secure random numbers (about 853 billion codes).
+**Class sessions.** Codes are six characters from the browser's secure random numbers (about 887 million codes).
 Only the teacher's headset holds the teacher's key (`shared/net/teacherKey.js`), and students check it before
-obeying any teacher command. **The code itself comes from the teacher's key** (`codeFor` in `shared/net/teacherKey.js`), so every headset checks the teacher against the code it typed: adding `host=1` or `teacher=…` to an address, or answering for a code, gives no teacher powers (a pretend teacher would need a key whose fingerprint gives the same eight characters: about 853 billion tries per code). A page without secure-key support (not https) cannot run a class: it says so and works on its own. There are no API keys, passwords or secrets anywhere in the site, so there is nothing to take from it. Students messages from other headsets are checked before use. **Close the Class** (Teacher menu ›
+obeying any teacher command. **The code itself comes from the teacher's key** (`codeFor` in `shared/net/teacherKey.js`), so every headset checks the teacher against the code it typed: adding `host=1` or `teacher=…` to an address, or answering for a code, gives no teacher powers (a pretend teacher would need a key whose fingerprint gives the same six characters: about 887 million tries per code). A page without secure-key support (not https) cannot run a class: it says so and works on its own. There are no API keys, passwords or secrets anywhere in the site, so there is nothing to take from it. Students messages from other headsets are checked before use. **Close the Class** (Teacher menu ›
 Students) turns away anyone new once everyone is in (people who were in the class when it closed may rejoin; the
 teacher is told when someone is turned away), and **Remove** takes a headset out. Names lose any hidden or
 direction-flipping characters and are cut to 24 characters. Students never sign in to anything.

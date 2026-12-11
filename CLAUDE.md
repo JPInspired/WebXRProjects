@@ -31,7 +31,7 @@ HANDOVER.md (moving the project, licences, security), CREDITS.md files beside an
 - Never trust anything from another headset: check and clean it (names: `shared/net/name.js`, 3 to 12 safe characters, no rude words: `shared/net/rudeWords.js`).
 - Teacher powers come only from the teacher's key (`shared/net/teacherKey.js`); the class code is made from that key. Never add a
   way to gain teacher powers from the address or from a claim.
-- Class codes are 8 characters (shown ABCD-EFGH) from secure random numbers; a session is open to any network (NET_CONFIG.sameNetworkOnly is off, kept for a LAN option). Students never sign in to anything.
+- Class codes are 6 characters from secure random numbers. Students never sign in to anything.
 - Every new model, texture or sound records its source and licence in a `CREDITS.md`; CC0 or own work only unless the owner agrees.
 
 ## Writing style (site copy: pages, cards, guides, in-lesson text)
