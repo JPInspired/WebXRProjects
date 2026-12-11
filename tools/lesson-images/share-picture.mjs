@@ -21,14 +21,13 @@ if (!SITE.endsWith('/')) SITE += '/';
 
 const SUBJECT = { chemistry: ['Chemistry', '#b4541a'], physics: ['Physics', '#8e3a74'], biology: ['Biology', '#2f7a4a'], computing: ['Computing', '#2459a6'], art: ['Art', '#1f7a78'], humanities: ['Humanities', '#4a5a7a'] };
 // the site's own look: paper, navy ink, one red accent; the typefaces come from assets/fonts (as data, so the picture needs nothing from outside)
-const brand = '<svg viewBox="0 0 18 24"><path d="M0 0 18 12 0 24z" fill="#d9402a"/></svg>';
+const brand = `<img src="data:image/webp;base64,${fs.readFileSync(file('assets/logo/logo-light.webp')).toString('base64')}" alt="Inspired Metaverse School">`; // (the logo, as data)
 const esc = (t) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const font = (name, weight, rel) => `@font-face { font-family: "${name}"; font-weight: ${weight}; src: url(data:font/woff2;base64,${fs.readFileSync(file(rel)).toString('base64')}) format("woff2"); }`;
 const BASE = `${font('Source Serif 4', '200 900', 'assets/fonts/source-serif-4.woff2')}
   ${font('Roboto', 400, 'assets/fonts/roboto-400.woff2')}${font('Roboto', 700, 'assets/fonts/roboto-700.woff2')}
   body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #f4f0e8; font-family: Roboto, sans-serif; color: #122147; position: relative; }
-  .brand { display: flex; align-items: center; gap: 16px; font: 700 34px "Source Serif 4", serif; }
-  .brand svg { width: 26px; height: 34px; }
+  .brand img { display: block; height: 84px; }
   h1 { font-family: "Source Serif 4", serif; font-weight: 700; margin: 0; }
   h1 em { font-style: normal; background: linear-gradient(transparent 62%, rgba(217,64,42,.36) 62%, rgba(217,64,42,.36) 92%, transparent 92%); }
   p { font-size: 27px; line-height: 1.4; color: #3d4766; margin: 0; }`;
@@ -65,7 +64,7 @@ await p.setContent(`<!doctype html><html><head><style>${BASE}
   .frame img { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); height: 440px; }
 </style></head><body>
   <div class="frame"><img src="${heart}"></div>
-  <div class="l"><div class="brand">${brand}Inspired Metaverse School</div>
+  <div class="l"><div class="brand">${brand}</div>
   <h1>Lessons You Can <em>Step Into</em></h1>
   <p>${document_count()} mixed reality lessons that run in the headset’s browser, for one student or a whole class.</p></div>
   <div class="chips">${Object.entries(SUBJECT).map(([, [n, c]]) => `<span style="color:${c}">${n}</span>`).join('')}</div>
@@ -85,7 +84,7 @@ for (const l of lessons) {
   const img = fs.existsSync(pic) ? `data:image/webp;base64,${fs.readFileSync(pic).toString('base64')}` : '';
   await p.setContent(`<!doctype html><html><head><style>${BASE}
     .l { position: absolute; left: 64px; top: 60px; bottom: 60px; width: 470px; display: flex; flex-direction: column; }
-    .brand { font-size: 27px; }
+    .brand img { height: 64px; }
     .eyebrow { margin-top: auto; display: flex; align-items: center; gap: 12px; font-size: 21px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: ${colour}; }
     .eyebrow::before { content: ""; width: 14px; height: 14px; background: currentColor; }
     h1 { font-size: ${title.length > 16 ? 60 : 72}px; line-height: 1.04; letter-spacing: -1.5px; margin: 14px 0 22px; }
@@ -93,7 +92,7 @@ for (const l of lessons) {
     .pic { position: absolute; right: 56px; top: 48px; bottom: 64px; width: 590px; overflow: hidden; background: #c9d3e2; border: 2px solid #122147; box-shadow: 14px 14px 0 #122147; }
     .pic img { width: 100%; height: 100%; object-fit: cover; }
   </style></head><body>
-    <div class="l"><div class="brand">${brand}Inspired Metaverse School</div>
+    <div class="l"><div class="brand">${brand}</div>
       <div class="eyebrow">${label}</div><h1>${esc(title)}</h1>
       <p>Runs straight in the headset’s browser, with nothing to install.</p></div>
     <div class="pic">${img ? `<img src="${img}">` : ''}</div>
