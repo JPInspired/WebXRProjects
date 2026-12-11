@@ -11,7 +11,7 @@ SPECS = {
   'young':   dict(clip='f_walk_neutral', hair_from='Japanese_OldTradWoman_01', hair_from_height=1.42, fbx='Japanese_YoungTradWoman_01', glasses=False, height=1.50),
   'oldw':    dict(clip='f_walk_slow_01', fbx='Japanese_OldTradWoman_01', glasses=False, height=1.42, grey_hair=True),
   'yak1':    dict(deep_cull=True, clip='m_walk_neutral', fbx='Japanese_OldYakuzaGuy_01', glasses=False, height=1.70),
-  'kidf45':  dict(clip='f_walk_neutral', fbx='JAP_TradChildFem_01', glasses=False, height=1.30, wartime=True, cloth_col=[0.34, 0.37, 0.50]),
+  'kidf45':  dict(clip='f_walk_neutral', fbx='JAP_TradChildFem_01', glasses=False, height=1.30, wartime=True, cloth_col=[0.34, 0.37, 0.50], boots_col=[0.20, 0.14, 0.09]),
   'kidf':    dict(clip='f_walk_neutral', fbx='JAP_TradChildFem_01', glasses=False, height=1.30),
   'kidm45':  dict(clip='m_walk_neutral', fbx='JAP_TradChildMale_01', glasses=False, height=1.32, wartime=True),
   'kidm':    dict(clip='m_walk_neutral', fbx='JAP_TradChildMale_01', glasses=False, height=1.32),
@@ -115,6 +115,9 @@ def tinted(a, k, spec, name=''):
         lum = (a[..., :3] * np.array([0.299, 0.587, 0.114], dtype=np.float32)).sum(-1, keepdims=True)
         col = np.array(spec.get('cloth_col') or ([0.30, 0.27, 0.17] if 'trunks' in name.lower() else [0.62, 0.56, 0.38]), dtype=np.float32)
         a[..., :3] = np.clip(col * np.clip(0.45 + lum * 0.9, 0.3, 1.4), 0, 1)
+    elif k == 'boots' and spec.get('boots_col'):  # (worn straw-and-wood sandals instead of bright plastic ones)
+        lum = (a[..., :3] * np.array([0.299, 0.587, 0.114], dtype=np.float32)).sum(-1, keepdims=True)
+        a[..., :3] = np.clip(np.array(spec['boots_col'], dtype=np.float32) * np.clip(0.5 + lum * 1.2, 0.3, 1.5), 0, 1)
     elif k == 'hair' and spec.get('grey_hair'):
         lum = (a[..., :3] * np.array([0.299, 0.587, 0.114], dtype=np.float32)).sum(-1, keepdims=True)
         a[..., :3] = np.clip(lum * 0.9 + 0.12, 0, 1) * np.array([0.9, 0.9, 0.92], dtype=np.float32)
