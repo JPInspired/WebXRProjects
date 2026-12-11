@@ -66,17 +66,22 @@ export async function teacherKey(code) {
 }
 
 /**
- * The class code a fingerprint gives: six characters from the same easy-to-read alphabet as shared/net/code.js.
+ * The class code a fingerprint gives: eight characters from an easy-to-read alphabet (no 0, O, 1, I or L).
  * A class's code is made this way from the teacher's key, so every headset can check that
  * whoever claims to be the teacher really owns the key the code came from. A pretend teacher (a student adding
- * host=1 to the address, or answering for the code) would need a key whose fingerprint gives the same six
- * characters: about 887 million tries for each new code, far longer than any lesson.
+ * host=1 to the address, or answering for the code) would need a key whose fingerprint gives the same eight
+ * characters: about 853 billion tries for each new code, far longer than any lesson.
  */
+export const CODE_LENGTH = 8;
+
+/** A code as it is shown: ABCD-EFGH (the dash is only for reading; typing it or leaving it out both work). */
+export const shownCode = (code) => (code.length === CODE_LENGTH ? `${code.slice(0, 4)}-${code.slice(4)}` : code);
+
 export function codeFor(fp) {
   const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   let n = BigInt('0x' + fp);
   let c = '';
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < CODE_LENGTH; i++) {
     c += A[Number(n % 31n)];
     n /= 31n;
   }

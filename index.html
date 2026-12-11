@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; upgrade-insecure-requests; script-src 'self' 'wasm-unsafe-eval' 'sha256-n0CdevGsENhDb2QC8JwXYTIb6fIldLauelowx8b3Z5Y=' 'sha256-HzgtgyHzeaUGfVT8g3iIRq0xqAkOngbIW9eo6rJaaaE=' 'sha256-VIdXy1d6d08KPVIwnttnyz0cFpseovGz1gxflCRePww=' 'sha256-ftZE1LeHKmu48DAjUwxzfzNsDVD/k/cBI4WbHTE9Z48='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: wss://nos.lol wss://relay.primal.net wss://nostr.mom; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; upgrade-insecure-requests; script-src 'self' 'wasm-unsafe-eval' 'sha256-n0CdevGsENhDb2QC8JwXYTIb6fIldLauelowx8b3Z5Y=' 'sha256-HzgtgyHzeaUGfVT8g3iIRq0xqAkOngbIW9eo6rJaaaE=' 'sha256-0N0k9ksy57us1xNZ/Yu6wuV+d6Tsx8Anf2g+FKGI9DY=' 'sha256-ftZE1LeHKmu48DAjUwxzfzNsDVD/k/cBI4WbHTE9Z48='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: wss://nos.lol wss://relay.primal.net wss://nostr.mom; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Inspired Metaverse School</title>
   <meta name="description" content="Mixed reality lessons in science, computing, art and the humanities that run in the browser: open them on a Meta Quest or any screen, alone or as a whole class.">
@@ -347,9 +347,9 @@
   <main id="top">
     <section class="joinbar" id="join-class" aria-label="Join a class">
       <div class="wrap">
-        <p class="say"><b>Joining a Class?</b>Enter the code your teacher shares, on the same Wi-Fi as the teacher.</p>
+        <p class="say"><b>Joining a Class?</b>Enter the code your teacher shares.</p>
         <form id="class-join">
-          <input id="class-code" maxlength="6" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Class code">
+          <input id="class-code" maxlength="9" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Class code">
           <input id="class-name" minlength="3" maxlength="12" placeholder="Your name" autocomplete="nickname" aria-label="Your name">
           <button class="btn primary" id="class-go">Join the Class</button>
         </form>
@@ -743,7 +743,7 @@
       });
       keepName(nameIn, nameInput);
       keepName(nameInput, nameIn);
-      codeIn.addEventListener('input', () => { codeIn.value = codeIn.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); say(''); });
+      codeIn.addEventListener('input', () => { codeIn.value = codeIn.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); say(''); });
       const params = new URLSearchParams(location.search);
       const net = params.get('net') || 'p2p'; // (?net=local: test with tabs on one computer)
       let busy = false;
@@ -753,7 +753,7 @@
         const gate = joinGate.check();
         if (gate.blocked) return say(`Too many tries. Try again in ${waitText(gate.secs)}.`, true);
         const code = codeIn.value;
-        if (code.length !== 6) return say('Enter the six-character code your teacher shares.', true);
+        if (code.length !== 8) return say('Enter the eight-character code your teacher shares.', true);
         if (!validName(nameIn.value)) { nameIn.focus(); return say(nameProblem(nameIn.value), true); }
         busy = true;
         goBtn.disabled = true;
@@ -776,7 +776,7 @@
           goBtn.disabled = false;
         }
       };
-      if (params.get('join')) { codeIn.value = params.get('join').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); }
+      if (params.get('join')) { codeIn.value = params.get('join').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); }
     }
 
     // ── subject filter: one button per section (made from the sections, so adding a section adds its button) ──
@@ -919,14 +919,14 @@
     document.getElementById('join').onsubmit = (e) => {
       e.preventDefault();
       const code = document.getElementById('code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-      if (code.length !== 6) {
-        document.getElementById('error').textContent = 'Enter the six-character code your teacher shows.';
+      if (code.length !== 8) {
+        document.getElementById('error').textContent = 'Enter the eight-character code your teacher shows.';
         return;
       }
       if (!needName()) return;
       // one way to join: the box at the top of the page (it finds the class and its real teacher)
       dialog.close();
-      document.getElementById('class-code').value = code.slice(0, 4);
+      document.getElementById('class-code').value = code;
       document.getElementById('class-go').click();
       scrollTo({ top: 0, behavior: 'smooth' });
     };

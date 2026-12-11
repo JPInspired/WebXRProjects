@@ -1,9 +1,10 @@
 // How headsets in a session reach each other.
 //
-//  • 'p2p' (default): peer-to-peer WebRTC via Trystero. Only devices on the same network can meet: each
-//    device finds its network's public address (STUN) and that becomes part of the session's name.
+//  • 'p2p' (default): peer-to-peer WebRTC via Trystero. Devices on any network can meet with the class code
+//    (NET_CONFIG.sameNetworkOnly = true limits a session to one network: each device finds its network's
+//    public address (STUN) and that becomes part of the session's name).
 //    Public Nostr relays (config.js) only introduce the devices; after that, lesson data flows directly
-//    between them, inside the school network. No server of our own is needed.
+//    between them. No server of our own is needed.
 //  • 'local': BroadcastChannel — tabs in the same browser on the same device (for testing: add ?net=local).
 //
 // Both expose the same small interface:
@@ -86,7 +87,7 @@ async function p2p(roomId) {
   const r = joinRoom(config, room, {
     onJoinError: (e) => {
       console.warn('Shared session:', e.error);
-      problem('Found someone, but could not connect to them. The Wi-Fi may block devices from talking to each other (“client isolation”).');
+      problem('Found someone, but could not connect to them. The network may be blocking devices from talking to each other (on a school Wi-Fi this is “client isolation”).');
     },
   });
   return {

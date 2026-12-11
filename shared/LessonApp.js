@@ -6,7 +6,7 @@ import { THEME, STYLE, panelFrame } from './ui/CanvasPanel.js';
 import { Presence, sessionFromURL } from './net/Presence.js';
 import { wasRemoved, markRemoved } from './net/removed.js';
 import { RoomScan, solveRoom, fingerprint } from './net/RoomAlign.js';
-import { newTeacherSession, keysSupported } from './net/teacherKey.js';
+import { newTeacherSession, keysSupported, shownCode } from './net/teacherKey.js';
 import { goSameSite } from './util/nav.js';
 import { joinGate, waitText } from './util/gate.js';
 import { findClass } from './net/lobby.js';
@@ -484,8 +484,8 @@ export class LessonApp {
     const long = performance.now() - (pr.connectedAt ?? 0) > 20000;
     // the teacher is told straight away what students do; a student only after a while (it usually just works)
     const help = pr.problem ?? (this.isAdmin
-      ? `Students type ${pr.code} at the top of the lessons page, on the same Wi-Fi as you.`
-      : !long ? null : 'Your teacher has not been found yet. Check the code, and that you are on the same Wi-Fi as your teacher.');
+      ? `Students type ${shownCode(pr.code)} at the top of the lessons page.`
+      : !long ? null : 'Your teacher has not been found yet. Check the code, and that the lesson is still open on your teacher’s headset.');
     return { text: waiting, help };
   }
 
@@ -493,7 +493,7 @@ export class LessonApp {
     const pr = this.presence;
     ui.y = 18;
     const st = this.sessionStatus();
-    ui.text(`CLASS ${pr.code}${st.text}`, { size: 24, weight: 700, color: st.bad ? '#ff6b6b' : THEME.accent });
+    ui.text(`CLASS ${shownCode(pr.code)}${st.text}`, { size: 24, weight: 700, color: st.bad ? '#ff6b6b' : THEME.accent });
     if (st.help) {
       ui.text(st.help, { size: 21, color: st.bad ? '#ff9a9a' : '#ffd166' });
       return;
@@ -1145,12 +1145,12 @@ export class LessonApp {
       const where = session.sameRoom ? 'Everyone is in this room: the lessons line up with the classroom.' : this.mirror ? 'Each student’s lesson appears in front of them. From the Teacher menu (Board) you can show the class board or your own bench, live, behind every student’s.' : 'Each student’s lesson appears around them, and your settings reach everyone.';
       box.innerHTML = session.host
         ? `<p class="label">Your Class Code</p>
-        <div class="bigcode" aria-label="Class code">${session.code}</div>
-        <ol class="steps"><li>Students open Inspired Metaverse School, type <b>${session.code}</b> at the top and press <b>Join the Class</b>.</li><li>Everyone presses <b>Enter</b>. Nothing needs lining up.</li></ol>
+        <div class="bigcode" aria-label="Class code">${shownCode(session.code)}</div>
+        <ol class="steps"><li>Students open Inspired Metaverse School, type <b>${shownCode(session.code)}</b> at the top and press <b>Join the Class</b>.</li><li>Everyone presses <b>Enter</b>. Nothing needs lining up.</li></ol>
         <p class="who" id="session-who" role="status">Waiting for students to join…</p>
         <p class="note">${where}${session.sameRoom ? ' Each headset needs to have scanned the room once (Quest Settings › Physical Space › Space Setup).' : ''}</p>
         <div class="buttons"><button class="secondary" id="copy-link">Copy the Link for Students</button><button class="secondary" id="leave-session">End the Class Session</button></div>`
-        : `<p class="label">You Are in Class <span class="code">${session.code}</span></p>
+        : `<p class="label">You Are in Class <span class="code">${shownCode(session.code)}</span></p>
         <p class="who" id="session-who" role="status">Connecting to the class…</p>
         <p class="note">${this.mirror ? 'Your lesson appears in front of you. Your teacher can show their own bench behind it.' : 'Your lesson appears around you.'} Press the big <b>Enter</b> button to begin.</p>
         <div class="buttons"><button class="secondary" id="copy-link">Copy the Link</button><button class="secondary" id="leave-session">Leave the Class</button></div>`;
@@ -1167,7 +1167,7 @@ export class LessonApp {
         <p class="note">Start a class session, then share its code: every student joins your lesson and you lead it from the Teacher menu.</p>
         <div class="buttons"><button id="start-session">Start a Class Session</button></div>
         <p class="label join-label">Joining a Class?</p>
-        <form class="buttons" id="join-form"><input id="join-code" maxlength="8" placeholder="CODE" autocomplete="off" aria-label="Class code"><button class="secondary">Join the Class</button></form>`;
+        <form class="buttons" id="join-form"><input id="join-code" maxlength="9" placeholder="CODE" autocomplete="off" aria-label="Class code"><button class="secondary">Join the Class</button></form>`;
       // (no "same room" choice: lining up with the real room needs every headset to have scanned it first, too much
       // to ask in a school; a lesson address with &room=same still turns it on)
       box.querySelector('#start-session').onclick = async (e) => {
@@ -1182,7 +1182,7 @@ export class LessonApp {
       };
       box.querySelector('#join-form').onsubmit = async (e) => {
         e.preventDefault();
-        const code = box.querySelector('#join-code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const code = box.querySelector('#join-code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
         if (!code) return;
         const btn = box.querySelector('#join-form button');
         const gate = joinGate.check();
