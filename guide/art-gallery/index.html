@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; upgrade-insecure-requests; script-src 'self' 'wasm-unsafe-eval' 'sha256-QkHFPZaG/Q0NZWQxLYUj+tvL/zItCxix7ScuQE4LBoM=' 'sha256-0nQsJXcEOR4YBl4XRMyDd46fe72TUa1nrosZ3jVoLsk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: wss://nos.lol wss://relay.primal.net wss://nostr.mom; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Art Gallery: Teacher Guide · WebXR Library</title>
+  <title>Art Gallery: Teacher Guide · Inspired Metaverse School</title>
   <meta name="description" content="Twelve famous paintings arrive on an easel at each desk, at their real size wherever they fit.">
   <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../../assets/icon-180.png">
@@ -125,6 +125,7 @@
     @media (max-width: 700px) {
       .top nav { display: none; }
       .theme { margin-left: auto; }
+      .brand { font-size: 19px; gap: 10px; }
     }
     @media (prefers-reduced-motion: reduce) { .card, .btn::before, .btn::after { transition: none; } }
   </style>
@@ -133,9 +134,9 @@
   <!-- Made by tools/guides/build.mjs from tools/guides/lessons.mjs: edit those, not this page. -->
   <header class="top">
     <div class="wrap">
-      <a class="brand" href="../../" aria-label="WebXR Library: back to the lessons">
+      <a class="brand" href="../../" aria-label="Inspired Metaverse School: back to the lessons">
         <svg viewBox="0 0 18 24" aria-hidden="true"><path d="M0 0 18 12 0 24z" fill="var(--brand)"/></svg>
-        WebXR Library
+        Inspired Metaverse School
       </a>
       <nav aria-label="Site"><a href="../../#lessons">Lessons</a><a href="../../guide/">Teacher Guides</a><a href="../../help/">Help</a></nav>
       <button class="theme" id="theme" type="button" aria-label="Switch between light and dark">
@@ -219,7 +220,7 @@
     </nav>
   </main>
   <footer>
-    <div class="wrap"><b>WebXR Library</b> · Immersive lessons that run in the browser. Models and scans are credited in each lesson’s CREDITS.md.</div>
+    <div class="wrap"><b>Inspired Metaverse School</b> · Immersive lessons that run in the browser. Models and scans are credited in each lesson’s CREDITS.md.</div>
   </footer>
   <script>
     document.getElementById('theme').onclick = () => {

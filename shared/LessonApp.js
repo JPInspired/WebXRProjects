@@ -1146,7 +1146,7 @@ export class LessonApp {
       box.innerHTML = session.host
         ? `<p class="label">Your Class Code</p>
         <div class="bigcode" aria-label="Class code">${session.code}</div>
-        <ol class="steps"><li>Students open the WebXR Library, type <b>${session.code}</b> at the top and press <b>Join the Class</b>.</li><li>Everyone presses <b>Enter</b>. Nothing needs lining up.</li></ol>
+        <ol class="steps"><li>Students open Inspired Metaverse School, type <b>${session.code}</b> at the top and press <b>Join the Class</b>.</li><li>Everyone presses <b>Enter</b>. Nothing needs lining up.</li></ol>
         <p class="who" id="session-who" role="status">Waiting for students to join…</p>
         <p class="note">${where}${session.sameRoom ? ' Each headset needs to have scanned the room once (Quest Settings › Physical Space › Space Setup).' : ''}</p>
         <div class="buttons"><button class="secondary" id="copy-link">Copy the Link for Students</button><button class="secondary" id="leave-session">End the Class Session</button></div>`

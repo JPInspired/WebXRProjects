@@ -127,6 +127,7 @@ const style = (up) => `
     @media (max-width: 700px) {
       .top nav { display: none; }
       .theme { margin-left: auto; }
+      .brand { font-size: 19px; gap: 10px; }
     }
     @media (prefers-reduced-motion: reduce) { .card, .btn::before, .btn::after { transition: none; } }`;
 
@@ -152,9 +153,9 @@ function page({ title, description, up, current, body }) {
   <!-- Made by tools/guides/build.mjs from tools/guides/lessons.mjs: edit those, not this page. -->
   <header class="top">
     <div class="wrap">
-      <a class="brand" href="${up}" aria-label="WebXR Library: back to the lessons">
+      <a class="brand" href="${up}" aria-label="Inspired Metaverse School: back to the lessons">
         <svg viewBox="0 0 18 24" aria-hidden="true"><path d="M0 0 18 12 0 24z" fill="var(--brand)"/></svg>
-        WebXR Library
+        Inspired Metaverse School
       </a>
       <nav aria-label="Site"><a href="${up}#lessons">Lessons</a><a href="${up}guide/"${current === 'guide' ? ' aria-current="page"' : ''}>Teacher Guides</a><a href="${up}help/"${current === 'help' ? ' aria-current="page"' : ''}>Help</a></nav>
       <button class="theme" id="theme" type="button" aria-label="Switch between light and dark">
@@ -167,7 +168,7 @@ function page({ title, description, up, current, body }) {
 ${body}
   </main>
   <footer>
-    <div class="wrap"><b>WebXR Library</b> · Immersive lessons that run in the browser. Models and scans are credited in each lesson’s CREDITS.md.</div>
+    <div class="wrap"><b>Inspired Metaverse School</b> · Immersive lessons that run in the browser. Models and scans are credited in each lesson’s CREDITS.md.</div>
   </footer>
   <script>
     document.getElementById('theme').onclick = () => {
@@ -256,7 +257,7 @@ ${/virtual reality/i.test(g.mode) ? '' : g.id === 'reef-dive' ? CLASS.replace('W
     </nav>`;
   const dir = join(ROOT, 'guide', g.id);
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'index.html'), page({ title: `${g.title}: Teacher Guide · WebXR Library`, description: g.intro, up: '../../', current: '', body }));
+  writeFileSync(join(dir, 'index.html'), page({ title: `${g.title}: Teacher Guide · Inspired Metaverse School`, description: g.intro, up: '../../', current: '', body }));
 });
 
 // the list of every guide
@@ -298,7 +299,7 @@ const index = `    <div style="padding:52px 0 30px">
     </section>
 ${groups}`;
 mkdirSync(join(ROOT, 'guide'), { recursive: true });
-writeFileSync(join(ROOT, 'guide', 'index.html'), page({ title: 'Teacher Guides · WebXR Library', description: 'Learning aims, lesson structure and teaching tips for every WebXR Library lesson.', up: '../', current: 'guide', body: index }));
+writeFileSync(join(ROOT, 'guide', 'index.html'), page({ title: 'Teacher Guides · Inspired Metaverse School', description: 'Learning aims, lesson structure and teaching tips for every Inspired Metaverse School lesson.', up: '../', current: 'guide', body: index }));
 console.log(`${GUIDES.length} guides written`);
 
 // the help page: the basics for anyone who is not sure what to do (linked from the lessons page)
@@ -364,7 +365,7 @@ const help = `    <div style="padding:52px 0 30px">
       <div class="btns"><a class="btn primary" href="../guide/">Read the Teacher Guides</a></div>
     </section>`;
 mkdirSync(join(ROOT, 'help'), { recursive: true });
-writeFileSync(join(ROOT, 'help', 'index.html'), page({ title: 'Help · WebXR Library', description: 'How to get started, find your way around a lesson and leave it, in a headset or on a computer.', up: '../', current: 'help', body: help }));
+writeFileSync(join(ROOT, 'help', 'index.html'), page({ title: 'Help · Inspired Metaverse School', description: 'How to get started, find your way around a lesson and leave it, in a headset or on a computer.', up: '../', current: 'help', body: help }));
 
 // every page gets the site's security rule again (tools/security/csp.mjs)
 await import('../security/csp.mjs');

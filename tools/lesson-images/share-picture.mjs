@@ -19,15 +19,19 @@ let SITE = process.argv[3] ?? home.match(/<meta property="og:url" content="([^"]
 if (!root || !SITE) throw new Error('usage: node share-picture.mjs <served project> <site address>');
 if (!SITE.endsWith('/')) SITE += '/';
 
-const SUBJECT = { chemistry: ['Chemistry', '#b45309'], physics: ['Physics', '#be185d'], biology: ['Biology', '#047857'], computing: ['Computing', '#1d4ed8'], art: ['Art', '#a21caf'], humanities: ['Humanities', '#475569'] };
-const brand = fs.readFileSync(file('assets/icon.svg'), 'utf8');
+const SUBJECT = { chemistry: ['Chemistry', '#b4541a'], physics: ['Physics', '#8e3a74'], biology: ['Biology', '#2f7a4a'], computing: ['Computing', '#2459a6'], art: ['Art', '#1f7a78'], humanities: ['Humanities', '#4a5a7a'] };
+// the site's own look: paper, navy ink, one red accent; the typefaces come from assets/fonts (as data, so the picture needs nothing from outside)
+const brand = '<svg viewBox="0 0 18 24"><path d="M0 0 18 12 0 24z" fill="#d9402a"/></svg>';
 const esc = (t) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-const BASE = `body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: radial-gradient(120% 90% at 78% 45%, #ffffff 0%, #f6f5f1 55%, #ecebe5 100%); font-family: "Segoe UI", system-ui, sans-serif; color: #15171c; position: relative; }
-  .brand { display: flex; align-items: center; gap: 14px; font: 600 30px "Palatino Linotype", Palatino, Georgia, serif; }
-  .brand svg { width: 52px; height: 52px; }
-  h1 { font-family: "Palatino Linotype", Palatino, Georgia, serif; font-weight: 500; margin: 0; }
-  h1 em { color: #2f4bd8; }
-  p { font-size: 27px; line-height: 1.4; color: #4a4f5c; margin: 0; }`;
+const font = (name, weight, rel) => `@font-face { font-family: "${name}"; font-weight: ${weight}; src: url(data:font/woff2;base64,${fs.readFileSync(file(rel)).toString('base64')}) format("woff2"); }`;
+const BASE = `${font('Source Serif 4', '200 900', 'assets/fonts/source-serif-4.woff2')}
+  ${font('Roboto', 400, 'assets/fonts/roboto-400.woff2')}${font('Roboto', 700, 'assets/fonts/roboto-700.woff2')}
+  body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #f4f0e8; font-family: Roboto, sans-serif; color: #122147; position: relative; }
+  .brand { display: flex; align-items: center; gap: 16px; font: 700 34px "Source Serif 4", serif; }
+  .brand svg { width: 26px; height: 34px; }
+  h1 { font-family: "Source Serif 4", serif; font-weight: 700; margin: 0; }
+  h1 em { font-style: normal; background: linear-gradient(transparent 62%, rgba(217,64,42,.36) 62%, rgba(217,64,42,.36) 92%, transparent 92%); }
+  p { font-size: 27px; line-height: 1.4; color: #3d4766; margin: 0; }`;
 
 const b = await puppeteer.launch({ executablePath: process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage();
@@ -46,24 +50,28 @@ await p.evaluate(() => {
   const still = document.querySelector('#stage-fallback');
   if (still) still.style.visibility = 'hidden';
   document.querySelector('.top').style.visibility = 'hidden';
+  const st = document.querySelector('#stage');
+  st.querySelector('.stage-dots').style.visibility = 'hidden';
+  st.style.background = 'transparent'; st.style.border = '0'; st.style.boxShadow = 'none';
 });
 const heart = 'data:image/png;base64,' + (await (await p.$('#stage')).screenshot({ omitBackground: true, encoding: 'base64' }));
 await p.setViewport({ width: 1200, height: 630, deviceScaleFactor: 1 });
 await p.setContent(`<!doctype html><html><head><style>${BASE}
-  .l { position: absolute; left: 72px; top: 64px; width: 640px; }
-  h1 { font-size: 92px; line-height: 1.02; letter-spacing: -2px; margin: 70px 0 26px; }
-  .chips { position: absolute; left: 72px; bottom: 58px; display: flex; gap: 12px; }
-  .chips span { font-size: 19px; font-weight: 600; padding: 7px 16px; border-radius: 999px; border: 1.5px solid; }
-  img { position: absolute; right: -50px; top: 50%; transform: translateY(-50%); height: 590px; }
+  .l { position: absolute; left: 72px; top: 64px; width: 600px; }
+  h1 { font-size: 88px; line-height: 1.02; letter-spacing: -2.5px; margin: 70px 0 26px; }
+  .chips { position: absolute; left: 72px; bottom: 58px; display: flex; gap: 10px; }
+  .chips span { font-size: 17px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 6px 12px; border: 2px solid; }
+  .frame { position: absolute; right: 64px; top: 48px; width: 440px; height: 440px; background: #e9e3d3; border: 2px solid #122147; box-shadow: 16px 16px 0 #d9402a; }
+  .frame img { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); height: 440px; }
 </style></head><body>
-  <img src="${heart}">
-  <div class="l"><div class="brand">${brand}WebXR Library</div>
-  <h1>Lessons you can <em>step into</em>.</h1>
+  <div class="frame"><img src="${heart}"></div>
+  <div class="l"><div class="brand">${brand}Inspired Metaverse School</div>
+  <h1>Lessons You Can <em>Step Into</em></h1>
   <p>${document_count()} mixed reality lessons that run in the headset’s browser, for one student or a whole class.</p></div>
-  <div class="chips">${Object.entries(SUBJECT).map(([, [n, c]]) => `<span style="color:${c}">${n.replace(' visit', '')}</span>`).join('')}</div>
+  <div class="chips">${Object.entries(SUBJECT).map(([, [n, c]]) => `<span style="color:${c}">${n}</span>`).join('')}</div>
 </body></html>`, { waitUntil: 'load' });
 await p.screenshot({ path: file('assets/share.jpg'), type: 'jpeg', quality: 88 });
-function document_count() { return (home.match(/<button class="card"/g) ?? []).length; }
+function document_count() { return (home.match(/<article class="card"/g) ?? []).length; }
 
 // ── each lesson: its picture beside its subject and title ──
 fs.mkdirSync(file('assets/share'), { recursive: true });
@@ -77,14 +85,15 @@ for (const l of lessons) {
   const img = fs.existsSync(pic) ? `data:image/webp;base64,${fs.readFileSync(pic).toString('base64')}` : '';
   await p.setContent(`<!doctype html><html><head><style>${BASE}
     .l { position: absolute; left: 64px; top: 60px; bottom: 60px; width: 470px; display: flex; flex-direction: column; }
+    .brand { font-size: 27px; }
     .eyebrow { margin-top: auto; display: flex; align-items: center; gap: 12px; font-size: 21px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: ${colour}; }
-    .eyebrow::before { content: ""; width: 13px; height: 13px; border-radius: 50%; background: currentColor; }
-    h1 { font-size: ${title.length > 16 ? 64 : 76}px; line-height: 1.04; letter-spacing: -1.5px; margin: 14px 0 22px; }
+    .eyebrow::before { content: ""; width: 14px; height: 14px; background: currentColor; }
+    h1 { font-size: ${title.length > 16 ? 60 : 72}px; line-height: 1.04; letter-spacing: -1.5px; margin: 14px 0 22px; }
     p { font-size: 23px; margin-bottom: auto; }
-    .pic { position: absolute; right: 40px; top: 40px; bottom: 40px; width: 610px; border-radius: 26px; overflow: hidden; background: #c9d3e2; box-shadow: 0 2px 6px rgba(20,24,40,.08), 0 24px 60px rgba(20,24,40,.16); }
+    .pic { position: absolute; right: 56px; top: 48px; bottom: 64px; width: 590px; overflow: hidden; background: #c9d3e2; border: 2px solid #122147; box-shadow: 14px 14px 0 #122147; }
     .pic img { width: 100%; height: 100%; object-fit: cover; }
   </style></head><body>
-    <div class="l"><div class="brand">${brand}WebXR Library</div>
+    <div class="l"><div class="brand">${brand}Inspired Metaverse School</div>
       <div class="eyebrow">${label}</div><h1>${esc(title)}</h1>
       <p>Runs straight in the headset’s browser, with nothing to install.</p></div>
     <div class="pic">${img ? `<img src="${img}">` : ''}</div>
@@ -97,7 +106,7 @@ await b.close();
 const tags = ({ url, image, title, description, alt }, nl) => [
   '<!-- link preview: written by tools/lesson-images/share-picture.mjs (run it again if the site moves) -->',
   '<meta property="og:type" content="website">',
-  '<meta property="og:site_name" content="WebXR Library">',
+  '<meta property="og:site_name" content="Inspired Metaverse School">',
   `<meta property="og:title" content="${esc(title)}">`,
   `<meta property="og:description" content="${esc(description)}">`,
   `<meta property="og:url" content="${url}">`,
@@ -123,12 +132,12 @@ const write = (rel, info, after) => {
   fs.writeFileSync(file(rel), h);
 };
 const homeDesc = home.match(/<meta name="description" content="([^"]+)">/)[1];
-write('index.html', { url: SITE, image: `${SITE}assets/share.jpg`, title: 'WebXR Library: lessons you can step into', description: homeDesc, alt: 'WebXR Library: lessons you can step into, with the Heart Lab’s anatomical heart' }, /  <meta name="theme-color"[^\n]*\n/);
+write('index.html', { url: SITE, image: `${SITE}assets/share.jpg`, title: 'Inspired Metaverse School: lessons you can step into', description: homeDesc, alt: 'Inspired Metaverse School: lessons you can step into, with the Heart Lab’s anatomical heart' }, /  <meta name="theme-color"[^\n]*\n/);
 for (const l of lessons) {
   const rel = `lessons/${l}/index.html`;
   const html = fs.readFileSync(file(rel), 'utf8');
   const title = html.match(/<title>([^<]+)<\/title>/)[1];
   const description = html.match(/<meta name="description" content="([^"]+)">/)?.[1] ?? `${title}, a mixed reality lesson.`;
-  write(rel, { url: `${SITE}lessons/${l}/`, image: `${SITE}assets/share/${l}.jpg`, title: `${title} · WebXR Library`, description, alt: `${title}: a picture from the lesson` }, /  <meta name="description"[^\n]*\n/);
+  write(rel, { url: `${SITE}lessons/${l}/`, image: `${SITE}assets/share/${l}.jpg`, title: `${title} · Inspired Metaverse School`, description, alt: `${title}: a picture from the lesson` }, /  <meta name="description"[^\n]*\n/);
 }
 console.log(`previews for the lessons page and ${lessons.length} lessons, for ${SITE}`);

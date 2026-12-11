@@ -1,4 +1,4 @@
-# WebXR Library: notes for Claude Code
+# Inspired Metaverse School: notes for Claude Code
 
 Read this first. It holds the project's rules, not personal details. Deeper reference: README.md (features),
 HANDOVER.md (moving the project, licences, security), CREDITS.md files beside any third-party asset.
