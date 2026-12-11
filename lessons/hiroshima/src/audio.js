@@ -3,7 +3,7 @@ import { OTA, MOTOYASU, HONKAWA, FORK_Z, PARK, AIOI_ST, onBridge } from './world
 
 // The lesson's own sounds, made in code like every other sound in the library (no audio files), through the
 // shared output so that ⚙ Settings › Sound: off silences them too.
-//   ambience(era)  the background of each moment: cicadas, kites, boats, sandals, trams and bicycle bells in 1945; wind, fire, distant collapses
+//   ambience(era)  the background of each moment: soft cicadas, kites, boats, sandals, trams and bicycle bells in 1945; wind, fire, distant collapses
 //                  and creaking timber after; birds, trams and a few vehicles in 1958; traffic and the crossing signal today
 //   place(x, z)    every frame: where you stand. The river laps louder near the water, leaves rustle in the park, and footsteps
 //                  on the screen change with the surface (hard paving, earth, gravel, rubble)
@@ -122,7 +122,7 @@ export class LessonAudio {
       s.start(t);
       s.stop(t + secs + 0.1);
     };
-    // cicadas: a high, pulsing buzz that swells and fades; `level()` says how loud they are here (1 in the city streets)
+    // cicadas (1945 only): a high, pulsing buzz that swells and fades; `level()` says how loud they are
     const cicadas = (level) => {
       const c = loopNoise('bandpass', 4600, 6, 0.0);
       const lfo = ctx.createOscillator();
@@ -205,7 +205,7 @@ export class LessonAudio {
         tone(2900, 0.01, 0.5, 0.16);
       }, 13000));
       // cicadas, kites overhead and boats on the water, with the city's murmur underneath
-      cicadas(() => 1);
+      cicadas(() => 0.4); // (soft: a summer morning, not a drone)
       timers.push(setInterval(() => { if (Math.random() < 0.55) kite(); }, 19000));
       boats(false);
       loopNoise('lowpass', 380, 0.5, 0.05);
@@ -267,9 +267,8 @@ export class LessonAudio {
       loopNoise('lowpass', 300, 0.6, 0.12);
       loopNoise('lowpass', 90, 0.8, 0.12);
     } else {
-      // birds and a quiet city: cicadas loud in the park, pigeons, kites, boats on the water
+      // birds and a quiet city: pigeons, kites, boats on the water
       loopNoise('lowpass', 420, 0.5, 0.045);
-      cicadas(() => 0.2 + 0.8 * this.near.park);
       pigeons();
       boats(era === 'today');
       timers.push(setInterval(() => { if (Math.random() < 0.5) kite(); }, 23000));
