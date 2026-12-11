@@ -125,7 +125,7 @@ button:disabled { background: var(--bg-2); color: var(--ink-3); border-color: tr
 .session-box p { margin: 0 0 10px; }
 .session-box .code { font: 700 17px ui-monospace, Menlo, monospace; letter-spacing: 0.12em; color: var(--ink); background: var(--bg-2); padding: 2px 8px; border-radius: 6px; }
 .session-box input:not([type="checkbox"]) {
-  font: 600 15px ui-monospace, Menlo, monospace; text-transform: uppercase; letter-spacing: 0.1em; width: 7em;
+  font: 600 15px ui-monospace, Menlo, monospace; text-transform: uppercase; letter-spacing: 0.1em; width: 8.5em;
   padding: 10px 12px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink);
 }
 .session-box input:not([type="checkbox"]):focus { outline: 2px solid var(--brand); outline-offset: 1px; }
