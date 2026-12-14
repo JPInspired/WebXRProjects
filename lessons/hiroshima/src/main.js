@@ -77,6 +77,11 @@ class App extends LessonApp {
     this.infoPanel.setBuilder((ui) => drawInfo(ui, this));
     this.explainPanel.setBuilder((ui) => drawCard(ui, this));
     this.initDesktopControls();
+    this.renderer.xr.addEventListener('sessionstart', () => {
+      // (ask the headset for 72 pictures a second: steadier for a scene this big than 90 it cannot keep up with)
+      const session = this.renderer.xr.getSession();
+      if (session.supportedFrameRates?.includes(72)) session.updateTargetFrameRate(72);
+    });
     this.renderer.xr.setFramebufferScaleFactor(0.8); // (in the headset: a slightly softer picture, with about a third fewer pixels to paint)
     this.setEra('before', { quiet: true });
     this.walker.teleportDesk(START.pos, START.look, false);

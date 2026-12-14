@@ -52,6 +52,15 @@ const STYLES = {
   },
 };
 
+/** A far car, a few hundred triangles instead of a few thousand: the same body and cabin with fewer corners, and plain wheels. */
+export function lightCarParts(style) {
+  const S = STYLES[style];
+  const stations = (list) => list.map(([x, hw, yb, yt]) => ({ x, hw, yb, yt }));
+  const wheels = [];
+  for (const x of [-S.wheelX, S.wheelX]) for (const s of [-1, 1]) wheels.push(new THREE.CylinderGeometry(S.wheel, S.wheel, 0.22, 8).rotateX(Math.PI / 2).translate(x, S.wheel, s * 0.74));
+  return { body: merge([loft(stations(S.body), 3.4, 10)]), glass: merge([loft(stations(S.cabin), 3.8, 10)]), dark: merge(wheels) };
+}
+
 export function carParts(style = 'modern') {
   const S = STYLES[style], classic = style === 'classic';
   const stations = (list) => list.map(([x, hw, yb, yt]) => ({ x, hw, yb, yt }));

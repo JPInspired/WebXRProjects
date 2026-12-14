@@ -9,6 +9,7 @@ import { SkinnedFigure } from './SkinnedFigures.js';
 // The people close enough to be drawn in full detail (tens of thousands of triangles each) share this many triangles a frame: the nearest get it,
 // the rest are drawn with the lighter copy. Keeps a crowd round the viewer from swamping a headset.
 const FULL_BUDGET = 110000;
+const HEADSET_BUDGET = 40000;
 
 const MODELS = new Map();
 const model = (file) => { if (!MODELS.has(file)) MODELS.set(file, SkinnedFigure.load(new URL('../../models/' + file + '.glb', import.meta.url).toString())); return MODELS.get(file); };
@@ -118,7 +119,7 @@ export class Crowd {
       else w.crowd.add(this.m, w.ph, w.rate, w.tint, lod);
     }
     full.sort((a, b) => a.d2 - b.d2);
-    let budget = FULL_BUDGET;
+    let budget = this.headset ? HEADSET_BUDGET : FULL_BUDGET;
     for (const f of full) {
       const ok = f.crowd.cost <= budget;
       if (ok) budget -= f.crowd.cost;

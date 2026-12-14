@@ -13,7 +13,7 @@ import { NOM } from './openings.js';
 import { tramCar } from './tram.js';
 import { aftermath } from './Aftermath.js';
 import { Crowd } from './People.js';
-import { carParts } from './car.js';
+import { carParts, lightCarParts } from './car.js';
 import { mergeStill } from './mergeStill.js';
 import { bridgeFrame, bollardGeometry } from './bridgeDetail.js';
 import { merge as mergeFlat, utilityPoleGeometry, utilityPoleFarGeometry, postBoxGeometry, lampStandard, trafficSignal, shelterGeometries, binGeometry, vendingTexture } from './furniture.js';
@@ -21,6 +21,7 @@ import { parkMaterials, museumParts, cenotaphShell, craneGeometry, figureGeometr
 
 const DETAIL_CELL = 128; // the solid parts of the houses (frames, sills, lattices) are grouped in squares this wide...
 const DETAIL_RADIUS = 130; // ...and only the squares this near the viewer are drawn (the painted front does the rest at a distance)
+const HEADSET_CARS = 20; // in the headset, parked cars further off than this are drawn with their light shape
 const HEADSET_REACH = 0.35; // in the headset the house detail (and the garden shrubs) shows only about a third as far off as on a computer
 const SHRUB_RADIUS = 100; // the garden shrubs (80 triangles each) are drawn only this near
 const POLE_RADIUS = 100; // the utility poles are drawn in full only this near (a thin pole of 30 triangles stands in for them further out)
@@ -951,7 +952,7 @@ function joinVehicle(parts) { // [[geometry, material, painted]]
     g.setAttribute('paint', new THREE.BufferAttribute(new Float32Array(n).fill(painted ? 1 : 0), 1));
     (mat.isMeshBasicMaterial ? lamps : lit).push(g);
   }
-  return { lit: mergeGeometries(lit, false), lamps: mergeGeometries(lamps, false) };
+  return { lit: mergeGeometries(lit, false), lamps: lamps.length ? mergeGeometries(lamps, false) : null }; // (a light car has no lamps)
 }
 
 const THIN = { value: 0 }; // 1 in the headset (City.update)
@@ -1347,6 +1348,7 @@ export class City {
     const far = { mesh: instanced(this.geo.utilityPoleFar, M.pole, poles), list: poles, roof: true };
     const near = intoSquares({ mesh: instanced(this.geo.utilityPole, M.pole, poles), list: poles.map((p) => ({ ...p })), roof: true }, 96, { radius: POLE_RADIUS, noShadow: true });
     for (const s of [far, ...near]) group.add(s.mesh);
+    for (const square of near) square.fine = true;
     e.houses?.push(far, ...near);
     e.details = [...(e.details ?? []), ...near];
     this.addWires(e, wires);
@@ -1860,6 +1862,15 @@ export class City {
     return made[style];
   }
 
+  lightCarShape(style) {
+    const made = (this.geo.lightCarShapes ??= {});
+    if (!made[style]) {
+      const parts = lightCarParts(style);
+      made[style] = joinVehicle([[parts.body, M.carBody, true], [parts.glass, M.carGlass], [parts.dark, M.carDark]]).lit;
+    }
+    return made[style];
+  }
+
   cars(e, era) {
     const { walk, group } = e;
     const today = era === 'today', r = rng(today ? 71 : 72);
@@ -1902,7 +1913,7 @@ export class City {
       put(x, A.z + side * (A.w / 2 - 3.9), side > 0 ? Math.PI : 0);
     }
     if (!items.length) return;
-    const shape = this.carShape(today ? 'modern' : 'classic'), V = vehicleMaterials();
+    const style = today ? 'modern' : 'classic', shape = this.carShape(style), light = this.lightCarShape(style), V = vehicleMaterials();
     const cells = new Map();
     for (const it of items) {
       const key = `${Math.floor(it.x / DETAIL_CELL)},${Math.floor(it.z / DETAIL_CELL)}`;
@@ -1913,8 +1924,11 @@ export class City {
       const cx = list.reduce((s, it) => s + it.x, 0) / list.length, cz = list.reduce((s, it) => s + it.z, 0) / list.length;
       for (const mesh of [instanced(shape.lit, V.lit, list), instanced(shape.lamps, V.lamps, list.map(({ c, ...rest }) => rest))]) {
         group.add(mesh);
-        (e.details ??= []).push({ mesh, list, cx, cz });
+        (e.details ??= []).push({ mesh, list, cx, cz, car: 'full' });
       }
+      const far = instanced(light, V.lit, list); // (in the headset, for cars some way off)
+      group.add(far);
+      (e.details ??= []).push({ mesh: far, list, cx, cz, car: 'light' });
     }
   }
 
@@ -2618,7 +2632,11 @@ export class City {
       for (const s of e.details ?? []) {
         const [x0, z0, x1, z1] = (s.rect ??= around(s.list)); // (the distance is to the edge of what the square holds)
         const d = Math.hypot(Math.max(x0 - p.x, 0, p.x - x1), Math.max(z0 - p.z, 0, p.z - z1));
-        const near = this.test.details && d < (s.radius ?? DETAIL_RADIUS) * (s.fine && this.app.presenting ? HEADSET_REACH : 1);
+        const headset = this.app.presenting;
+        let near = d < (s.radius ?? DETAIL_RADIUS) * (s.fine && headset ? HEADSET_REACH : 1);
+        if (s.car === 'full') near &&= !headset || d < HEADSET_CARS;
+        if (s.car === 'light') near &&= headset && d >= HEADSET_CARS;
+        near &&= this.test.details;
         if (s.mesh.visible !== near) { s.mesh.visible = near; this.app.atmos.shadowStale = true; }
       }
     }
@@ -2633,6 +2651,7 @@ export class City {
     }
     sail(e.boatMeshes ?? []);
     this.chimneySmoke(e, dt, t);
+    if (e.crowd) e.crowd.headset = this.app.presenting;
     e.crowd?.update(dt, t, !this.app.blast.running && this.test.people, this.app.camera); // (nobody is drawn during the blast)
     for (const c of e.traffic ?? []) {
       c.x += c.dir * c.speed * dt;
