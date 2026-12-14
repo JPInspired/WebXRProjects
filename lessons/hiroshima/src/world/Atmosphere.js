@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { HAZE, HILL_HAZE } from './farView.js';
 
 // The sky, the sun, the haze and the light for each moment. One set of numbers per moment (LOOKS); the 8:15
 // sequence blends between them and adds its own (see Blast.js) through `mix` and `apply`.
@@ -143,6 +144,8 @@ export class Atmosphere {
   /** Push the current look into the sky, lights, fog, ground and water. */
   apply() {
     const L = this.now;
+    const density = this.hazy ? Math.max(L.fogDensity, HAZE) : L.fogDensity; // (thicker in the headset: see farView.js)
+    HILL_HAZE.value = L.fogDensity / density;
     const u = this.sky.material.uniforms;
     u.top.value.copy(L.top);
     u.horizon.value.copy(L.horizon);
@@ -159,7 +162,7 @@ export class Atmosphere {
     this.sun.color.copy(L.sunColor);
     this.sun.intensity = L.sunPower;
     this.app.scene.fog.color.copy(L.fog);
-    this.app.scene.fog.density = L.fogDensity;
+    this.app.scene.fog.density = density;
     const city = this.app.city;
     if (city) {
       const w = city.water.uniforms;
@@ -169,14 +172,14 @@ export class Atmosphere {
       w.sunDir.value.copy(L.sun);
       w.sunCol.value.copy(L.sunColor).multiplyScalar(L.sunDisc);
       w.fogColor.value.copy(L.fog);
-      w.fogDensity.value = L.fogDensity;
+      w.fogDensity.value = density;
       const g = city.current?.ground?.material?.uniforms;
       if (g) {
         // the ground is not lit by three.js: give it the sun and sky's light by hand
         const lit = Math.max(0.15, L.sun.y) * L.sunPower * 0.32 + L.hemiPower * 0.42;
         g.light.value.copy(L.sunColor).multiplyScalar(lit * L.ground * 0.5).add(new THREE.Color(L.hemiSky).multiplyScalar(0.25 * L.ground));
         g.fogColor.value.copy(L.fog);
-        g.fogDensity.value = L.fogDensity;
+        g.fogDensity.value = density;
         g.cloudShade.value = L.cloud * L.skyMix;
         g.sunDirW.value.copy(L.sun);
         g.sunCol.value.copy(L.sunColor).multiplyScalar(0.35 * L.sunDisc);

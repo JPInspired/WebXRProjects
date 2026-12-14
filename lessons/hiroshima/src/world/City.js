@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { FarView, HILL_HAZE } from './farView.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   WATER_Y, FORK_Z, TRAM_STOPS, OTA, MOTOYASU, HONKAWA, ISLAND, BRIDGE, HALL, HYPO, PARK, AIOI_ST, EAST_STREETS, ISLAND_STREETS,
@@ -934,6 +935,7 @@ function instanced(geo, mat, list, { color = null } = {}) {
   mesh.instanceMatrix.needsUpdate = true;
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   mesh.frustumCulled = false; // spread over the whole city: never culled as one
+  mesh.userData.still = true; // (its places never change, except in 8:15: FarView may leave the far ones out)
   return mesh;
 }
 
@@ -1106,6 +1108,7 @@ const PARK_AREA = { x0: ISLAND.x0, x1: ISLAND.x1, z0: FORK_Z, z1: 360 };
 
 export class City {
   constructor(app) {
+    this.far = new FarView();
     this.app = app;
     this.root = new THREE.Group();
     app.scene.add(this.root);
@@ -2618,11 +2621,20 @@ export class City {
     sail(e.boatMeshes);
   }
 
+  /** In the headset, the haze draws in and what lies beyond it is left out; not during 8:15, when the whole city is seen. */
+  viewDistance(e) {
+    const hazy = this.app.presenting && !this.app.blast.running, atmos = this.app.atmos;
+    if (atmos.hazy !== hazy) { atmos.hazy = hazy; atmos.apply(); }
+    const p = this.app.viewerHead();
+    if (hazy ? this.far.update([e.group, this.static], p.x, p.z) : this.far.restore()) atmos.shadowStale = true;
+  }
+
   update(dt, t) {
     this.water.uniforms.time.value = t;
     THIN.value = this.app.presenting ? 1 : 0;
     const e = this.current;
     if (!e) return;
+    this.viewDistance(e);
     // only the squares of house detail near the viewer are drawn (checked five times a second, and at once when the moment changes)
     this.cullTimer = (this.cullTimer ?? 0) - dt;
     if (this.cullTimer <= 0 || this.culled !== e) {
@@ -3102,9 +3114,11 @@ function hillMaterial() {
         }`)
       .replace('#include <fog_fragment>', `#ifdef USE_FOG
         float valley = 1.0 - smoothstep(0.0, 450.0, vHillPos.y);
-        float haze = 1.0 - exp(-fogDensity * (0.24 + 0.1 * valley) * vFogDepth);
+        float haze = 1.0 - exp(-fogDensity * hazeScale * (0.24 + 0.1 * valley) * vFogDepth);
         gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, haze);
       #endif`);
+    sh.uniforms.hazeScale = HILL_HAZE;
+    sh.fragmentShader = 'uniform float hazeScale;\n' + sh.fragmentShader;
   };
   return m;
 }

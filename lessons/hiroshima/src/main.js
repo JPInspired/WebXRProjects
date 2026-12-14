@@ -97,6 +97,7 @@ class App extends LessonApp {
   /** Show a moment's city, sky, fires and markers (without changing the lesson's state). */
   showEra(era, { blast = false, keepLook = false } = {}) {
     const visual = era === 'blast' ? 'before' : era;
+    this.city.far.restore();
     const e = this.city.show(visual);
     if (visual === 'before' && !blast && this.blast?.e) this.blast.reset(this.blast.e); // (a finished 8:15 leaves the morning's houses fallen: stand them up again)
     this.walker.walk = e.walk;
@@ -140,6 +141,7 @@ class App extends LessonApp {
   playBlast(offset = 0) {
     this.state.era = 'blast';
     this.state.selected = null;
+    this.city.far.restore();
     this.blast.start(offset);
     if (this.isAdmin && this.showAll) this.blastRun = (this.blastRun ?? 0) + 1;
     this.refresh();
