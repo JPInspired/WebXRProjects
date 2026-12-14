@@ -73,6 +73,11 @@ body.in-xr #overlay { display: none; }
 #overlay.mini .loadbar { display: none; }
 @media (prefers-reduced-motion: reduce) { #overlay { animation: none; } .loadbar, .loadbar .track span { transition: none; } .loadbar.busy .track span { animation: none; width: 100%; opacity: 0.5; } }
 
+/* the school logo, above the top row; same pictures as the lessons page */
+.start-logo { display: block; height: 36px; aspect-ratio: 640 / 174; margin: 0 0 12px; background: url(../../assets/logo/logo-light.webp) left center / contain no-repeat; }
+:root[data-theme="dark"] .start-logo { background-image: url(../../assets/logo/logo-dark.webp); }
+#overlay.mini .start-logo { display: none; }
+
 /* top row: back to the lessons, theme, fold away */
 .start-top { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; }
 .start-top .back-link { margin-right: auto; color: var(--ink-2); font-size: 14px; font-weight: 600; text-decoration: none; }

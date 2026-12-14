@@ -1,4 +1,4 @@
-// The lesson start screen's top row and behaviour, shared by every lesson (styles in shared/ui/start.css):
+// The lesson start screen's logo, top row and behaviour, shared by every lesson (styles in shared/ui/start.css):
 // back to the lessons, light/dark theme (shared with the lessons page), fold the box away to explore,
 // and the lesson's picture coming alive.
 const THEME_KEY = 'webxr-classes:theme';
@@ -19,7 +19,11 @@ export function initStartScreen(lessonsURL) {
   top.innerHTML = `<a class="back-link" href="${lessonsURL}">← All lessons</a>
     <button type="button" class="icon" id="btn-theme" aria-label="Switch light or dark">${SUN}${MOON}</button>
     <button type="button" class="icon" id="btn-fold" aria-label="Fold the start box away" aria-expanded="true">${FOLD}</button>`;
-  overlay.prepend(top);
+  const logo = document.createElement('span');
+  logo.className = 'start-logo';
+  logo.setAttribute('role', 'img');
+  logo.setAttribute('aria-label', 'Inspired Metaverse School');
+  overlay.prepend(logo, top);
 
   top.querySelector('#btn-theme').onclick = () => {
     const root = document.documentElement;
