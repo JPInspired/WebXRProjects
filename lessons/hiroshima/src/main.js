@@ -77,6 +77,9 @@ class App extends LessonApp {
     this.infoPanel.setBuilder((ui) => drawInfo(ui, this));
     this.explainPanel.setBuilder((ui) => drawCard(ui, this));
     this.initDesktopControls();
+    // ?scale=0.6 draws the headset's picture at that share of its full width and height: a test of whether the graphics chip is what limits the frame rate
+    const scale = new URLSearchParams(location.search).get('scale');
+    if (scale) this.renderer.xr.setFramebufferScaleFactor(Number(scale));
     this.setEra('before', { quiet: true });
     this.walker.teleportDesk(START.pos, START.look, false);
     this.state.explain = { title: ERA.before[this.state.lang].title, text: ERA.before[this.state.lang].text };

@@ -935,6 +935,39 @@ function instanced(geo, mat, list, { color = null } = {}) {
 }
 
 /**
+ * Joins a car's or tram's parts into one shape for the lit surfaces and one for the lamps, so a vehicle is two draws instead of up to nine.
+ * Each corner carries its part's colour; `paint` marks the parts that take each vehicle's own colour (a car's body).
+ */
+function joinVehicle(parts) { // [[geometry, material, painted]]
+  const lit = [], lamps = [];
+  for (const [geo, mat, painted = false] of parts) {
+    const g = geo.index ? geo.toNonIndexed() : geo.clone();
+    for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
+    const n = g.attributes.position.count, colour = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) mat.color.toArray(colour, i * 3);
+    g.setAttribute('color', new THREE.BufferAttribute(colour, 3));
+    g.setAttribute('paint', new THREE.BufferAttribute(new Float32Array(n).fill(painted ? 1 : 0), 1));
+    (mat.isMeshBasicMaterial ? lamps : lit).push(g);
+  }
+  return { lit: mergeGeometries(lit, false), lamps: mergeGeometries(lamps, false) };
+}
+
+let VEHICLE = null;
+function vehicleMaterials() {
+  if (VEHICLE) return VEHICLE;
+  const lit = new THREE.MeshLambertMaterial({ vertexColors: true });
+  lit.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float paint;')
+      .replace('#include <color_vertex>', `#include <color_vertex>
+        #ifdef USE_INSTANCING_COLOR
+          vColor.rgb = color.rgb * mix(vec3(1.0), instanceColor.rgb, paint); // (only the painted parts take the vehicle's colour)
+        #endif`);
+  };
+  return (VEHICLE = { lit, lamps: new THREE.MeshBasicMaterial({ vertexColors: true }) });
+}
+
+/**
  * Things that move (boats, trams, cars): one instanced mesh for each part and material, so a whole fleet costs a few draw calls. Each mover is
  * { x, y, z, ry, rz, scale }; sail writes their places again. They are left out of the sun's shadows, which are only redrawn now and then
  * (see Atmosphere.update), except where they hardly move (noShadow false).
@@ -1199,8 +1232,9 @@ export class City {
 
   /** Show one moment (building it the first time). Returns its walk map. */
   show(era) {
-    for (const [k, e] of Object.entries(this.eras)) e.group.visible = k === era;
+    for (const other of Object.values(this.eras)) other.group.removeFromParent(); // (out of the scene, not just hidden: hidden things still cost time every frame)
     const e = (this.eras[era] ??= this.build(era));
+    this.root.add(e.group);
     e.group.visible = true;
     this.current = e;
     this.letGo(e);
@@ -1222,7 +1256,6 @@ export class City {
 
   build(era) {
     const group = new THREE.Group();
-    this.root.add(group);
     const walk = new WalkMap();
     const e = { era, group, walk, ground: null, trams: [], fires: [], chimneys: [], update: null };
     e.ground = ground(era);
@@ -1768,9 +1801,7 @@ export class City {
   /** A few cars driving along Aioi-dori (on the left, as in Japan), outside the tram lanes: they go round and round from the bridge to the far end. */
   traffic(e, era) {
     const today = era === 'today', style = today ? 'modern' : 'classic';
-    (this.geo.car ??= {})[style] ??= carParts(style);
-    const parts = this.geo.car[style];
-    const mats = [['body', M.carBody], ['glass', M.carGlass], ['dark', M.carDark], ['chrome', M.carChrome], ['front', M.carFront], ['rear', M.carRear]];
+    const shape = this.carShape(style), V = vehicleMaterials();
     const palette = today ? [0xf2f2f0, 0xd7d9dc, 0x2a2c30, 0xb3262a, 0x2f5f9a, 0x7c8087, 0xe8e2cf] : [0x2b2b2b, 0x77746d, 0xd9d0b4, 0x3f6a4c, 0x7a2c2c, 0x5c6f86];
     const r = rng(today ? 81 : 82);
     const n = today ? 5 : 2;
@@ -1785,10 +1816,19 @@ export class City {
         e.traffic.push({ x: BRIDGE.x0 - 20 + ((k + r() * 0.4) / n) * span, y: 0, z: AIOI_ST.z + (dir > 0 ? -1 : 1) * 5.7, ry: dir > 0 ? 0 : Math.PI, rz: 0, scale, len: 4.2 * scale, wide: 1.7 * scale, dir, speed }); // (eastbound on the north side: they drive on the left)
       }
     }
-    const meshes = mats.map(([name, mat]) => fleet(e.group, parts[name], mat, e.traffic));
-    colours.forEach((c, i) => meshes[0].setColorAt(i, c)); // (the body, painted one by one)
-    e.trafficMeshes = [...meshes, fleet(e.group, this.geo.contact, M.contact, e.traffic, { blob: true })];
+    const body = fleet(e.group, shape.lit, V.lit, e.traffic);
+    colours.forEach((c, i) => body.setColorAt(i, c)); // (painted one by one)
+    e.trafficMeshes = [body, fleet(e.group, shape.lamps, V.lamps, e.traffic), fleet(e.group, this.geo.contact, M.contact, e.traffic, { blob: true })];
     sail(e.trafficMeshes);
+  }
+
+  carShape(style) {
+    const made = (this.geo.carShapes ??= {});
+    if (!made[style]) {
+      const parts = carParts(style);
+      made[style] = joinVehicle([['body', M.carBody, true], ['glass', M.carGlass], ['dark', M.carDark], ['chrome', M.carChrome], ['front', M.carFront], ['rear', M.carRear]].map(([name, mat, painted]) => [parts[name], mat, painted]));
+    }
+    return made[style];
   }
 
   cars(e, era) {
@@ -1833,9 +1873,7 @@ export class City {
       put(x, A.z + side * (A.w / 2 - 3.9), side > 0 ? Math.PI : 0);
     }
     if (!items.length) return;
-    const style = today ? 'modern' : 'classic';
-    (this.geo.car ??= {})[style] ??= carParts(style);
-    const parts = [['body', M.carBody, true], ['glass', M.carGlass], ['dark', M.carDark], ['chrome', M.carChrome], ['front', M.carFront], ['rear', M.carRear]];
+    const shape = this.carShape(today ? 'modern' : 'classic'), V = vehicleMaterials();
     const cells = new Map();
     for (const it of items) {
       const key = `${Math.floor(it.x / DETAIL_CELL)},${Math.floor(it.z / DETAIL_CELL)}`;
@@ -1844,8 +1882,7 @@ export class City {
     }
     for (const list of cells.values()) {
       const cx = list.reduce((s, it) => s + it.x, 0) / list.length, cz = list.reduce((s, it) => s + it.z, 0) / list.length;
-      for (const [name, mat, coloured] of parts) {
-        const mesh = instanced(this.geo.car[style][name], mat, coloured ? list : list.map(({ c, ...rest }) => rest));
+      for (const mesh of [instanced(shape.lit, V.lit, list), instanced(shape.lamps, V.lamps, list.map(({ c, ...rest }) => rest))]) {
         group.add(mesh);
         (e.details ??= []).push({ mesh, list, cx, cz });
       }
@@ -2470,7 +2507,8 @@ export class City {
     for (const [x, dir, lane] of [[-200, 1, 2.4], [140, -1, -2.4]]) { // (the trolley pole trails behind)
       e.trams.push({ x, y: 0, z: BRIDGE.z + lane, ry: dir < 0 ? Math.PI : 0, rz: 0, scale: 1, len: size.x, wide: 2.4, dir, speed: 5 + Math.random() * 2, wait: 0 });
     }
-    e.tramMeshes = [...car.children.map((part) => fleet(e.group, part.geometry, part.material, e.trams)), fleet(e.group, this.geo.contact, M.contact, e.trams, { blob: true })];
+    const shape = joinVehicle(car.children.map((part) => [part.geometry, part.material])), V = vehicleMaterials();
+    e.tramMeshes = [fleet(e.group, shape.lit, V.lit, e.trams), fleet(e.group, shape.lamps, V.lamps, e.trams), fleet(e.group, this.geo.contact, M.contact, e.trams, { blob: true })];
     sail(e.tramMeshes);
   }
 
@@ -2757,6 +2795,13 @@ function ground(era) {
         return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
       void main(){
         vec2 uv = (vW.xz - region.xy) / region.zw;
+        float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
+        float edge = inside * smoothstep(0.0, 0.04, min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)));
+        // (textures read inside an "if" are given their slopes by hand, so they look the same)
+        vec2 duv = vW.xz / 4.0, uvx = dFdx(uv), uvy = dFdy(uv), dx = dFdx(duv), dy = dFdy(duv);
+        vec3 col = textureGrad(near, uv, uvx, uvy).rgb;
+        if (edge < 1.0) { // (the far city and fields: only where the picture of the streets does not cover the ground)
+        vec3 painted = col;
         // the far city: blocks of roofs, a little lighter or darker each
         vec2 cell = floor(vW.xz / 14.0);
         float hc = hash(cell), ht = hash(cell + 3.0);
@@ -2777,23 +2822,24 @@ function ground(era) {
         fcol *= 0.82 + 0.18 * smoothstep(0.0, 0.08, 1.0 - max(fe.x, fe.y));
         float village = smoothstep(0.6, 0.68, vnoise(vW.xz * 0.0024 + 9.0));
         float toField = smoothstep(1800.0, 3200.0, r) * (1.0 - 0.9 * village);
-        vec3 col = mix(city, fcol, toField);
-        float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
-        float edge = inside * smoothstep(0.0, 0.04, min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)));
-        col = mix(col, texture2D(near, uv).rgb, edge);
+        col = mix(mix(city, fcol, toField), painted, edge);
+        }
         float n = vnoise(vW.xz * 1.7) * 0.4 + vnoise(vW.xz * 0.35) * 0.4 + vnoise(vW.xz * 0.06) * 0.2;
         col *= 0.9 + 0.2 * n;
         // real ground close by (one repeat every 4 m), fading out with distance: grass where the picture is green, and in the ruins patches of rubble
         float green = clamp((col.g - col.r) * 9.0, 0.0, 1.0);
-        float rubble = smoothstep(0.5, 0.62, vnoise(vW.xz * 0.045) * 0.7 + vnoise(vW.xz * 0.2) * 0.3);
-        float useB = mix(green, rubble, patches);
-        vec2 duv = vW.xz / 4.0;
-        vec3 sa = texture2D(dA, duv).rgb; sa = mix(vec3(dot(sa, vec3(0.333))), sa, desat);
-        vec3 dt = mix(sa, texture2D(dB, duv).rgb, useB);
-        vec3 nm = mix(texture2D(nA, duv).xyz, texture2D(nB, duv).xyz, useB) * 2.0 - 1.0;
-        float rough = mix(texture2D(rA, duv).r, texture2D(rB, duv).r, useB);
+        float useB = green;
+        if (patches > 0.0) useB = mix(green, smoothstep(0.5, 0.62, vnoise(vW.xz * 0.045) * 0.7 + vnoise(vW.xz * 0.2) * 0.3), patches);
         float dk = detailK * (1.0 - smoothstep(40.0, 220.0, vD));
-        col = mix(col, col * dt * 2.2, dk);
+        vec3 nm = vec3(0.0, 0.0, 1.0);
+        float rough = 1.0;
+        if (vD < 220.0) { // (further off the detail, the relief and the sheen have all faded away)
+          vec3 sa = textureGrad(dA, duv, dx, dy).rgb; sa = mix(vec3(dot(sa, vec3(0.333))), sa, desat);
+          vec3 dt = mix(sa, textureGrad(dB, duv, dx, dy).rgb, useB);
+          nm = mix(textureGrad(nA, duv, dx, dy).xyz, textureGrad(nB, duv, dx, dy).xyz, useB) * 2.0 - 1.0;
+          rough = mix(textureGrad(rA, duv, dx, dy).r, textureGrad(rB, duv, dx, dy).r, useB);
+          col = mix(col, col * dt * 2.2, dk);
+        }
         // and a finer repeat of the same ground close to your feet (every 0.9 m), for crisp grains, pebbles and blades where you stand
         float fk = 1.0 - smoothstep(6.0, 26.0, vD);
         if (fk > 0.0) {
@@ -2816,8 +2862,10 @@ function ground(era) {
         vec3 L = normalize(sunDirW);
         float relief = clamp(mix(1.0, max(dot(N, L), 0.0) / max(L.y, 0.05), 0.7 * rk), 0.35, 1.6);
         // the shadows of the clouds drifting over the ground (they move with the wind, as the clouds do)
-        float cs = vnoise(vW.xz * 0.0035 + vec2(skyTime * 0.025, skyTime * 0.008)) * 0.65 + vnoise(vW.xz * 0.009 + vec2(skyTime * 0.03, skyTime * 0.01) + 7.0) * 0.35;
-        col *= 1.0 - cloudShade * 0.32 * smoothstep(0.5, 0.72, cs);
+        if (cloudShade > 0.0) {
+          float cs = vnoise(vW.xz * 0.0035 + vec2(skyTime * 0.025, skyTime * 0.008)) * 0.65 + vnoise(vW.xz * 0.009 + vec2(skyTime * 0.03, skyTime * 0.01) + 7.0) * 0.35;
+          col *= 1.0 - cloudShade * 0.32 * smoothstep(0.5, 0.72, cs);
+        }
         col *= light * relief;
         vec3 H = normalize(L + normalize(cameraPosition - vW));
         col += sunCol * pow(max(dot(N, H), 0.0), 28.0) * (1.0 - rough) * (1.0 - smoothstep(30.0, 180.0, vD)) * 0.22;
@@ -2837,6 +2885,7 @@ function ground(era) {
   rect(HONKAWA.x0, OTA.x0, FORK_Z - 0.01, FORK_Z); // (closes the corner)
   const mesh = new THREE.Mesh(mergeGeometries(parts, false), mat);
   mesh.userData.ground = true;
+  mesh.renderOrder = 5; // (after the buildings: the graphics card then skips the ground they hide)
   return mesh;
 }
 

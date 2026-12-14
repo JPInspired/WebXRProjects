@@ -120,7 +120,7 @@ export class Atmosphere {
       undefined,
       () => app.explain({ title: 'The Sky Did Not Load', text: 'The sky picture could not be loaded, so the sky is simpler than it should be. Reload the page to try again.' }),
     );
-    this.sky.renderOrder = -10;
+    this.sky.renderOrder = 10; // (last of the solid things: it sits at the far distance, so the graphics card paints it only where nothing else is)
     this.sky.frustumCulled = false;
     scene.add(this.sky);
     this.now = cloneLook(LOOKS.before);

@@ -159,6 +159,7 @@ export class FigureCrowd {
   flush() {
     for (const m of this.meshes) {
       m.count = this.n[m.userData.level];
+      m.visible = m.count > 0; // (an empty set still costs the processor time)
       m.instanceMatrix.needsUpdate = true;
       m.instanceColor.needsUpdate = true;
       m.geometry.attributes.cycle.needsUpdate = true;
