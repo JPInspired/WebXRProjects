@@ -73,6 +73,15 @@ export function clusterGeometry(kind) {
       cards.push(card);
     }
   }
+  // each card knows its own middle (heart) and its turn (rank, spread evenly from 0 to 1), so that far off some can be left out (City.js)
+  cards.forEach((card, i) => {
+    card.computeBoundingBox();
+    const middle = card.boundingBox.getCenter(new THREE.Vector3()), n = card.attributes.position.count;
+    const heart = new Float32Array(n * 3);
+    for (let k = 0; k < n; k++) middle.toArray(heart, k * 3);
+    card.setAttribute('heart', new THREE.BufferAttribute(heart, 3));
+    card.setAttribute('rank', new THREE.BufferAttribute(new Float32Array(n).fill((i * 0.618) % 1), 1));
+  });
   const geo = mergeGeometries(cards, false);
   const p = geo.attributes.position, n = geo.attributes.normal, v = new THREE.Vector3();
   const col = new Float32Array(p.count * 3);

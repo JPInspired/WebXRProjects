@@ -21,6 +21,7 @@ import { parkMaterials, museumParts, cenotaphShell, craneGeometry, figureGeometr
 
 const DETAIL_CELL = 128; // the solid parts of the houses (frames, sills, lattices) are grouped in squares this wide...
 const DETAIL_RADIUS = 130; // ...and only the squares this near the viewer are drawn (the painted front does the rest at a distance)
+const HEADSET_REACH = 0.35; // in the headset the house detail (and the garden shrubs) shows only about a third as far off as on a computer
 const SHRUB_RADIUS = 100; // the garden shrubs (80 triangles each) are drawn only this near
 const POLE_RADIUS = 100; // the utility poles are drawn in full only this near (a thin pole of 30 triangles stands in for them further out)
 const ROOF_RADIUS = 90; // (the tile columns on the roofs only show fairly close up)
@@ -58,7 +59,7 @@ function mats() {
   const newFronts = townHouseTextures('new'), modernFronts = townHouseTextures('modern');
   const barkLive = barkTextures(false), barkChar = barkTextures(true);
   const boatPlanks = boatPlankTexture();
-  const foliage = (kind) => new THREE.MeshLambertMaterial({ color: 0xffffff, map: leafTextures(kind), vertexColors: true, alphaTest: 0.45, alphaToCoverage: true, side: THREE.DoubleSide });
+  const foliage = (kind) => thinFar(new THREE.MeshLambertMaterial({ color: 0xffffff, map: leafTextures(kind), vertexColors: true, alphaTest: 0.45, alphaToCoverage: true, side: THREE.DoubleSide }), kind === 'leafy' ? 0.45 : 0.65, kind === 'leafy' ? 1.4 : 1.2);
   M = {
     house: new THREE.MeshLambertMaterial({ map: fronts.map, bumpMap: fronts.bump, bumpScale: 1.4 }),
     plinth: new THREE.MeshLambertMaterial({ color: 0x77716a, normalMap: wall, ...relief(1) }), // the stone footing of a house
@@ -953,6 +954,24 @@ function joinVehicle(parts) { // [[geometry, material, painted]]
   return { lit: mergeGeometries(lit, false), lamps: mergeGeometries(lamps, false) };
 }
 
+const THIN = { value: 0 }; // 1 in the headset (City.update)
+
+/**
+ * In the headset, a clump of leaves more than 40 m away is drawn with only the share `keep` of its cards, each `grow` times the size, so
+ * that it covers much the same with far fewer pixels to paint. (The cards left out shrink to a point: see clusterGeometry for heart and rank.)
+ */
+function thinFar(material, keep, grow) {
+  material.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, { thin: THIN, keep: { value: keep }, grow: { value: grow } });
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float thin; uniform float keep; uniform float grow; attribute vec3 heart; attribute float rank;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        if (thin > 0.5 && distance((modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz, cameraPosition) > 40.0)
+          transformed = rank < keep ? heart + (transformed - heart) * grow : vec3(0.0);`);
+  };
+  return material;
+}
+
 let VEHICLE = null;
 function vehicleMaterials() {
   if (VEHICLE) return VEHICLE;
@@ -992,6 +1011,13 @@ function sail(meshes) {
     });
     mesh.instanceMatrix.needsUpdate = true;
   }
+}
+
+/** The rectangle [x0, z0, x1, z1] round the places of a list of things. */
+function around(list) {
+  const r = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const it of list) r.splice(0, 4, Math.min(r[0], it.x), Math.min(r[1], it.z), Math.max(r[2], it.x), Math.max(r[3], it.z));
+  return r;
 }
 
 /**
@@ -1591,7 +1617,7 @@ export class City {
     houses.push({ mesh: instanced(this.geo.eave, M.eave, eaves), list: eaves, roof: true, house: 'bits' });
     const trim = this.houseTrim(bodies, roofs, walk, true).map((h) => Object.assign(h, { house: 'bits' })); // (the blast breaks a house into pieces: see Blast.js)
     houses.push(...trim);
-    e.details = [...this.houseDetail('old', bodies, roofs).map((h) => Object.assign(h, { house: 'bits' })), ...trim.filter((h) => h.radius)];
+    e.details = [...this.houseDetail('old', bodies, roofs).map((h) => Object.assign(h, { house: 'bits' })), ...trim.filter((h) => h.radius)].map((h) => Object.assign(h, { fine: true }));
     houses.push(...e.details);
     houses.push({ mesh: instanced(this.geo.box, M.concrete, concrete), list: concrete, concrete: true });
     houses.push({ mesh: instanced(this.geo.box, M.flatRoof, flat), list: flat, concrete: true });
@@ -2043,7 +2069,7 @@ export class City {
     group.add(instanced(this.geo.stump, M.brickStack, this.chimneys(e, list, 411, today ? 0.0015 : 0.004, today ? 0 : 0.05))); // (a few bathhouse stacks still stand; in 1958 coal still heats some homes)
     const trim = this.houseTrim(bodies, roofs, walk, false, today ? M.blockWall : M.fence);
     for (const s of trim) group.add(s.mesh);
-    e.details = [...this.houseDetail(today ? 'modern' : 'new', bodies, roofs), ...trim.filter((s) => s.radius)];
+    e.details = [...this.houseDetail(today ? 'modern' : 'new', bodies, roofs), ...trim.filter((s) => s.radius)].map((s) => Object.assign(s, { fine: true }));
     for (const s of e.details) if (!trim.includes(s)) group.add(s.mesh);
     // the shops (the first two kinds of house) hang a projecting sign over the street at the front corner
     const signs = [], sr = rng(today ? 41 : 42);
@@ -2580,6 +2606,7 @@ export class City {
 
   update(dt, t) {
     this.water.uniforms.time.value = t;
+    THIN.value = this.app.presenting ? 1 : 0;
     const e = this.current;
     if (!e) return;
     // only the squares of house detail near the viewer are drawn (checked five times a second, and at once when the moment changes)
@@ -2589,9 +2616,9 @@ export class City {
       this.culled = e;
       const p = this.app.viewerHead();
       for (const s of e.details ?? []) {
-        // (a whole square of the city has a rectangle: its distance is to its nearest edge; the others go by their middle)
-        const d = s.rect ? Math.hypot(Math.max(s.rect[0] - p.x, 0, p.x - s.rect[2]), Math.max(s.rect[1] - p.z, 0, p.z - s.rect[3])) : Math.hypot(s.cx - p.x, s.cz - p.z);
-        const near = this.test.details && d < (s.radius ?? DETAIL_RADIUS);
+        const [x0, z0, x1, z1] = (s.rect ??= around(s.list)); // (the distance is to the edge of what the square holds)
+        const d = Math.hypot(Math.max(x0 - p.x, 0, p.x - x1), Math.max(z0 - p.z, 0, p.z - z1));
+        const near = this.test.details && d < (s.radius ?? DETAIL_RADIUS) * (s.fine && this.app.presenting ? HEADSET_REACH : 1);
         if (s.mesh.visible !== near) { s.mesh.visible = near; this.app.atmos.shadowStale = true; }
       }
     }
