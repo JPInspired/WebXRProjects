@@ -44,7 +44,7 @@ export class Avatars {
     model.traverse((o) => {
       if (!o.isMesh) return;
       o.material = o.name.toLowerCase().includes('head') || o.parent?.name === 'head' ? head : body;
-      o.castShadow = true;
+      o.castShadow = false; // (the townspeople cast none either, and the shadows are only redrawn now and then: theirs would stay where they last stood)
     });
     const front = new THREE.Mesh(this.visor, this.visorMaterial);
     front.position.set(0, 4.6, 4.1); // (the figure faces +z)

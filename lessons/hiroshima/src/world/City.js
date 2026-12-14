@@ -20,7 +20,6 @@ import { parkMaterials, museumParts, cenotaphShell, craneGeometry, figureGeometr
 
 const DETAIL_CELL = 64; // the solid parts of the houses (frames, sills, lattices) are grouped in squares this wide...
 const DETAIL_RADIUS = 130; // ...and only the squares this near the viewer are drawn (the painted front does the rest at a distance)
-const SHELL_SQUARE = 512; // the walls and roofs are grouped in squares this wide (wide: fewer draw calls), so the ones out of view (and out of the sun's shadow box) are skipped
 const SHRUB_RADIUS = 100; // the garden shrubs (80 triangles each) are drawn only this near
 const POLE_RADIUS = 100; // the utility poles are drawn in full only this near (a thin pole of 30 triangles stands in for them further out)
 const ROOF_RADIUS = 90; // (the tile columns on the roofs only show fairly close up)
@@ -897,6 +896,7 @@ const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
 const _s = new THREE.Vector3();
 const _p = new THREE.Vector3();
+const _e = new THREE.Euler();
 const UP = new THREE.Vector3(0, 1, 0);
 
 /**
@@ -932,6 +932,32 @@ function instanced(geo, mat, list, { color = null } = {}) {
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   mesh.frustumCulled = false; // spread over the whole city: never culled as one
   return mesh;
+}
+
+/**
+ * Things that move (boats, trams, cars): one instanced mesh for each part and material, so a whole fleet costs a few draw calls. Each mover is
+ * { x, y, z, ry, rz, scale }; sail writes their places again. They are left out of the sun's shadows, which are only redrawn now and then
+ * (see Atmosphere.update), except where they hardly move (noShadow false).
+ */
+function fleet(group, geometry, material, movers, { noShadow = true, blob = false } = {}) {
+  const mesh = new THREE.InstancedMesh(geometry, material, movers.length);
+  mesh.frustumCulled = false;
+  Object.assign(mesh.userData, { movers, noShadow, blob });
+  group.add(mesh);
+  return mesh;
+}
+function sail(meshes) {
+  for (const mesh of meshes) {
+    const { movers, blob } = mesh.userData;
+    movers.forEach((o, i) => {
+      // (a blob is the soft dark patch under a vehicle: its picture is dark in the middle 1/1.6 of the square)
+      if (blob) _s.set(o.len * 1.6, 1, o.wide * 1.6);
+      else _s.setScalar(o.scale);
+      _q.setFromEuler(_e.set(0, o.ry, blob ? 0 : o.rz));
+      mesh.setMatrixAt(i, _m.compose(_p.set(o.x, blob ? 0.065 : o.y, o.z), _q, _s));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  }
 }
 
 /**
@@ -1524,15 +1550,15 @@ export class City {
     const stacks = this.chimneys(e, list, 311, 0.003, 0.12); // bathhouse chimneys, and the thin smoke of the morning's cooking fires
     this.vegetablePlots(e);
     const houses = [];
-    bodies.forEach((b, i) => { if (b.length) houses.push(...intoSquares({ mesh: instanced(this.geo.body[i], M.house, b), list: b, house: 'wall' }, SHELL_SQUARE)); });
-    houses.push(...intoSquares({ mesh: instanced(this.geo.roof, M.roof, roofs), list: roofs, roof: true, house: 'roof' }, SHELL_SQUARE));
+    bodies.forEach((b, i) => { if (b.length) houses.push({ mesh: instanced(this.geo.body[i], M.house, b), list: b, house: 'wall' }); });
+    houses.push({ mesh: instanced(this.geo.roof, M.roof, roofs), list: roofs, roof: true, house: 'roof' });
     houses.push({ mesh: instanced(this.geo.eave, M.eave, eaves), list: eaves, roof: true, house: 'bits' });
     const trim = this.houseTrim(bodies, roofs, walk, true).map((h) => Object.assign(h, { house: 'bits' })); // (the blast breaks a house into pieces: see Blast.js)
     houses.push(...trim);
     e.details = [...this.houseDetail('old', bodies, roofs).map((h) => Object.assign(h, { house: 'bits' })), ...trim.filter((h) => h.radius)];
     houses.push(...e.details);
-    houses.push(...intoSquares({ mesh: instanced(this.geo.box, M.concrete, concrete), list: concrete, concrete: true }, SHELL_SQUARE));
-    houses.push(...intoSquares({ mesh: instanced(this.geo.box, M.flatRoof, flat), list: flat, concrete: true }, SHELL_SQUARE));
+    houses.push({ mesh: instanced(this.geo.box, M.concrete, concrete), list: concrete, concrete: true });
+    houses.push({ mesh: instanced(this.geo.box, M.flatRoof, flat), list: flat, concrete: true });
     houses.push({ mesh: instanced(this.geo.stump, M.brickStack, stacks), list: stacks }); // (the blast brings them down like the houses)
     for (const h of houses) group.add(h.mesh);
     e.houses = houses; // (the blast moves these: see Blast.js)
@@ -1750,22 +1776,19 @@ export class City {
     const n = today ? 5 : 2;
     const span = 520 - (BRIDGE.x0 - 20);
     e.traffic = [];
+    const colours = [];
     for (const dir of [1, -1]) {
       const speed = (today ? 10.5 : 7.5) * (dir > 0 ? 1 : 1.06);
       for (let k = 0; k < n; k++) {
-        const g = new THREE.Group();
-        for (const [name, mat] of mats) {
-          const m = new THREE.Mesh(parts[name], name === 'body' ? mat.clone() : mat);
-          if (name === 'body') m.material.color.setHex(palette[Math.floor(r() * palette.length)]);
-          g.add(m);
-        }
-        g.scale.setScalar((today ? 3.6 + r() * 0.9 : 3.7 + r() * 0.5) / 4.2);
-        g.position.set(BRIDGE.x0 - 20 + ((k + r() * 0.4) / n) * span, 0, AIOI_ST.z + (dir > 0 ? -1 : 1) * 5.7); // (eastbound on the north side: they drive on the left)
-        g.rotation.y = dir > 0 ? 0 : Math.PI;
-        e.group.add(g);
-        e.traffic.push({ mesh: g, dir, speed });
+        colours.push(new THREE.Color(palette[Math.floor(r() * palette.length)]));
+        const scale = (today ? 3.6 + r() * 0.9 : 3.7 + r() * 0.5) / 4.2;
+        e.traffic.push({ x: BRIDGE.x0 - 20 + ((k + r() * 0.4) / n) * span, y: 0, z: AIOI_ST.z + (dir > 0 ? -1 : 1) * 5.7, ry: dir > 0 ? 0 : Math.PI, rz: 0, scale, len: 4.2 * scale, wide: 1.7 * scale, dir, speed }); // (eastbound on the north side: they drive on the left)
       }
     }
+    const meshes = mats.map(([name, mat]) => fleet(e.group, parts[name], mat, e.traffic));
+    colours.forEach((c, i) => meshes[0].setColorAt(i, c)); // (the body, painted one by one)
+    e.trafficMeshes = [...meshes, fleet(e.group, this.geo.contact, M.contact, e.traffic, { blob: true })];
+    sail(e.trafficMeshes);
   }
 
   cars(e, era) {
@@ -1975,9 +1998,8 @@ export class City {
       if (!p.far) walk.block(p.x - (turned ? d : w) / 2, p.z - (turned ? w : d) / 2, p.x + (turned ? d : w) / 2, p.z + (turned ? w : d) / 2);
     }
     const front = today ? M.houseModern : M.houseNew;
-    const shell = (mesh, list) => { for (const q of intoSquares({ mesh, list }, SHELL_SQUARE)) group.add(q.mesh); };
-    bodies.forEach((b, i) => { if (b.length) shell(instanced(this.geo.body[i], front, b), b); });
-    shell(instanced(this.geo.roof, M.roof, roofs), roofs);
+    bodies.forEach((b, i) => { if (b.length) group.add(instanced(this.geo.body[i], front, b)); });
+    group.add(instanced(this.geo.roof, M.roof, roofs));
     group.add(instanced(this.geo.stump, M.brickStack, this.chimneys(e, list, 411, today ? 0.0015 : 0.004, today ? 0 : 0.05))); // (a few bathhouse stacks still stand; in 1958 coal still heats some homes)
     const trim = this.houseTrim(bodies, roofs, walk, false, today ? M.blockWall : M.fence);
     for (const s of trim) group.add(s.mesh);
@@ -1993,8 +2015,8 @@ export class City {
       signs.push({ x: b.x + ax * along + fx * (b.sz / 2 + 0.36), z: b.z + az * along + fz * (b.sz / 2 + 0.36), y: 2.5 + sr() * 0.6, sx: 0.1, sy: 1.1 + sr() * 0.5, sz: 0.7, ry: b.ry, c: new THREE.Color(hues[Math.floor(sr() * hues.length)]) });
     }
     if (signs.length) group.add(instanced(this.geo.box, M.tinted, signs));
-    shell(instanced(this.geo.box, today ? M.modern : M.concreteNew, blocks), blocks);
-    shell(instanced(this.geo.box, M.flatRoof, flat), flat);
+    group.add(instanced(this.geo.box, today ? M.modern : M.concreteNew, blocks));
+    group.add(instanced(this.geo.box, M.flatRoof, flat));
     const park = this.park(walk, era);
     group.add(park);
     e.parkPlants = park.userData.plants;
@@ -2444,13 +2466,12 @@ export class City {
       e.walk.block(-77, BRIDGE.z + 1, -63, BRIDGE.z + 3.8);
       return;
     }
-    for (const [x, dir, lane] of [[-200, 1, 2.4], [140, -1, -2.4]]) {
-      const t = tramCar(era);
-      t.position.set(x, 0, BRIDGE.z + lane);
-      if (dir < 0) t.rotation.y = Math.PI; // (the trolley pole trails behind)
-      e.group.add(t);
-      e.trams.push({ mesh: t, dir, lane, speed: 5 + Math.random() * 2, wait: 0 });
+    const car = tramCar(era), size = new THREE.Box3().setFromObject(car).getSize(new THREE.Vector3());
+    for (const [x, dir, lane] of [[-200, 1, 2.4], [140, -1, -2.4]]) { // (the trolley pole trails behind)
+      e.trams.push({ x, y: 0, z: BRIDGE.z + lane, ry: dir < 0 ? Math.PI : 0, rz: 0, scale: 1, len: size.x, wide: 2.4, dir, speed: 5 + Math.random() * 2, wait: 0 });
     }
+    e.tramMeshes = [...car.children.map((part) => fleet(e.group, part.geometry, part.material, e.trams)), fleet(e.group, this.geo.contact, M.contact, e.trams, { blob: true })];
+    sail(e.tramMeshes);
   }
 
   /** Tram poles and overhead wires along Aioi-dori and the bridge. */
@@ -2485,32 +2506,35 @@ export class City {
   }
 
   /** Every frame: the water moves, the trams run. */
-  /** One boat: a planked hull (tarred, weathered or white), its fittings, and an oar and pole lying in it, or today a motor. */
-  makeBoat(era, k) {
+  /** One boat's parts and their materials: a planked hull (tarred, weathered or white), its fittings, and an oar and pole lying in it, or today a motor. */
+  boatPieces(era, k) {
     const today = era === 'today';
     const parts = ((this.geo.boatParts ??= {})[today ? 'blunt' : 'sharp'] ??= boatParts(today));
-    const g = new THREE.Group();
-    g.add(new THREE.Mesh(parts.hull, today ? M.boatWhite : k % 3 === 0 ? M.boatTan : M.boatWood));
-    g.add(new THREE.Mesh(parts.fit, today ? M.boatWhiteFit : M.boatFit));
-    if (today) g.add(new THREE.Mesh(parts.motor, M.boatMotor));
-    else g.add(new THREE.Mesh(parts.stow, M.boatFit));
-    return g;
+    return [
+      [parts.hull, today ? M.boatWhite : k % 3 === 0 ? M.boatTan : M.boatWood],
+      [parts.fit, today ? M.boatWhiteFit : M.boatFit],
+      today ? [parts.motor, M.boatMotor] : [parts.stow, M.boatFit],
+    ];
   }
 
   /** Boats moored by the landing steps (not after the blast), riding the water a little. */
   moor(e) {
     e.boats = [];
+    const sets = new Map(); // (each part and material, and the boats that have it)
     this.landings.forEach((L, i) => {
       for (const k of [0, 1]) {
         if ((i + k) % 3 === 2) continue; // not every mooring has a boat
-        const m = this.makeBoat(e.era, i + k);
-        m.position.set(L.x + L.away * (4.4 + k * 0.5), WATER_Y - 0.12, L.z + (k ? -4.6 : 4.2));
-        m.rotation.y = Math.PI / 2 + (((i * 7 + k * 3) % 5) - 2) * 0.05; // lying along the bank
-        m.userData.phase = i * 1.7 + k;
-        e.group.add(m);
-        e.boats.push(m);
+        const boat = { x: L.x + L.away * (4.4 + k * 0.5), y: WATER_Y - 0.12, z: L.z + (k ? -4.6 : 4.2), ry: Math.PI / 2 + (((i * 7 + k * 3) % 5) - 2) * 0.05, rz: 0, scale: 1, phase: i * 1.7 + k }; // lying along the bank
+        e.boats.push(boat);
+        for (const [geo, mat] of this.boatPieces(e.era, i + k)) {
+          const key = geo.uuid + mat.uuid;
+          if (!sets.has(key)) sets.set(key, { geo, mat, movers: [] });
+          sets.get(key).movers.push(boat);
+        }
       }
     });
+    e.boatMeshes = [...sets.values()].map((s) => fleet(e.group, s.geo, s.mat, s.movers, { noShadow: false }));
+    sail(e.boatMeshes);
   }
 
   update(dt, t) {
@@ -2526,7 +2550,8 @@ export class City {
       for (const s of e.details ?? []) {
         // (a whole square of the city has a rectangle: its distance is to its nearest edge; the others go by their middle)
         const d = s.rect ? Math.hypot(Math.max(s.rect[0] - p.x, 0, p.x - s.rect[2]), Math.max(s.rect[1] - p.z, 0, p.z - s.rect[3])) : Math.hypot(s.cx - p.x, s.cz - p.z);
-        s.mesh.visible = this.test.details && d < (s.radius ?? DETAIL_RADIUS);
+        const near = this.test.details && d < (s.radius ?? DETAIL_RADIUS);
+        if (s.mesh.visible !== near) { s.mesh.visible = near; this.app.atmos.shadowStale = true; }
       }
     }
     // (the squares of detail are shown by distance, above, and by their own switch: not by these)
@@ -2535,26 +2560,27 @@ export class City {
     for (const s of e.treeMeshes ?? []) if (!near.has(s.mesh)) s.mesh.visible = this.test.trees;
     for (const s of e.houses ?? []) if (!near.has(s.mesh)) s.mesh.visible = this.test.houses;
     for (const b of e.boats ?? []) { // the moored boats ride the water
-      b.position.y = WATER_Y - 0.12 + Math.sin(t * 0.9 + b.userData.phase) * 0.035;
-      b.rotation.z = Math.sin(t * 0.7 + b.userData.phase * 2) * 0.02;
+      b.y = WATER_Y - 0.12 + Math.sin(t * 0.9 + b.phase) * 0.035;
+      b.rz = Math.sin(t * 0.7 + b.phase * 2) * 0.02;
     }
+    sail(e.boatMeshes ?? []);
     this.chimneySmoke(e, dt, t);
     e.crowd?.update(dt, t, !this.app.blast.running && this.test.people, this.app.camera); // (nobody is drawn during the blast)
     for (const c of e.traffic ?? []) {
-      const m = c.mesh;
-      m.position.x += c.dir * c.speed * dt;
-      if (m.position.x > 520) m.position.x = BRIDGE.x0 - 20;
-      if (m.position.x < BRIDGE.x0 - 20) m.position.x = 520;
+      c.x += c.dir * c.speed * dt;
+      if (c.x > 520) c.x = BRIDGE.x0 - 20;
+      if (c.x < BRIDGE.x0 - 20) c.x = 520;
     }
+    sail(e.trafficMeshes ?? []);
     for (const tr of e.trams) {
       if (tr.wait > 0) { tr.wait -= dt; continue; }
-      tr.mesh.position.x += tr.dir * tr.speed * dt;
-      if (tr.mesh.position.x > 520) tr.mesh.position.x = BRIDGE.x0 - 20;
-      if (tr.mesh.position.x < BRIDGE.x0 - 20) tr.mesh.position.x = 520;
+      tr.x += tr.dir * tr.speed * dt;
+      if (tr.x > 520) tr.x = BRIDGE.x0 - 20;
+      if (tr.x < BRIDGE.x0 - 20) tr.x = 520;
       // stop for a moment at the stops along the street
-      const x = tr.mesh.position.x;
-      if (Math.abs(((x + 1000) % 160) - 80) < tr.speed * dt && Math.random() < 0.7) tr.wait = 6;
+      if (Math.abs(((tr.x + 1000) % 160) - 80) < tr.speed * dt && Math.random() < 0.7) tr.wait = 6;
     }
+    sail(e.tramMeshes ?? []);
   }
 }
 

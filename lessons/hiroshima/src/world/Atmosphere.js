@@ -45,6 +45,8 @@ export class Atmosphere {
     app.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.autoUpdate = false; // (the city stands still: update asks for a new picture only when something changed)
+    this.shadowStale = true; // (set by whoever moves or hides something that casts a shadow)
     const cam = this.sun.shadow.camera;
     cam.left = cam.bottom = -45;
     cam.right = cam.top = 45;
@@ -188,13 +190,20 @@ export class Atmosphere {
     this.sky.material.uniforms.time.value = this.app.time ?? 0;
     const ground = this.app.city?.current?.ground?.material?.uniforms;
     if (ground) ground.skyTime.value = this.app.time ?? 0;
-    // the shadow map moves in whole texels, so the shadows stay put on the ground as you walk (a smooth glide made every edge crawl)
+    // the box of shadows round the viewer moves in steps of 128 whole texels (about 6 m), so the shadows stay put on the ground and are
+    // redrawn only at a step, when something has changed, or all the time during 8:15, when the city is falling
     const d = _sunDir.copy(this.now.sun).normalize();
     const right = _sunRight.set(d.z, 0, -d.x).normalize(), up = _sunUp.crossVectors(d, right);
-    const texel = (this.sun.shadow.camera.right - this.sun.shadow.camera.left) / this.sun.shadow.mapSize.x;
-    const sx = Math.round(viewer.dot(right) / texel) * texel, sy = Math.round(viewer.dot(up) / texel) * texel;
-    this.sun.target.position.copy(right).multiplyScalar(sx).addScaledVector(up, sy).addScaledVector(d, viewer.dot(d));
-    this.sun.position.copy(this.sun.target.position).addScaledVector(d, 200);
+    const step = (this.sun.shadow.camera.right - this.sun.shadow.camera.left) / this.sun.shadow.mapSize.x * 128;
+    const sx = Math.round(viewer.dot(right) / step) * step, sy = Math.round(viewer.dot(up) / step) * step;
+    const at = sx + ',' + sy + ',' + d.x + ',' + d.y + ',' + d.z;
+    if (at !== this.shadowAt || this.shadowStale || this.app.blast?.running) {
+      this.shadowAt = at;
+      this.shadowStale = false;
+      this.sun.target.position.copy(right).multiplyScalar(sx).addScaledVector(up, sy).addScaledVector(d, viewer.dot(d));
+      this.sun.position.copy(this.sun.target.position).addScaledVector(d, 200);
+      this.sun.shadow.needsUpdate = true;
+    }
     this.shadowSheet.position.set(viewer.x, 0.02, viewer.z);
     this.shadowSheet.visible = this.sun.castShadow && this.now.skyMix > 0.5;
   }

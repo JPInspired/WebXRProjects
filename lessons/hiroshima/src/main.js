@@ -103,6 +103,7 @@ class App extends LessonApp {
     if (!blast) this.audio.ambience(visual);
     else if (visual === 'after') this.audio.ambience('after');
     this.markerEra = visual;
+    this.atmos.shadowStale = true;
     this.bellPick.visible = visual === 'today';
     this.updateCranes();
   }
@@ -271,7 +272,7 @@ class App extends LessonApp {
     const tex = markerTexture();
     this.markerSprites = [];
     this.colliders = [];
-    const hidden = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+    const hidden = new THREE.MeshBasicMaterial({ visible: false }); // (only for pointing at: never drawn)
     for (const m of MARKERS) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false }));
       s.position.set(...m.at);
@@ -366,6 +367,7 @@ class App extends LessonApp {
   applyGraphic() {
     const a = this.city.eras.after?.aftermath;
     if (a) a.visible = this.state.graphic;
+    if (this.atmos) this.atmos.shadowStale = true;
   }
 
   toggleFlash() {
@@ -767,6 +769,7 @@ class App extends LessonApp {
   onLite(level) {
     this.lite = level;
     this.atmos.sun.castShadow = level === 0 && this.shadowsOn !== false;
+    this.atmos.shadowStale = true;
   }
 
   /** The frame-rate test (⚙ › Frame test): switch one part of the city off, or back on, to see what it costs in the frame time. */
@@ -778,6 +781,7 @@ class App extends LessonApp {
       this.perf.forced = !this.perf.forced;
       this.perf.draw();
     } else this.city.test[key] = !this.city.test[key];
+    this.atmos.shadowStale = true;
     sound.tap();
     this.refresh();
   }
@@ -831,6 +835,7 @@ class App extends LessonApp {
     // the bell swings back after it is rung
     if (this.bellSwing > 0 && this.city.bellLog) {
       this.bellSwing = Math.max(0, this.bellSwing - dt * 0.8);
+      this.atmos.shadowStale = true;
       this.city.bellLog.position.x = -Math.sin(this.bellSwing * Math.PI) * 0.6;
       this.city.bellBody.rotation.z = Math.sin(this.time * 6) * 0.03 * this.bellSwing;
     }
