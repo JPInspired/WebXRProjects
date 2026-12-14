@@ -32,7 +32,7 @@ export function drawControls(ui, app) {
     }
     ui.buttons([{ id: 'restart', label: 'Start Again', onClick: () => app.restart() }], { height: 46, size: 19 });
   } else if (s.mode === 'functions') {
-    ui.hint('Drag each card onto the dashed spot whose line points to the organ that does that job. Right: it sticks. Wrong: it goes back.');
+    ui.hint('Drag each card onto the dashed spot whose line points to the organ that does that job. A correct card stays in place; an incorrect card returns.');
     ui.buttons([{ id: 'cards-reset', label: 'Take All the Cards Back', onClick: () => app.resetCards() }], { height: 46, size: 19 });
   } else if (s.mode === 'systems') {
     if (app.controlsSystem) {

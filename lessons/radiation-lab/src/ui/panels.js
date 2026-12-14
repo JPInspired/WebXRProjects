@@ -124,7 +124,7 @@ function drawTest(ui, app) {
   const adv = s.level === 'advanced';
   ui.title(h ? SOURCES[h.id].name : 'Count table', { size: 30 });
   if (h) ui.text(SOURCES[h.id].fact, { size: 19, color: THEME.dim });
-  else ui.text('Put a source in the holder (tongs!), put the probe in its clip and count for 10 s, with each absorber in turn. Counts are recorded in the table.', { size: 19, color: THEME.dim });
+  else ui.text('Put a source in the holder (using the tongs), put the probe in its clip and count for 10 s, with each absorber in turn. Counts are recorded in the table.', { size: 19, color: THEME.dim });
   if (adv && h) drawEquation(ui, SOURCES[h.id]);
   drawTable(ui, app);
 }

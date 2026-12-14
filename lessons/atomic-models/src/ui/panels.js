@@ -284,7 +284,7 @@ function reactionControls(ui, app) {
   })), { cols: 1, height: 60, size: 28, gap: 10 });
   ui.buttons([{ id: 'rx-reset', label: 'Start Again', onClick: () => app.loadReaction(s.reaction) }], { height: 60, size: 26 });
   ui.text(app.presenting
-    ? 'Pull atoms apart to break bonds (stronger bonds fight back harder!). Let go of an atom next to another to bond them, tap a bond to make it double. Blue dots are the shared electrons.'
+    ? 'Pull atoms apart to break bonds (stronger bonds are harder to break). Let go of an atom next to another to bond them, tap a bond to make it double. Blue dots are the shared electrons.'
     : 'Drag atoms apart to break bonds, drop them next to each other to bond, click a bond to make it double. Blue dots are the shared electrons.', { size: 24, color: THEME.dim });
 }
 

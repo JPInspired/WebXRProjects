@@ -29,9 +29,9 @@ export const STEPS = [
     controllers: 'Squeeze the side button (grip) on empty space, move your hand and let go. The whole lab comes with you, so you can put it on a desk.',
     hands: 'Turn a palm towards your face and touch Move with your other hand. Then pinch on empty space, drag the lab and let go.' } },
   { id: 'recenter', part: 'basics', name: 'Bring It Back', text: {
-    controllers: 'If the lab ends up somewhere awkward, press Settings, along the bottom of the panel on your left, then Bring Lab to Me.',
-    hands: 'If the lab ends up somewhere awkward, press Settings, along the bottom of the panel on your left, then Bring Lab to Me.',
-    screen: 'If the view ends up somewhere awkward, press Settings, along the bottom of the panel on your left, then Reset View.' } },
+    controllers: 'If the lab is in an inconvenient place, press Settings, along the bottom of the panel on your left, then Bring Lab to Me.',
+    hands: 'If the lab is in an inconvenient place, press Settings, along the bottom of the panel on your left, then Bring Lab to Me.',
+    screen: 'If the view is in an inconvenient place, press Settings, along the bottom of the panel on your left, then Reset View.' } },
   { id: 'settings', part: 'basics', name: 'Change a Setting', text: 'Press Settings and change one thing: Sound, Voice (reads the cards aloud) or Seated (places the lab for someone sitting down).' },
   { id: 'hide', part: 'basics', name: 'Hide the Menus', modes: ['controllers', 'hands'], text: {
     controllers: 'Press B on your right controller to hide every menu, then press B again to bring them back.',
@@ -45,7 +45,7 @@ export const STEPS = [
   { id: 'timer', part: 'class', name: 'Set a Timer', role: 'teacher', class: true, text: 'On the Class tab, start a 1 minute timer. Everyone sees it count down and hears a chime at the end.' },
   { id: 'bench', part: 'class', name: 'Show Your Bench', role: 'teacher', class: true, text: 'On the Board tab, choose My Bench. Every student now sees your bench, live, behind their own. Choose Nothing to put it away.' },
   { id: 'students', part: 'class', name: 'Look After Students', role: 'teacher', class: true, colleague: true, text: 'On the Students tab you can see who has joined, Show one student’s work to everyone, Remove someone, and Close the Class so that nobody new can join. Show a colleague’s work, or close the class.' },
-  { id: 'student', part: 'class', name: 'As a Student', role: 'student', class: true, text: 'You have joined a class, so this is what your students feel. Ask your teacher to pause the class and then to start a timer. Swap over afterwards and lead a class yourself.' },
+  { id: 'student', part: 'class', name: 'As a Student', role: 'student', class: true, text: 'You have joined a class, so this is what your students feel. Ask your teacher to pause the class and then to start a timer. Exchange roles afterwards and lead a class yourself.' },
 
   { id: 'hosting', part: 'hosting', name: 'Laptop or Headset', text: 'You can lead a class from either. Choose before you start: only the device that started the class can lead it.' },
   { id: 'habits', part: 'hosting', name: 'Good Habits', text: 'Before students arrive, check these once. They prevent most problems in a lesson.' },

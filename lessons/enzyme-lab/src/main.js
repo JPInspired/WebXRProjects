@@ -122,7 +122,7 @@ class App extends LessonApp {
     const b = this.bench;
     const text = {
       cut: ['Liver cut in half', 'Now pick up one half and put it in the flask.'],
-      liver: ['Fizzing', 'The catalase in the liver is already breaking the hydrogen peroxide down. Quick: put the stopper on, or the oxygen escapes into the air.'],
+      liver: ['Fizzing', 'The catalase in the liver is already breaking the hydrogen peroxide down. Put the stopper on at once, or the oxygen escapes into the air.'],
       stopper: ['Stopper on: stopwatch started', `The oxygen now goes down the tube and up into the cylinder, pushing the water out. Every 30 s a red ring marks the level: read each one in Activity. (${b.T} °C)`],
     }[step];
     this.explain({ title: text[0], text: text[1] });

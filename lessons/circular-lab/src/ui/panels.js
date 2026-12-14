@@ -102,7 +102,7 @@ function drawLab(ui, app) {
   const spinning = Math.abs(k.omega) > 1;
   const z = k.zone;
   ui.title('Measure It', { size: 30 });
-  ui.text(!spinning ? 'Get it spinning: swirl the tube (or drag around in circles), or press Faster.' : z === 'steady' ? '● Clip in place: steady. Time it now.' : z === 'fast' ? '● Too fast: the clip is pulled up against the tube.' : '● Too slow: the clip has dropped away from the tube.', { size: 20, weight: 700, color: !spinning ? THEME.dim : z === 'steady' ? THEME.good : z === 'fast' ? THEME.warn : THEME.info });
+  ui.text(!spinning ? 'Start the ball spinning: swirl the tube (or drag around in circles), or press Faster.' : z === 'steady' ? '● Clip in place: steady. Time it now.' : z === 'fast' ? '● Too fast: the clip is pulled up against the tube.' : '● Too slow: the clip has dropped away from the tube.', { size: 20, weight: 700, color: !spinning ? THEME.dim : z === 'steady' ? THEME.good : z === 'fast' ? THEME.warn : THEME.info });
   ui.text(`${k.m} g ball · ${k.L.toFixed(1)} m string · pull ${k.F.toFixed(2)} N (${k.M} g hanging)`, { size: 18, color: THEME.dim });
   ui.buttons([
     { id: 'watch', label: k.watch.running ? 'Stop the Stopwatch' : 'Start the Stopwatch', active: k.watch.running, onClick: () => app.pressStartStop() },

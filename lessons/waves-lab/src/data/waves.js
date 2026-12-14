@@ -55,7 +55,7 @@ export const SETUPS = [
   { id: 'barrier', label: 'Barrier', title: 'Reflection', note: 'The ripples hit a slanted wall and bounce off it, leaving at the same angle as they arrived. Where the two sets cross, they make a criss-cross pattern.' },
   { id: 'gap', label: 'Gap', title: 'Diffraction', note: 'Ripples squeeze through a gap in a wall and spread out on the other side. Try both gaps: the narrower the gap compared with the wavelength, the more they spread.' },
   { id: 'two', label: 'Two Sources', title: 'Interference', note: 'Two dippers make circular ripples that overlap. Where crests meet crests the water is choppy; where crests meet troughs they cancel, leaving calm lines.' },
-  { id: 'shallow', label: 'Shallow Patch', title: 'Refraction', note: 'Over the shallow patch the ripples slow down, bunch up (a shorter wavelength) and change direction. The frequency does not change.' },
+  { id: 'shallow', label: 'Shallow Patch', title: 'Refraction', note: 'Over the shallow patch the ripples slow down, crowd together (a shorter wavelength) and change direction. The frequency does not change.' },
 ];
 export const SETUP_INDEX = Object.fromEntries(SETUPS.map((s, i) => [s.id, i]));
 export const GAPS = { narrow: 0.035, wide: 0.2 }; // m
@@ -74,7 +74,7 @@ export const CHANGES = {
     },
     t: {
       up: ['Tighter rope', 'A tighter rope carries the wave faster. The end is still shaken just as often, so each wave is stretched out: a longer wavelength.'],
-      down: ['Slacker rope', 'A slacker rope carries the wave more slowly. The end is still shaken just as often, so the waves bunch up: a shorter wavelength.'],
+      down: ['Slacker rope', 'A slacker rope carries the wave more slowly. The end is still shaken just as often, so the waves crowd together: a shorter wavelength.'],
     },
   },
   tank: {
@@ -88,7 +88,7 @@ export const CHANGES = {
     },
     d: {
       up: ['Deeper water', 'Ripples travel faster in deeper water. The dipper keeps the same rhythm, so the ripples spread further apart.'],
-      down: ['Shallower water', 'Ripples travel more slowly in shallow water. The dipper keeps the same rhythm, so the ripples bunch up.'],
+      down: ['Shallower water', 'Ripples travel more slowly in shallow water. The dipper keeps the same rhythm, so the ripples crowd together.'],
     },
   },
 };
@@ -193,7 +193,7 @@ export const QUESTIONS = [
   { id: 'what', label: 'What is a wave?' },
   { id: 'three', label: 'Frequency, amplitude, speed?' },
   { id: 'equation', label: 'The Wave Equation' },
-  { id: 'speed', label: 'Why cannot I set the speed?' },
+  { id: 'speed', label: 'Why can I not set the speed?' },
   { id: 'kinds', label: 'Two Kinds of Wave' },
   { id: 'sound', label: 'Is sound like this?' },
   { id: 'light', label: 'Is light like this?' },

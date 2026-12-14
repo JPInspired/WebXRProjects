@@ -78,7 +78,7 @@ export const QUESTIONS = [
   { id: 'centrifugal', label: 'Is there a “centrifugal” force?' },
   { id: 'accelerating', label: 'How is it accelerating?' },
   { id: 'formula', label: 'Where does F = mv²/r come from?' },
-  { id: 'orbit', label: 'Why do not satellites fall?' },
+  { id: 'orbit', label: 'Why do satellites not fall?' },
   { id: 'errors', label: 'What makes results less accurate?' },
   { id: 'banked', label: 'Why are bends banked?' },
   { id: 'everyday', label: 'Where else do we see it?' },
@@ -86,7 +86,7 @@ export const QUESTIONS = [
 
 export const ANSWERS = {
   centripetal: 'Any force that keeps something moving in a circle, by pulling it towards the centre. It is not a new kind of force: here it is the tension in the string; for the Moon it is gravity; for a car on a bend it is friction.',
-  centrifugal: 'Not really. The outward “fling” you feel is your body trying to carry straight on (inertia) while something pulls you around. Cut the string and the ball flies off along the tangent, not straight outwards, which shows nothing was pushing it out.',
+  centrifugal: 'No. The apparent outward pull you feel is your body trying to carry straight on (inertia) while something pulls you around. Cut the string and the ball flies off along the tangent, not straight outwards, which shows nothing was pushing it out.',
   accelerating: 'Acceleration is any change in velocity, and velocity includes direction. Going around a circle at a steady speed, the direction changes all the time, so it is always accelerating, towards the centre.',
   formula: 'Turning something at speed v around a circle of radius r needs an acceleration v²/r towards the centre. Newton’s second law (F = ma) then gives F = mv²/r, or F = mω²r using the turns: ω = 2π × turns per second.',
   orbit: 'They are falling. Gravity pulls them towards Earth, but they move sideways so fast (about 7.7 km/s for the space station) that the ground curves away beneath them as quickly as they fall.',

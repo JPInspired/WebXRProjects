@@ -462,7 +462,7 @@ export class LessonApp {
       const secs = pr.retryAt ? Math.max(1, Math.ceil((pr.retryAt - performance.now()) / 1000)) : 0;
       return { text: pr.retryAt ? ' · trying again…' : ' · could not connect', help: (pr.error ?? 'Could not connect to the class.') + (pr.retryAt ? ` Trying again by itself (in about ${secs} s).` : ''), bad: true };
     }
-    if (pr.status === 'reconnecting') return { text: ' · reconnecting…', help: 'Lost touch with the class for a moment. Reconnecting by itself: your work stays as it is.' };
+    if (pr.status === 'reconnecting') return { text: ' · reconnecting…', help: 'The connection to the class was briefly lost. Reconnecting by itself: your work stays as it is.' };
     if (pr.status !== 'connected') return { text: ' · connecting…', help: null };
     if (pr.peers.size) return { text: '', help: this.adminHere ? null : 'Your teacher is not connected right now. Everything carries on as they left it.' };
     const waiting = this.isAdmin ? ' · waiting for students' : ' · waiting for your teacher';
@@ -864,7 +864,7 @@ export class LessonApp {
     const was = this.showWork?.id ?? null;
     this.showWork = next;
     const mine = next?.id === this.presence?.selfId;
-    if (mine && was !== next.id) this.explain({ title: 'Your Work Is on the Board', text: 'Your teacher is showing your bench to the class. Carry on as normal: everyone sees what you do.' });
+    if (mine && was !== next.id) this.explain({ title: 'Your Work Is on the Board', text: 'Your teacher is showing your bench to the class. Continue as normal: everyone sees what you do.' });
     if (was !== (next?.id ?? null)) this.refresh();
   }
 

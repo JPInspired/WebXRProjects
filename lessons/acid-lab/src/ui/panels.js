@@ -121,7 +121,7 @@ export function drawInfo(ui, app) {
       ui.kv('Indicator: average error', sum.uiDone ? `${sum.uiErr.toFixed(1)} pH` : '–', { size: 22, color: THEME.warn });
       ui.kv('Meter: average error', sum.meterDone ? `${sum.meterErr.toFixed(2)} pH` : '–', { size: 22, color: THEME.good });
       if (sum.weak) ui.text(`Litmus showed “neutral” for ${sum.weak}, but the meter shows it is not exactly neutral: litmus cannot detect weak acids and alkalis.`, { size: 20, color: THEME.warn });
-      if (sum.sloppy) ui.text('A meter reading was well out. Did you wait for STABLE, and rinse the probe first?', { size: 20, color: THEME.bad });
+      if (sum.sloppy) ui.text('A meter reading was very inaccurate. Did you wait for STABLE, and rinse the probe first?', { size: 20, color: THEME.bad });
     }
     ui.heading('The three methods', { size: 26 });
     for (const m of METHODS) {

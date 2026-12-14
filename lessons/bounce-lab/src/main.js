@@ -229,8 +229,8 @@ class App extends LessonApp {
     d.out = !d.out;
     sound.tap();
     if (!d.out) return;
-    const why = d.cause === 'edge' ? 'In this drop the ball landed on the edge of the mat and shot off sideways, so it bounced lower: a good one to leave out.'
-      : d.cause === 'spin' ? 'In this drop the ball was spinning when it landed and went off sideways, losing some of its bounce: a good one to leave out.'
+    const why = d.cause === 'edge' ? 'In this drop the ball landed on the edge of the mat and moved sharply sideways, so it bounced lower: a good one to leave out.'
+      : d.cause === 'spin' ? 'In this drop the ball was spinning when it landed and moved sharply sideways, losing some of its bounce: a good one to leave out.'
         : 'Nothing went wrong in this drop as far as the lab can tell: it may just be normal scatter, or a misreading. Only leave out a result if you can say why it is wrong.';
     this.explain({ title: `Drop ${n} left out`, text: why });
   }

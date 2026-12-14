@@ -95,7 +95,7 @@ export const DISCUSS = [
 export const QUESTIONS = [
   { id: 'period', label: 'What is the period?' },
   { id: 'length', label: 'Why does length matter?' },
-  { id: 'mass', label: 'Why does not mass matter?' },
+  { id: 'mass', label: 'Why does mass not matter?' },
   { id: 'angle', label: 'Does the angle matter?' },
   { id: 'energy', label: 'Where does the energy go?' },
   { id: 'momentum', label: 'What about momentum?' },

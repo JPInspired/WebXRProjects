@@ -86,7 +86,7 @@ export const PREDICTIONS = [
 export const CHECKS = {
   drop: { q: 'Does the drop time depend on the height in a straight line (double the height, double the time)?', options: ['Yes', 'No: double the height takes about 1.4 times as long'], answer: 1, why: 'h = ½gt², so t = √(2h/g): double the height multiplies the time by √2 ≈ 1.4.' },
   pendulum: { q: 'Which changed the period: the length, the mass, or both?', options: ['Only the length', 'Only the mass', 'Both', 'Neither'], answer: 0, why: 'Only the length (and, a little, very big swings). T = 2π√(L/g) has no mass in it.' },
-  spring: { q: 'With a heavier mass on the same spring, the bounces are…', options: ['Quicker', 'Slower', 'The same'], answer: 1, why: 'Slower: T = 2π√(m/k). Four times the mass, twice the period. (A pendulum does not do this, but a spring does!)' },
+  spring: { q: 'With a heavier mass on the same spring, the bounces are…', options: ['Quicker', 'Slower', 'The same'], answer: 1, why: 'Slower: T = 2π√(m/k). Four times the mass, twice the period. (A pendulum does not do this, but a spring does.)' },
   ramp: { q: 'Steeper ramp, bigger acceleration. Which line on a distance-time graph shows steady acceleration?', options: ['A straight line', 'A curve getting steeper', 'A curve getting flatter'], answer: 1, why: 'A curve getting steeper: the ball covers more distance every second. On a velocity-time graph the same motion is a straight sloping line.' },
 };
 
@@ -118,14 +118,14 @@ export const QUESTIONS = [
   { id: 'vel', label: 'Speed vs velocity?' },
   { id: 'acc', label: 'What is acceleration?' },
   { id: 'g', label: 'Why 9.81 m/s²?' },
-  { id: 'mass', label: 'Why does not mass matter?' },
+  { id: 'mass', label: 'Why does mass not matter?' },
   { id: 'shm', label: 'What is simple harmonic motion?' },
   { id: 'graphs', label: 'How do I read the graphs?' },
   { id: 'clock', label: 'How do pendulum clocks work?' },
 ];
 
 export const ANSWERS = {
-  disp: 'Distance is how much ground you cover; displacement is how far you end up from the start, and in which direction. A pendulum swinging to and fro covers lots of distance, but its displacement keeps returning to zero.',
+  disp: 'Distance is how much ground you cover; displacement is how far you end up from the start, and in which direction. A pendulum swinging to and fro covers a great deal of distance, but its displacement keeps returning to zero.',
   vel: 'Speed is how fast; velocity is how fast and in which direction. A ball going up at 5 m/s and coming down at 5 m/s has the same speed but opposite velocities (+5 and −5 m/s).',
   acc: 'The rate velocity changes, in m/s every second (m/s²). A falling ball gains about 9.8 m/s every second. Slowing down and turning are accelerations too.',
   g: 'It is the acceleration Earth’s gravity gives everything near the ground, about 9.81 m/s². It is a little less at the equator and on mountains, and only 1.6 m/s² on the Moon.',

@@ -193,7 +193,7 @@ class Quiz {
     if (s.view === 'done') {
       const right = h.scores.get('me').right;
       ui.text(`Your score: ${right} of ${total}`, { size: 32, weight: 700, color: THEME.accent });
-      ui.text(right === total ? 'Full marks.' : 'Have another go to improve it.', { size: 24, color: THEME.dim });
+      ui.text(right === total ? 'Full marks.' : 'Try again to improve your score.', { size: 24, color: THEME.dim });
       ui.buttons([{ id: 'quiz-again', label: 'Try the Quiz Again', onClick: () => this.openSolo(true) }], { height: 60, size: 24 });
       return;
     }
@@ -203,7 +203,7 @@ class Quiz {
     ui.gap(8);
     ui.buttons(this.optionSpecs(q, s.view === 'asking', s.chosen, s.answer, (i) => this.soloAnswer(i)), { cols: q.type === 'tf' ? 2 : 1, height: q.type === 'tf' ? 90 : 62, size: 25, gap: 10 });
     if (s.view === 'revealed') {
-      ui.text(s.res.right ? 'Right!' : 'Not this time.', { size: 26, weight: 700, color: s.res.right ? THEME.good : THEME.dim });
+      ui.text(s.res.right ? 'Correct.' : 'Not this time.', { size: 26, weight: 700, color: s.res.right ? THEME.good : THEME.dim });
       ui.buttons([{ id: 'quiz-next', label: h.last ? 'See My Score' : 'Next Question', onClick: () => this.soloNext() }], { height: 60, size: 24 });
     } else ui.text('Pick your answer.', { size: 21, color: THEME.dim });
   }

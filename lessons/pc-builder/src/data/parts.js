@@ -63,13 +63,13 @@ export const CASES = {
     name: 'Mid-tower case', short: 'Mid-tower', w: 0.45, h: 0.46, d: 0.21, anchor: [0.195, 0.2],
     boards: ['ATX', 'mATX', 'ITX'], gpuMax: 0.36, coolerMax: 0.165, radiator: 240, psuForms: ['ATX', 'SFX'],
     psu: [0.115, -0.185], bays: [{ size: 3.5, pos: [-0.15, -0.195] }, { size: 3.5, pos: [-0.15, -0.155] }],
-    note: 'Roomy: fits every motherboard size, graphics cards up to 360 mm, coolers up to 165 mm and a 240 mm liquid-cooling radiator.',
+    note: 'Spacious: fits every motherboard size, graphics cards up to 360 mm, coolers up to 165 mm and a 240 mm liquid-cooling radiator.',
   },
   full: {
     name: 'Full-tower case', short: 'Full tower', w: 0.5, h: 0.52, d: 0.23, anchor: [0.22, 0.23],
     boards: ['ATX', 'mATX', 'ITX'], gpuMax: 0.42, coolerMax: 0.185, radiator: 360, psuForms: ['ATX'],
     psu: [0.14, -0.215], bays: [{ size: 3.5, pos: [-0.17, -0.225] }, { size: 3.5, pos: [-0.17, -0.185] }, { size: 2.5, pos: [-0.17, -0.145] }],
-    note: 'Huge: fits the longest graphics cards, the tallest coolers and a 360 mm radiator. Its power-supply mount is full ATX size only.',
+    note: 'Very large: fits the longest graphics cards, the tallest coolers and a 360 mm radiator. Its power-supply mount is full ATX size only.',
   },
   compact: {
     name: 'Compact Micro-ATX case', short: 'Compact', w: 0.38, h: 0.39, d: 0.2, anchor: [0.16, 0.165],
@@ -81,7 +81,7 @@ export const CASES = {
     name: 'Mini-ITX case', short: 'Mini-ITX', w: 0.34, h: 0.26, d: 0.19, anchor: [0.14, 0.1],
     boards: ['ITX'], gpuMax: 0.21, coolerMax: 0.07, radiator: 0, psuForms: ['SFX'],
     psu: [-0.1, 0.06], bays: [{ size: 2.5, pos: [-0.1, -0.09] }],
-    note: 'Tiny: Mini-ITX boards only, short graphics cards, low coolers, a compact SFX power supply and one small 2.5-inch bay.',
+    note: 'Very small: Mini-ITX boards only, short graphics cards, low coolers, a compact SFX power supply and one small 2.5-inch bay.',
   },
 };
 

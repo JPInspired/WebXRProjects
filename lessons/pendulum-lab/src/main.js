@@ -204,7 +204,7 @@ class App extends LessonApp {
     this.state.runs.push({ L: p.L, n: w.n, t: w.t, T, gate, g: p.g, where: r.target });
     sound.correct();
     const theory = periodSmall(p.L, p.g);
-    this.explain({ kicker: 'RESULT', title: `${w.n} swings in ${w.t.toFixed(2)} s: T = ${T.toFixed(3)} s`, text: `${gate ? `The light gate measured ${gate.toFixed(3)} s: you were ${Math.abs(T - gate) / gate < 0.02 ? 'very close' : `${(Math.abs(T - gate) / gate * 100).toFixed(0)}% out (reaction time!)`}. ` : ''}${this.state.level === 'advanced' ? `Theory: 2π√(L/g) = ${theory.toFixed(3)} s. ` : ''}Now change the length and time it again.` });
+    this.explain({ kicker: 'RESULT', title: `${w.n} swings in ${w.t.toFixed(2)} s: T = ${T.toFixed(3)} s`, text: `${gate ? `The light gate measured ${gate.toFixed(3)} s: you were ${Math.abs(T - gate) / gate < 0.02 ? 'very close' : `${(Math.abs(T - gate) / gate * 100).toFixed(0)}% out (reaction time)`}. ` : ''}${this.state.level === 'advanced' ? `Theory: 2π√(L/g) = ${theory.toFixed(3)} s. ` : ''}Now change the length and time it again.` });
     this.state.gateShown = true;
   }
 

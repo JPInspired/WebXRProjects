@@ -71,7 +71,7 @@ export const QUESTIONS = [
   { id: 'board', label: 'Why a motherboard?' },
   { id: 'boot', label: 'What happens at power on?' },
   { id: 'gpu', label: 'Do I need a graphics card?' },
-  { id: 'fit', label: 'Why do not all parts fit?' },
+  { id: 'fit', label: 'Why do some parts not fit?' },
 ];
 
 export const ANSWERS = {

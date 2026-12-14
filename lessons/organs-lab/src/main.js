@@ -85,7 +85,7 @@ class App extends LessonApp {
       notes: ['Sticky notes', 'Pick an organ and what it does in Activity, then stick the pair on the class board. Do you agree with everyone else’s?'],
       build: ['Build the body', this.state.level === 'advanced'
         ? 'No names this time: work out each organ from its shape and put it where it belongs. Press “Check my body” on the left when you are ready.'
-        : 'Pick up each organ from the desk and put it in its place in your skeleton. It snaps in when you are close. Stuck? Press its name in Activity for a hint.'],
+        : 'Pick up each organ from the desk and put it in its place in your skeleton. It snaps in when you are close. If you need help, press its name in Activity for a hint.'],
       functions: ['What does each organ do?', 'Drag each function card from the desk onto the dashed spot whose line points to the organ that does that job (or straight onto the organ).'],
       systems: ['Body systems', 'Your skeleton is complete. Each system lights up in turn: what does it do, and what does it need from the others?'],
     }[mode];

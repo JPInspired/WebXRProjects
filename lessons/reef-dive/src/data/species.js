@@ -84,7 +84,7 @@ export const SPECIES = {
   cucumber: {
     name: 'Sea cucumber', sci: 'Holothuria spp.', group: 'echinoderm', trophic: 2, role: 'Detritivore',
     length: 0.35, move: 'crawl', count: 2, eats: [],
-    about: 'Hoovers up sand, digests the organic matter (detritus) and returns cleaner sand and nutrients. Its digestion also releases carbonate that slightly offsets local acidification.',
+    about: 'Sweeps up sand, digests the organic matter (detritus) and returns cleaner sand and nutrients. Its digestion also releases carbonate that slightly offsets local acidification.',
     adapt: 'Can expel sticky threads or even its internal organs to escape a predator, then regrow them.',
   },
   octopus: {

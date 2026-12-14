@@ -116,13 +116,13 @@ class App extends LessonApp {
     if (this.kit.cut) this.kit.retie();
     this.kit.setBall(g);
     sound.snap();
-    this.explain({ title: `${g} g ball tied on`, text: 'Spin it up and keep the clip in place, then time 10 turns. Is it faster or slower than before?' });
+    this.explain({ title: `${g} g ball tied on`, text: 'Start the ball spinning and keep the clip in place, then time 10 turns. Is it faster or slower than before?' });
   }
 
   chooseLength(L) {
     this.kit.setLength(L);
     sound.tap();
-    this.explain({ title: `String length ${L.toFixed(1)} m`, text: 'The clip now marks a circle of this radius. Spin it up again and keep the clip just below the tube.' });
+    this.explain({ title: `String length ${L.toFixed(1)} m`, text: 'The clip now marks a circle of this radius. Start it spinning again and keep the clip just below the tube.' });
   }
 
   chooseHanging(M) {
@@ -187,7 +187,7 @@ class App extends LessonApp {
       return;
     }
     if (!k.cutString()) {
-      this.explain({ kicker: 'NOT YET', title: 'Spin It First', text: 'Get the ball going around (press Faster, or swirl it), then cut the string.' });
+      this.explain({ kicker: 'NOT YET', title: 'Start It Spinning First', text: 'Get the ball going around (press Faster, or swirl it), then cut the string.' });
       return;
     }
     this.markDone('ball');

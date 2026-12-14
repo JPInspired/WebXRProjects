@@ -24,7 +24,7 @@ export function questionsFor(state) {
     ];
   } else if (state.mode === 'reactions') {
     qs = [
-      { id: 'conserve', label: 'Why cannot I bin atoms?' },
+      { id: 'conserve', label: 'Why can atoms not be thrown away?' },
       { id: 'exo', label: 'Exo- or endothermic?' },
       { id: 'spark', label: 'Why does it need a spark?' },
       { id: 'heat', label: 'Where does the heat come from?' },
@@ -54,7 +54,7 @@ export function questionsFor(state) {
       { id: 'trend', label: 'Why do sizes change?' },
       { id: 'mass', label: 'Where is the mass?' },
       { id: 'window', label: 'How far is the edge?' },
-      { id: 'touch', label: 'Why cannot I walk through walls?' },
+      { id: 'touch', label: 'Why can I not walk through walls?' },
     ];
   }
   if (remote) qs.push({ id: 'ai', label: 'Ask AI About This' });

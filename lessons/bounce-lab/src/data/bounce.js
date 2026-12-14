@@ -55,7 +55,7 @@ export const PREDICTIONS = [
   {
     name: 'Height',
     q: 'A tennis ball dropped from 1 m bounces back to 60 cm. Dropped from 2 m, it will bounce back to about…',
-    options: ['60 cm', 'a bit under 1.2 m', '2 m', '1 m'],
+    options: ['60 cm', 'slightly under 1.2 m', '2 m', '1 m'],
     answer: 1,
     why: 'A little under double: about 1.1 m. The ball keeps about the same share of its height each time. It is a little less from higher up because a harder impact squashes a soft ball more, and more energy is lost.',
   },
@@ -82,7 +82,7 @@ export const QUESTIONS = [
   { id: 'energy', label: 'Where does the energy go?' },
   { id: 'momentum', label: 'What is momentum?' },
   { id: 'never', label: 'Why never higher?' },
-  { id: 'air', label: 'Why is ping-pong odd?' },
+  { id: 'air', label: 'Why does a ping-pong ball behave differently?' },
   { id: 'repeat', label: 'Why repeat and average?' },
   { id: 'anomaly', label: 'What is an anomaly?' },
   { id: 'real', label: 'Where is this used?' },

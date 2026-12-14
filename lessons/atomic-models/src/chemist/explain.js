@@ -30,7 +30,7 @@ export function atomChange(before, after) {
   const out = [];
   if (before.p !== after.p) {
     if (!b.element) out.push(`With no protons left there is no element at all.`);
-    else if (!a.element) out.push(`One proton makes it ${b.element.name}!`);
+    else if (!a.element) out.push(`One proton makes it ${b.element.name}.`);
     else out.push(`It was ${a.element.name} — now it is ${b.element.name}, because the number of protons changed.`);
   } else if (before.n !== after.n && b.element) {
     out.push(`Now ${b.isotopeName}: the same element, a different isotope. ${b.stability}.`);
@@ -82,7 +82,7 @@ export function atomPicked(sym, used, fromTray) {
 
 export function bondBroken(a, b, order) {
   const e = bondEnergy(a, b, order);
-  const feel = e >= 700 ? ' Did you feel how hard that was? It is one of the strongest bonds there is.' : e && e < 260 ? ' That one gave way easily — it is a weak bond.' : '';
+  const feel = e >= 700 ? ' That bond was difficult to break. It is one of the strongest bonds there is.' : e && e < 260 ? ' That one gave way easily — it is a weak bond.' : '';
   return {
     title: `Bond broken: ${a}${SYMBOL[order]}${b}`,
     text: `A covalent bond is a pair of electrons shared by two atoms${order > 1 ? ` (a ${BOND_NAMES[order]} bond shares ${order} pairs)` : ''}. Pulling them apart takes energy${e ? ` — about ${e} kJ per mole` : ''}.${feel} Each atom now has a free bonding site again.`,
@@ -165,11 +165,11 @@ export { KNOWN };
 
 export const FORCES = {
   proton: {
-    title: 'Feel that push?',
+    title: 'Notice the Push',
     text: 'The nucleus is positive and so is your proton — like charges repel. Push it all the way in: once it touches, the strong nuclear force (far stronger, but only over tiny distances) grabs it.',
   },
   electron: {
-    title: 'Feel the pull?',
+    title: 'Notice the Pull',
     text: 'Opposite charges attract: the positive nucleus pulls on your negative electron. That attraction is what keeps electrons in their shells.',
   },
   neutron: {
