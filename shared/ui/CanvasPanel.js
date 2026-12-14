@@ -4,25 +4,45 @@ import * as THREE from 'three';
 // The same panel works with a mouse, touch, XR controllers and hand pinches:
 // whatever ray hits it gives us a UV coordinate, which we map to a button.
 
-// The house style (one look for every panel in every lesson). STYLE.enabled = false goes back to the plain
-// panels of v2.1: flat background, white hover outline, no fade-in, no tidy-up of button sizes.
-export const STYLE = { enabled: true };
-
-export const THEME = {
-  bg: 'rgba(14, 18, 32, 0.9)',
-  bgTop: 'rgba(30, 37, 66, 0.94)', // the panel's background shades from this at the top…
-  bgBottom: 'rgba(11, 14, 27, 0.94)', // …to this at the bottom
-  border: 'rgba(124, 140, 255, 0.55)',
-  text: '#eef1ff',
-  dim: '#a3abd1',
-  accent: '#9aa8ff',
-  btn: '#252e50',
-  btnHover: '#36427a',
-  btnActive: '#5b6cff',
-  btnDisabled: '#1a2038',
-  box: 'rgba(91, 108, 255, 0.14)',
-  good: '#7ee2a8',
+// The house style: the website's look, by day (warm paper, navy ink, one vermilion accent) and by night (deep navy,
+// cream, amber). Square corners, hard offset shadow, serif headings, buttons with a slanted end. The panels follow the
+// website's day and night switch (data-theme on the page); THEME changes in place, so lessons read it when they draw.
+const THEMES = {
+  light: {
+    bg: '#f4f0e8', bg2: '#ebe5d8', surface: '#ffffff', text: '#122147', dim: '#4a5473', faint: '#8a90a6',
+    line: 'rgba(18, 33, 71, 0.2)', edge: '#122147', shade: '#122147', brand: '#d9402a', accent: '#bd341e',
+    fill: '#122147', on: '#f4f0e8', hover: '#d9402a', onHover: '#ffffff',
+    box: '#ffffff', good: '#1d6b3f', warn: '#8a5a00', bad: '#b3261e', info: '#2459a6', well: '#ffffff',
+  },
+  dark: {
+    bg: '#0a1128', bg2: '#0e1733', surface: '#111c3d', text: '#f1e9d6', dim: '#b9bac6', faint: '#6d7390',
+    line: 'rgba(241, 233, 214, 0.2)', edge: 'rgba(241, 233, 214, 0.45)', shade: 'rgba(242, 169, 59, 0.55)', brand: '#f2a93b', accent: '#f2a93b',
+    fill: '#f2a93b', on: '#0a1128', hover: '#f1e9d6', onHover: '#0a1128',
+    box: '#111c3d', good: '#72d39b', warn: '#ffd166', bad: '#ff8a80', info: '#86b4ff', well: '#0e1733',
+  },
 };
+const themeName = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+export const THEME = { ...THEMES[themeName()] };
+
+const SANS = 'Roboto, system-ui, sans-serif';
+const SERIF = '"Source Serif 4", Georgia, serif';
+export const font = (size, weight = 400) => `${weight} ${size}px ${SANS}`;
+const serif = (size) => `700 ${size}px ${SERIF}`;
+
+const panels = new Set(); // every panel there is, to draw again when the theme changes or the fonts arrive
+const redrawAll = () => { Object.assign(THEME, THEMES[themeName()]); for (const p of panels) p.redraw(); };
+new MutationObserver(redrawAll).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+Promise.all([document.fonts.load(font(20)), document.fonts.load(font(20, 500)), document.fonts.load(font(20, 700)), document.fonts.load(serif(20))]).then(redrawAll);
+
+/** A data colour (a flame, a curve) made dark enough to read on the day panels. */
+export const ink = (color) => (themeName() === 'dark' ? color : `color-mix(in srgb, ${color} 55%, black)`);
+
+/** The lesson's subject, as its start screen names it: { name, color } (or null). */
+function subject() {
+  const el = document.querySelector('#overlay .eyebrow[data-subject]');
+  if (!el) return null;
+  return { name: el.textContent.trim(), color: getComputedStyle(document.documentElement).getPropertyValue(`--${el.dataset.subject}`).trim() };
+}
 
 const PRESS_MS = 170; // how long a pressed button shows as pressed
 const APPEAR_MS = 220; // how long a panel takes to fade in
@@ -44,13 +64,12 @@ export const panelFrame = () => {
   }
 };
 
-const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
-export const font = (size, weight = 400) => `${weight} ${size}px ${FONT}`;
-
-/** House style: one text size for a given button height, the same in every lesson (long labels still shrink to fit). */
+/** One text size for a given button height, the same in every lesson (long labels still shrink to fit). */
 const labelSize = (height) => Math.round(Math.min(30, Math.max(18, height * 0.4)));
 
 const SCROLLBAR_W = 58; // width of the scroll buttons (canvas px)
+const SHADOW = 10; // the panel's hard shadow, to the right and below (canvas px)
+const FOOTER_H = 84; // the bar of menu words along the bottom of a panel that has one
 
 export function roundRect(ctx, x, y, w, h, r) {
   r = Math.min(r, w / 2, h / 2);
@@ -95,12 +114,13 @@ export class CanvasPanel {
     this.onResize = null;
     this.pressed = null; // { id, t }: the button just pressed (drawn pressed in for a moment)
     this.doneAt = 0; // when a task finished: the panel's border glows green for a few seconds
+    this.footer = null; // () => [{ id, label, onClick, active, alert, end }]: menu words along the bottom edge
     this.pxPerMeter = pxPerMeter;
-    // House style: a panel fades in over a moment whenever it appears (it was hidden, or is new).
+    panels.add(this);
+    // a panel fades in over a moment whenever it appears (it was hidden, or is new).
     this.seenFrame = -9;
     this.shownAt = 0;
     this.mesh.onBeforeRender = () => {
-      if (!STYLE.enabled) return;
       const now = performance.now();
       if (frame - this.seenFrame > 1) this.shownAt = now; // not drawn last frame: it has just appeared
       this.seenFrame = frame;
@@ -155,69 +175,45 @@ export class CanvasPanel {
     return true;
   }
 
+  /** For a panel that is thrown away: frees its texture and stops redrawing it. */
+  dispose() {
+    panels.delete(this);
+    glowing.delete(this);
+    clearTimeout(this.pressTimer);
+    this.texture.dispose();
+    this.mesh.geometry.dispose();
+    this.mesh.material.dispose();
+  }
+
   redraw() {
     const { ctx, canvas } = this;
-    const W = canvas.width;
-    const H = this.fit ? this.shownPx : canvas.height;
-    ctx.clearRect(0, 0, W, canvas.height);
-    roundRect(ctx, 4, 4, W - 8, H - 8, 36);
-    if (STYLE.enabled) {
-      // shaded from a lighter top to a deeper bottom, with a soft sheen along the top edge
-      const bg = ctx.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, THEME.bgTop);
-      bg.addColorStop(Math.min(1, 260 / H), 'rgba(18, 23, 42, 0.93)');
-      bg.addColorStop(1, THEME.bgBottom);
-      ctx.fillStyle = bg;
-      ctx.fill();
-      const edge = ctx.createLinearGradient(0, 0, 0, H);
-      edge.addColorStop(0, 'rgba(150, 165, 255, 0.85)');
-      edge.addColorStop(1, 'rgba(110, 125, 240, 0.35)');
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = edge;
-      ctx.stroke();
-      ctx.save();
-      roundRect(ctx, 10, 10, W - 20, H - 20, 30);
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
-      ctx.stroke();
-      ctx.restore();
-    } else {
-      ctx.fillStyle = THEME.bg;
-      ctx.fill();
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = THEME.border;
-      ctx.stroke();
-    }
-    const done = this.doneGlow;
-    if (done > 0) {
-      ctx.save();
-      ctx.globalAlpha = done;
-      ctx.lineWidth = 7;
-      ctx.strokeStyle = THEME.good;
-      ctx.shadowColor = THEME.good;
-      ctx.shadowBlur = 18;
-      roundRect(ctx, 6, 6, W - 12, H - 12, 34);
-      ctx.stroke();
-      ctx.restore();
-    }
+    const W = canvas.width - SHADOW;
+    const H = (this.fit ? this.shownPx : canvas.height) - SHADOW;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = THEME.shade;
+    ctx.fillRect(SHADOW, SHADOW, W, H);
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = THEME.bg;
+    ctx.fillRect(0, 0, W, H);
     this.buttons = [];
     this.hints = []; // how-to sentences the lesson left out of the panel (ui.hint): the Activity / Help card shows them
-    if (!this.builder) {
-      this.texture.needsUpdate = true;
-      return;
+    const footH = this.footer ? FOOTER_H : 0;
+    let contentH = 0;
+    if (this.builder) {
+      // draw the content shifted up by the scroll amount, clipped to the panel (above the footer)
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, W, H - footH);
+      ctx.clip();
+      ctx.translate(0, -this.scroll);
+      const ui = new PanelDrawer(this);
+      if (this.maxScroll > 0) ui.scrollbarRoom = SCROLLBAR_W; // keep content clear of the scrollbar
+      this.builder(ui);
+      ctx.restore();
+      contentH = ui.y + 24 + footH + SHADOW;
     }
-    // draw the content shifted up by the scroll amount, clipped to the panel
-    ctx.save();
-    roundRect(ctx, 6, 6, W - 12, H - 12, 34);
-    ctx.clip();
-    ctx.translate(0, -this.scroll);
-    const ui = new PanelDrawer(this);
-    if (this.maxScroll > 0) ui.scrollbarRoom = SCROLLBAR_W; // keep content clear of the scrollbar
-    this.builder(ui);
-    ctx.restore();
     // how tall was it? (content below the panel's bottom edge needs scrolling)
-    const contentH = ui.y + 24;
-    if (this.fit) {
+    if (this.fit && this.builder) {
       const want = Math.round(Math.max(this.fit, Math.min(canvas.height, contentH + this.scroll)));
       if (Math.abs(want - this.shownPx) > 2) {
         this.applyFit(want);
@@ -225,7 +221,7 @@ export class CanvasPanel {
         return;
       }
     }
-    const max = Math.max(0, Math.round(contentH - H));
+    const max = Math.max(0, Math.round(contentH - H - SHADOW));
     const needsBar = max > 0;
     if (needsBar !== this.maxScroll > 0 || Math.min(this.scroll, max) !== this.scroll) {
       // first time it overflows (content is re-laid out narrower), or it got shorter: draw again
@@ -235,37 +231,81 @@ export class CanvasPanel {
       return;
     }
     this.maxScroll = max;
-    if (needsBar) this.drawScrollbar(contentH);
+    if (needsBar) this.drawScrollbar(contentH, H - footH);
+    if (this.footer) this.drawFooter(W, H);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = THEME.edge;
+    ctx.strokeRect(1.5, 1.5, W - 3, H - 3);
+    const done = this.doneGlow;
+    if (done > 0) {
+      ctx.save();
+      ctx.globalAlpha = done;
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = THEME.good;
+      ctx.strokeRect(4, 4, W - 8, H - 8);
+      ctx.restore();
+    }
     this.texture.needsUpdate = true;
   }
 
-  drawScrollbar(contentH) {
+  /** The menu words along the bottom: the chosen one underlined; an `end` one sits at the right with an arrow. */
+  drawFooter(W, H) {
     const { ctx } = this;
-    const W = this.canvas.width;
-    const H = this.shownPx;
+    const y = H - FOOTER_H;
+    ctx.fillStyle = THEME.bg2;
+    ctx.fillRect(0, y, W, FOOTER_H);
+    ctx.fillStyle = THEME.edge;
+    ctx.fillRect(0, y, W, 3);
+    const items = this.footer();
+    const pad = 22; // each side of a word, inside its hit area
+    let size = 26;
+    const width = (it) => ctx.measureText(it.label).width + pad * 2 + (it.end ? 22 : 0);
+    const total = () => items.reduce((n, it) => n + width(it), 0);
+    ctx.font = font(size, 500);
+    while (size > 18 && total() > W - 36) ctx.font = font(--size, 500);
+    let x = 18;
+    for (const it of items) {
+      const w = width(it);
+      const bx = it.end ? W - 18 - w : x;
+      const hover = this.hoverId === it.id;
+      if (hover) {
+        ctx.fillStyle = THEME.hover;
+        ctx.fillRect(bx, y + 10, w, FOOTER_H - 20);
+      }
+      ctx.font = font(size, it.active ? 700 : 500);
+      ctx.fillStyle = hover ? THEME.onHover : it.end && !it.active ? THEME.dim : THEME.text;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      ctx.fillText(it.label, bx + pad, y + FOOTER_H / 2 + 2);
+      if (it.end) triangle(ctx, bx + w - pad - 10, y + FOOTER_H / 2 + 1, 11);
+      if (it.active && !hover) {
+        ctx.fillStyle = THEME.brand;
+        ctx.fillRect(bx + pad, y + FOOTER_H - 22, w - pad * 2 - (it.end ? 22 : 0), 5);
+      }
+      if (it.alert) {
+        ctx.fillStyle = THEME.brand;
+        ctx.fillRect(bx + w - pad + 2, y + 24, 12, 12);
+      }
+      this.buttons.push({ id: it.id, x: bx, y, w, h: FOOTER_H, onClick: it.onClick, disabled: false, fixed: true });
+      if (!it.end) x += w;
+    }
+    ctx.textBaseline = 'top';
+  }
+
+  drawScrollbar(contentH, H) {
+    const { ctx } = this;
+    const W = this.canvas.width - SHADOW;
     const x = W - SCROLLBAR_W - 14;
     const btn = SCROLLBAR_W;
-    // soft fade where content continues above / below
-    const fade = (y0, y1) => {
-      const g = ctx.createLinearGradient(0, y0, 0, y1);
-      g.addColorStop(0, 'rgba(14,18,32,0)');
-      g.addColorStop(1, 'rgba(14,18,32,0.95)');
-      ctx.fillStyle = g;
-      ctx.fillRect(8, Math.min(y0, y1), x - 16, Math.abs(y1 - y0));
-    };
-    if (this.scroll < this.maxScroll) fade(H - 90, H - 8);
-    if (this.scroll > 0) fade(90, 8);
     // track and thumb
     const top = 18 + btn + 10;
     const bottom = H - 18 - btn - 10;
-    roundRect(ctx, x + btn / 2 - 6, top, 12, bottom - top, 6);
-    ctx.fillStyle = 'rgba(255,255,255,0.08)';
-    ctx.fill();
+    ctx.fillStyle = THEME.line;
+    ctx.fillRect(x + btn / 2 - 5, top, 10, bottom - top);
     const thumbH = Math.max(50, ((bottom - top) * H) / contentH);
     const thumbY = top + ((bottom - top - thumbH) * this.scroll) / this.maxScroll;
-    roundRect(ctx, x + btn / 2 - 6, thumbY, 12, thumbH, 6);
-    ctx.fillStyle = THEME.accent;
-    ctx.fill();
+    ctx.fillStyle = THEME.brand;
+    ctx.fillRect(x + btn / 2 - 5, thumbY, 10, thumbH);
     // ▲ ▼ buttons (work with every kind of input)
     const page = H * 0.6;
     const drawer = new PanelDrawer(this);
@@ -280,6 +320,7 @@ export class CanvasPanel {
     // the scroll buttons stay put; everything else moves with the scroll
     const fixed = this.buttons.find((b) => b.fixed && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
     if (fixed) return fixed;
+    if (this.footer && y >= this.shownPx - SHADOW - FOOTER_H) return null; // nothing scrolled under the footer
     const cy = y + this.scroll;
     return this.buttons.find((b) => !b.fixed && x >= b.x && x <= b.x + b.w && cy >= b.y && cy <= b.y + b.h) || null;
   }
@@ -316,13 +357,32 @@ export class CanvasPanel {
   }
 }
 
+function triangle(ctx, x, y, s) {
+  ctx.beginPath();
+  ctx.moveTo(x, y - s * 0.7);
+  ctx.lineTo(x + s, y);
+  ctx.lineTo(x, y + s * 0.7);
+  ctx.fill();
+}
+
+/** A button with slanted ends, the shape of the website's buttons. */
+function slant(ctx, x, y, w, h) {
+  const k = Math.min(16, h * 0.25);
+  ctx.beginPath();
+  ctx.moveTo(x + k, y);
+  ctx.lineTo(x + w, y);
+  ctx.lineTo(x + w - k, y + h);
+  ctx.lineTo(x, y + h);
+  ctx.closePath();
+}
+
 /** Simple top-to-bottom layout helper handed to panel builders. */
 class PanelDrawer {
   constructor(panel) {
     this.panel = panel;
     this.ctx = panel.ctx;
-    this.W = panel.canvas.width;
-    this.H = panel.canvas.height;
+    this.W = panel.canvas.width - SHADOW;
+    this.H = panel.canvas.height - SHADOW;
     this.pad = 40;
     this.y = 40;
     this.auto = 0;
@@ -360,27 +420,42 @@ class PanelDrawer {
   }
 
   title(text, { size = 50, color = THEME.text } = {}) {
-    this.text(text, { size, weight: 700, color });
+    const { ctx } = this;
+    ctx.font = serif(size);
+    ctx.fillStyle = color;
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'left';
+    for (const line of this.wrap(text, this.contentWidth)) {
+      ctx.fillText(line, this.pad, this.y);
+      this.y += size * 1.2;
+    }
+    this.gap(4);
   }
 
+  /** Small spaced capitals in the accent colour, with a rule to the right edge. */
   heading(text, { size = 30 } = {}) {
-    this.gap(6);
-    const y = this.y;
-    this.text(text.toUpperCase(), { size, weight: 700, color: THEME.accent });
-    if (STYLE.enabled) {
-      // a fine rule from the end of the heading to the right edge
-      const { ctx } = this;
-      ctx.font = font(size, 700);
-      const end = this.pad + Math.min(ctx.measureText(text.toUpperCase()).width, this.contentWidth) + 18;
-      if (this.y - y < size * 1.5 && end < this.right - 30) {
-        const g = ctx.createLinearGradient(end, 0, this.right, 0);
-        g.addColorStop(0, 'rgba(154, 168, 255, 0.35)');
-        g.addColorStop(1, 'rgba(154, 168, 255, 0)');
-        ctx.fillStyle = g;
-        ctx.fillRect(end, y + size * 0.55, this.right - end, 2);
-      }
+    const { ctx } = this;
+    const s = Math.round(size * 0.78);
+    const label = text.toUpperCase();
+    this.gap(8);
+    ctx.save();
+    ctx.letterSpacing = '2px';
+    ctx.font = font(s, 700);
+    ctx.fillStyle = THEME.accent;
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'left';
+    const lines = this.wrap(label, this.contentWidth);
+    for (const line of lines) {
+      ctx.fillText(line, this.pad, this.y);
+      this.y += s * 1.35;
     }
-    this.gap(2);
+    const end = this.pad + ctx.measureText(label).width + 16;
+    if (lines.length === 1 && end < this.right - 30) {
+      ctx.fillStyle = THEME.line;
+      ctx.fillRect(end, this.y - s * 0.82, this.right - end, 2);
+    }
+    ctx.restore();
+    this.gap(8);
   }
 
   text(str, { size = 30, weight = 400, color = THEME.text, lineHeight = 1.32, x = this.pad, width = this.contentWidth } = {}) {
@@ -411,182 +486,215 @@ class PanelDrawer {
     this.y += size * 1.4;
   }
 
-  /** Text in a tinted rounded box. */
+  /** Text in a box with the accent down its left edge. */
   box(str, { size = 28, color = THEME.text } = {}) {
     const { ctx } = this;
     ctx.font = font(size, 400);
     const inner = this.contentWidth - 48;
-    const lines = this.wrap(str, inner);
-    const h = lines.length * size * 1.32 + 40;
-    roundRect(ctx, this.pad, this.y, this.contentWidth, h, 20);
+    const h = this.wrap(str, inner).length * size * 1.32 + 40;
     ctx.fillStyle = THEME.box;
-    ctx.fill();
-    if (STYLE.enabled) {
-      // an accent stripe down the left edge
-      ctx.save();
-      ctx.clip();
-      ctx.fillStyle = 'rgba(123, 136, 255, 0.7)';
-      ctx.fillRect(this.pad, this.y, 6, h);
-      ctx.restore();
-    }
+    ctx.fillRect(this.pad, this.y, this.contentWidth, h);
+    ctx.fillStyle = THEME.brand;
+    ctx.fillRect(this.pad, this.y, 7, h);
     const y0 = this.y;
     this.y += 20;
     this.text(str, { size, color, x: this.pad + 24, width: inner });
     this.y = y0 + h + 12;
   }
 
-  button({ id, label, onClick, active = false, disabled = false, color = null, pill = false }, x, y, w, h, size) {
+  /**
+   * One button. look: 'cell' (square, in a grid), 'slant' (on its own). tone: 'good' or 'danger'; color: a quiz answer’s own colour.
+   * The chosen one (active) is filled; the one pointed at is filled in the accent.
+   */
+  button({ id, label, onClick, active = false, disabled = false, tone = null, color = null, look = 'cell' }, x, y, w, h, size) {
     const { ctx } = this;
     id = id ?? `auto-${this.auto++}`;
     const hover = this.panel.hoverId === id && !disabled;
     const pressed = this.panel.pressed?.id === id && !disabled;
-    // pressed: pushed in a little (2 px lower, a touch smaller and darker)
     const inset = pressed ? 3 : 0;
-    x += inset; y += inset + 1; w -= inset * 2; h -= inset * 2;
-    if (!disabled && !pressed) {
-      // a soft shadow under the button, so it looks pressable
-      roundRect(ctx, x, y + 3, w, h, pill ? h / 2 : 16);
-      ctx.fillStyle = 'rgba(0,0,0,0.28)';
-      ctx.fill();
-    }
-    roundRect(ctx, x, y, w, h, pill ? h / 2 : 16);
-    ctx.fillStyle = disabled ? THEME.btnDisabled : active ? THEME.btnActive : hover ? THEME.btnHover : (color || THEME.btn);
-    if (STYLE.enabled && !disabled && (active || hover)) {
-      // lit from within: a soft glow of its own colour around it
-      ctx.save();
-      ctx.shadowColor = active ? 'rgba(110, 125, 255, 0.75)' : 'rgba(140, 155, 255, 0.45)';
-      ctx.shadowBlur = active ? 18 : 12;
-      ctx.fill();
-      ctx.restore();
-    } else ctx.fill();
-    if (STYLE.enabled && !disabled && active) {
-      const g = ctx.createLinearGradient(0, y, 0, y + h);
-      g.addColorStop(0, '#7b88ff');
-      g.addColorStop(1, '#4b5cf0');
-      ctx.fillStyle = g;
-      ctx.fill();
-    }
-    if (!disabled) {
-      // light from above: brighter at the top edge
-      const g = ctx.createLinearGradient(0, y, 0, y + h);
-      g.addColorStop(0, pressed ? 'rgba(0,0,0,0.18)' : 'rgba(255,255,255,0.12)');
-      g.addColorStop(0.5, 'rgba(255,255,255,0)');
-      ctx.fillStyle = g;
-      ctx.fill();
-    }
-    if (active && !disabled) {
-      ctx.save();
-      ctx.shadowColor = THEME.btnActive;
-      ctx.shadowBlur = 14;
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
-      ctx.stroke();
-      ctx.restore();
-    }
-    if (hover) {
-      ctx.lineWidth = STYLE.enabled ? 2.5 : 3;
-      ctx.strokeStyle = STYLE.enabled ? 'rgba(255, 255, 255, 0.8)' : '#ffffff';
-      ctx.stroke();
-    }
-    x -= inset; y -= inset + 1; w += inset * 2; h += inset * 2;
+    const toned = color ?? (tone === 'danger' ? THEME.bad : tone === 'good' ? THEME.good : null);
+    const shape = () => {
+      if (look === 'slant') slant(ctx, x + inset + 1, y + inset + 1, w - inset * 2 - 2, h - inset * 2 - 2);
+      else {
+        ctx.beginPath();
+        ctx.rect(x + inset + 1, y + inset + 1, w - inset * 2 - 2, h - inset * 2 - 2);
+      }
+    };
+    const filled = !disabled && (active || hover || toned);
+    const chosen = color && active; // a chosen quiz answer keeps its colour, ringed
+    shape();
+    ctx.fillStyle = disabled ? THEME.bg2 : hover && !color ? THEME.hover : toned ?? (active ? THEME.fill : look === 'slant' ? THEME.bg : THEME.surface);
+    ctx.fill();
+    ctx.lineWidth = chosen || (color && hover) ? 6 : 2;
+    ctx.strokeStyle = chosen || (color && hover) ? THEME.text : filled ? ctx.fillStyle : disabled ? THEME.line : THEME.edge;
+    ctx.stroke();
     let s = size;
-    ctx.font = font(s, 600);
-    while (s > 16 && ctx.measureText(label).width > w - 20) {
-      s -= 1;
-      ctx.font = font(s, 600);
-    }
-    ctx.fillStyle = disabled ? '#5c6488' : THEME.text;
+    ctx.font = font(s, filled ? 700 : 500);
+    while (s > 16 && ctx.measureText(label).width > w - 28) ctx.font = font(--s, filled ? 700 : 500);
+    ctx.fillStyle = disabled ? THEME.faint : hover && !color ? THEME.onHover : toned ? '#ffffff' : active ? THEME.on : THEME.text;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(label, x + w / 2, y + h / 2 + 1);
+    ctx.fillText(label, x + w / 2, y + h / 2 + 2);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     this.panel.buttons.push({ id, x, y, w, h, onClick, disabled, fixed: this.fixed });
   }
 
   /**
-   * The panel's title with small round icon buttons on the right (e.g. ⚙ settings, × close).
+   * A list of choices, one per row, like a contents page. A label starting "1. " or "A   " has that mark in a box.
+   * The chosen row is lifted, with the accent down its left edge. Long labels wrap.
+   */
+  list(specs, { height = 58, size = 24 } = {}) {
+    const { ctx } = this;
+    if (this.y === this.listEnd) this.y -= 12; // straight after another list: one list
+    for (const spec of specs) {
+      const id = spec.id ?? `auto-${this.auto++}`;
+      const hover = this.panel.hoverId === id && !spec.disabled;
+      const [, mark = null, label] = /^(?:(\d{1,2}|[A-F])(?:\.\s+|\s{2,}))?([\s\S]*)$/.exec(spec.label);
+      const tx = this.pad + (mark ? 58 : 16);
+      const weight = spec.active ? 700 : 400;
+      ctx.font = font(size, weight);
+      const lines = this.wrap(label, this.right - tx - 34);
+      const h = Math.max(height, lines.length * size * 1.25 + 20);
+      const x = this.pad - 12;
+      const w = this.contentWidth + 24;
+      const toned = spec.tone === 'danger' ? THEME.bad : spec.tone === 'good' ? THEME.good : null;
+      if (hover || spec.active || toned) {
+        ctx.fillStyle = hover ? THEME.hover : THEME.surface;
+        ctx.fillRect(x, this.y, w, h);
+      }
+      if (!hover && (spec.active || toned)) {
+        ctx.fillStyle = toned ?? THEME.brand;
+        ctx.fillRect(x, this.y, 7, h);
+      }
+      const color = spec.disabled ? THEME.faint : hover ? THEME.onHover : THEME.text;
+      if (mark) {
+        ctx.fillStyle = hover ? THEME.onHover : spec.active ? THEME.fill : THEME.bg2;
+        ctx.fillRect(this.pad + 4, this.y + h / 2 - 18, 36, 36);
+        ctx.font = serif(22);
+        ctx.fillStyle = hover ? THEME.hover : spec.active ? THEME.on : color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(mark, this.pad + 22, this.y + h / 2 + 1);
+      }
+      ctx.font = font(size, weight);
+      ctx.fillStyle = color;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      const top = this.y + h / 2 - ((lines.length - 1) * size * 1.25) / 2 + 1;
+      lines.forEach((line, i) => ctx.fillText(line, tx, top + i * size * 1.25));
+      if (spec.active && !hover) {
+        ctx.fillStyle = toned ?? THEME.brand;
+        triangle(ctx, this.right - 18, this.y + h / 2, 13);
+      }
+      ctx.fillStyle = THEME.line;
+      ctx.fillRect(this.pad, this.y + h - 1.5, this.contentWidth, 1.5);
+      ctx.textBaseline = 'top';
+      this.panel.buttons.push({ id, x, y: this.y, w, h, onClick: spec.onClick, disabled: !!spec.disabled, fixed: this.fixed });
+      this.y += h;
+    }
+    this.gap(12);
+    this.listEnd = this.y;
+  }
+
+  /**
+   * The panel's title with small square buttons on the right (e.g. ⚙ settings, × close). The lesson's own panel has
+   * the subject above the title and a rule below, as on the website.
    * icons: [{ id, label, onClick, active }]
    */
-  header(text, icons = [], { size = 40 } = {}) {
+  header(text, icons = [], { size = 42 } = {}) {
     const { ctx } = this;
     const d = 64;
     const room = icons.length * (d + 12);
-    ctx.font = font(size, 700);
+    const of = this.panel.mesh.name === 'controls' ? subject() : null;
+    if (of) {
+      ctx.save();
+      ctx.fillStyle = of.color;
+      ctx.fillRect(this.pad, this.y - 6, 13, 13);
+      ctx.letterSpacing = '2px';
+      ctx.font = font(19, 700);
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      ctx.fillText(of.name.toUpperCase(), this.pad + 24, this.y + 1);
+      ctx.restore();
+      this.y += 14;
+      size = 54;
+    }
     let s = size;
-    while (s > 22 && ctx.measureText(text).width > this.contentWidth - room) ctx.font = font(--s, 700);
+    ctx.font = serif(s);
+    while (s > 22 && ctx.measureText(text).width > this.contentWidth - room) ctx.font = serif(--s);
     ctx.fillStyle = THEME.text;
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
-    ctx.fillText(text, this.pad, this.y + d / 2);
-    if (STYLE.enabled) {
-      // a short accent bar under the title
-      const g = ctx.createLinearGradient(this.pad, 0, this.pad + 64, 0);
-      g.addColorStop(0, '#7b88ff');
-      g.addColorStop(1, 'rgba(123, 136, 255, 0.2)');
-      ctx.fillStyle = g;
-      roundRect(ctx, this.pad, this.y + d / 2 + s * 0.62, 64, 5, 2.5);
-      ctx.fill();
-    }
+    ctx.fillText(text, this.pad, this.y + d / 2 + 2);
     icons.forEach((ic, i) => {
       const x = this.right - (icons.length - i) * (d + 12) + 12;
       this.button({ ...ic, id: ic.id }, x, this.y, d, d, 34);
     });
     ctx.textBaseline = 'top';
-    this.y += d + 14;
+    this.y += d + 10;
+    ctx.fillStyle = THEME.edge;
+    ctx.fillRect(0, this.y, this.W, 3);
+    this.y += 18;
   }
 
   /**
-   * A row of tabs: the chosen one is filled, the others outlined. specs: [{ id, label, active, onClick }]
+   * A row of tabs: words with a rule below, the chosen one underlined in the accent. specs: [{ id, label, active, onClick }]
    */
-  tabs(specs, { height = 58, size = 22, gap = 8, cols = specs.length } = {}) {
+  tabs(specs, { height = 58, gap = 8, cols = specs.length } = {}) {
     const { ctx } = this;
-    if (STYLE.enabled) size = labelSize(height, size);
+    const size = labelSize(height);
+    const rows = Math.ceil(specs.length / cols);
     specs.forEach((spec, i) => {
       const { x, y, w } = this.cell(i, specs.length, cols, height, gap);
-      if (spec.active) this.button(spec, x, y, w, height, size);
-      else {
-        const id = spec.id ?? `auto-${this.auto++}`;
-        const hover = this.panel.hoverId === id;
-        roundRect(ctx, x + 1.5, y + 1.5, w - 3, height - 3, 16);
-        ctx.fillStyle = hover ? THEME.btnHover : 'rgba(255,255,255,0.03)';
-        ctx.fill();
-        ctx.lineWidth = STYLE.enabled ? 2 : 2.5;
-        ctx.strokeStyle = hover ? (STYLE.enabled ? 'rgba(255,255,255,0.8)' : '#ffffff') : STYLE.enabled ? 'rgba(124, 140, 255, 0.4)' : THEME.border;
-        ctx.stroke();
-        let s = size;
-        ctx.font = font(s, 600);
-        while (s > 15 && ctx.measureText(spec.label).width > w - 16) ctx.font = font(--s, 600);
-        ctx.fillStyle = THEME.dim;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(spec.label, x + w / 2, y + height / 2 + 1);
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'top';
-        this.panel.buttons.push({ id, x, y, w, h: height, onClick: spec.onClick, disabled: !!spec.disabled, fixed: this.fixed });
+      const id = spec.id ?? `auto-${this.auto++}`;
+      const hover = this.panel.hoverId === id && !spec.disabled;
+      if (hover) {
+        ctx.fillStyle = THEME.hover;
+        ctx.fillRect(x, y, w, height - 6);
       }
+      const weight = spec.active ? 700 : 500;
+      let s = size;
+      ctx.font = font(s, weight);
+      while (s > 15 && ctx.measureText(spec.label).width > w - 12) ctx.font = font(--s, weight);
+      ctx.fillStyle = hover ? THEME.onHover : spec.active ? THEME.text : THEME.dim;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(spec.label, x + w / 2, y + height / 2 - 1);
+      if (spec.active && !hover) {
+        const u = ctx.measureText(spec.label).width;
+        ctx.fillStyle = THEME.brand;
+        ctx.fillRect(x + (w - u) / 2, y + height - 8, u, 6);
+      }
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      this.panel.buttons.push({ id, x, y, w, h: height, onClick: spec.onClick, disabled: !!spec.disabled, fixed: this.fixed });
     });
-    this.y += Math.ceil(specs.length / cols) * (height + gap) + 6;
+    this.y += rows * (height + gap) - gap;
+    ctx.fillStyle = THEME.line;
+    ctx.fillRect(this.pad, this.y - 2, this.contentWidth, 2);
+    this.y += 14;
   }
 
   /** A grid of buttons, `cols` per row (defaults to all in one row). */
   buttons(specs, { cols = specs.length, height = 76, size = 30, gap = 14 } = {}) {
-    if (STYLE.enabled) size = labelSize(height, size);
+    size = labelSize(height);
+    const look = specs.length === 1 ? 'slant' : 'cell'; // a button on its own has the website's slanted ends
     specs.forEach((spec, i) => {
       const { x, y, w } = this.cell(i, specs.length, cols, height, gap);
-      this.button(spec, x, y, w, height, size);
+      this.button({ look, ...spec }, x, y, w, height, size);
     });
     this.y += Math.ceil(specs.length / cols) * (height + gap);
   }
 
   /**
-   * Where the i-th of n buttons goes in a grid of `cols` columns. In the house style a part-filled last row
+   * Where the i-th of n buttons goes in a grid of `cols` columns. A part-filled last row
    * shares out the full width (no lone half-width button with an empty space beside it).
    */
   cell(i, n, cols, height, gap) {
     const row = Math.floor(i / cols);
     const rows = Math.ceil(n / cols);
-    const inRow = STYLE.enabled && row === rows - 1 ? n - row * cols : cols;
+    const inRow = row === rows - 1 ? n - row * cols : cols;
     const col = i - row * cols;
     const w = (this.contentWidth - gap * (inRow - 1)) / inRow;
     return { x: this.pad + col * (w + gap), y: this.y + row * (height + gap), w };
@@ -609,15 +717,10 @@ class PanelDrawer {
     ctx.fillText(`${Math.round(value)} ${unit}`, this.right, this.y);
     ctx.textAlign = 'left';
     this.y += 32;
-    roundRect(ctx, this.pad, this.y, this.contentWidth, 22, 11);
-    ctx.fillStyle = THEME.btnDisabled;
-    ctx.fill();
-    const w = Math.max(0, Math.min(1, value / max)) * this.contentWidth;
-    if (w > 4) {
-      roundRect(ctx, this.pad, this.y, w, 22, 11);
-      ctx.fillStyle = color;
-      ctx.fill();
-    }
+    ctx.fillStyle = THEME.line;
+    ctx.fillRect(this.pad, this.y, this.contentWidth, 22);
+    ctx.fillStyle = color;
+    ctx.fillRect(this.pad, this.y, Math.max(0, Math.min(1, value / max)) * this.contentWidth, 22);
     this.y += 36;
   }
 
@@ -636,7 +739,9 @@ class PanelDrawer {
     const bw = 110;
     const right = this.right;
     this.button({ id: `${id}-plus`, label: '+', onClick: onPlus }, right - bw, this.y, bw, h, 46);
-    ctx.font = font(44, 700);
+    let v = 44;
+    ctx.font = font(v, 700);
+    while (v > 18 && ctx.measureText(String(value)).width > 128) ctx.font = font(--v, 700);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = THEME.text;

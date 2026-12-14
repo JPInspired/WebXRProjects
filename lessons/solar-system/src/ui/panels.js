@@ -5,9 +5,6 @@ import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 export const MODES = [['explore', 'Explore'], ['order', 'Put in Order'], ['guess', 'Who Am I?']];
 export const VIEWS = [['order', 'In Order'], ['size', 'Real Sizes'], ['distance', 'Real Distances']];
-const GOOD = '#7ee2a8';
-const BAD = '#ff8a8a';
-const WARN = '#ffc36b';
 
 const ROW_NOTE = {
   order: 'Not to scale: spaced evenly so all eight fit.',
@@ -38,7 +35,7 @@ export function drawControls(ui, app) {
     const options = [];
     if (st.kind === 'planet' || st.kind === 'star') options.push({ id: 'compare', label: s.compare ? 'Earth Beside It: On' : 'Show Earth Beside It', active: s.compare, onClick: () => app.toggleCompare() });
     if (st.id === 'venus') options.push({ id: 'peel', label: s.peel ? 'Clouds: Peeled Away' : 'Peel Away the Clouds', active: s.peel, onClick: () => app.togglePeel() });
-    if (options.length) ui.buttons(options, { cols: 1, height: 48, size: 19, gap: 6 });
+    if (options.length) ui.list(options, { height: 52, size: 19 });
   } else {
     ui.hint(`${app.presenting ? 'Pull the sky sideways' : 'Drag across the sky'} to turn it, and ${app.presenting ? 'press' : 'click'} a planet to look closer.`);
     ui.heading('Show the planets', { size: 22 });
@@ -99,7 +96,7 @@ function drawOverview(ui, app) {
   ui.text('Eight planets, their moons, two belts of rocks and ice, comets and a vast cloud, all going around one star.', { size: 20 });
   ui.heading('The planets in order', { size: 22 });
   for (const p of PLANETS) ui.kv(`${PLANETS.indexOf(p) + 1}  ${p.name}`, s.view === 'size' ? `${p.r < 10 ? p.r.toFixed(2) : p.r.toFixed(1)} × Earth wide` : `${p.au} AU from the Sun`, { size: 19 });
-  ui.text(`To remember the order: ${MNEMONIC}.`, { size: 19, color: WARN });
+  ui.text(`To remember the order: ${MNEMONIC}.`, { size: 19, color: THEME.warn });
   ui.text('1 AU is the distance from the Earth to the Sun: about 150 million km.', { size: 18, color: THEME.dim });
 }
 
@@ -107,7 +104,7 @@ function drawOrderInfo(ui, app) {
   const o = app.orderState;
   ui.title('Put Them in Order', { size: 30 });
   if (o.solved) {
-    ui.text('Every planet is in its place.', { size: 26, weight: 700, color: GOOD });
+    ui.text('Every planet is in its place.', { size: 26, weight: 700, color: THEME.good });
     ui.text(`A way to remember it: ${MNEMONIC}. Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune.`, { size: 20 });
     ui.text('Now explain how you knew: which clues did size and colour give you?', { size: 20, color: THEME.dim });
     return;
@@ -117,7 +114,7 @@ function drawOrderInfo(ui, app) {
     ui.text('Clues to look for: the rocky planets are small and close in. The gas giants are huge. The ice giants come last.', { size: 19, color: THEME.dim });
     return;
   }
-  ui.text(`${o.result.right} of 8 in the right place`, { size: 28, weight: 700, color: o.result.right === 8 ? GOOD : WARN });
+  ui.text(`${o.result.right} of 8 in the right place`, { size: 28, weight: 700, color: o.result.right === 8 ? THEME.good : THEME.warn });
   ui.text('The planets with a tick are in the right place. Move the others and check again.', { size: 20 });
 }
 
@@ -138,7 +135,7 @@ function drawGuess(ui, app) {
     return;
   }
   const right = g.answer === g.id;
-  ui.text(right ? `Correct: ${g.points} points` : 'Not this time', { size: 28, weight: 700, color: right ? GOOD : BAD });
+  ui.text(right ? `Correct: ${g.points} points` : 'Not this time', { size: 28, weight: 700, color: right ? THEME.good : THEME.bad });
   ui.text(`It is ${p.name}. ${p.tag}.`, { size: 21 });
   ui.text(p.facts[0], { size: 19, color: THEME.dim });
 }

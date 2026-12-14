@@ -48,7 +48,7 @@ class App extends LessonApp {
     this.explainPanel.mesh.rotation.x = 0.2;
     this.lab.add(this.explainPanel.mesh);
     this.panels = [this.controlPanel, this.infoPanel, this.explainPanel];
-    this.controlPanel.mesh.position.y = 0.02;
+    this.controlPanel.mesh.position.y = -0.01;
     this.infoPanel.mesh.position.y = 0.02;
 
     // A work lamp so you can see inside the case.

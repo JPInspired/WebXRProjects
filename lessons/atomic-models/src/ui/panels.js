@@ -163,7 +163,7 @@ function atomInfo(ui, app) {
   if (!el) {
     ui.title(app.state.atom.n ? 'Just neutrons' : 'Empty space');
     ui.text('No protons means no element. Add protons to build an atom — the number of protons decides which element it is.', { size: 28, color: THEME.dim });
-    if (info.stability) ui.text(info.stability, { size: 26, color: '#ffb86b' });
+    if (info.stability) ui.text(info.stability, { size: 26, color: THEME.warn });
     return;
   }
   ui.title(`${el.name}  (${info.ionSymbol})`);
@@ -171,9 +171,9 @@ function atomInfo(ui, app) {
   ui.gap(6);
   ui.kv('Atomic number (protons)', el.Z);
   ui.kv('Mass number (p + n)', `${info.A}  →  ${info.isotopeName}`);
-  ui.kv('Charge (p − e)', info.charge === 0 ? '0  (neutral atom)' : `${info.chargeStr}  (ion)`, { color: info.charge === 0 ? THEME.text : '#ffd166' });
+  ui.kv('Charge (p − e)', info.charge === 0 ? '0  (neutral atom)' : `${info.chargeStr}  (ion)`, { color: info.charge === 0 ? THEME.text : THEME.warn });
   ui.kv('Electron shells', info.shells.length ? info.shells.join(', ') : '—');
-  ui.text(`${info.stable ? '✓' : '⚠'} ${info.stability}`, { size: 26, color: info.stable ? '#7ee2a8' : '#ffb86b' });
+  ui.text(`${info.stable ? '✓' : '⚠'} ${info.stability}`, { size: 26, color: info.stable ? THEME.good : THEME.warn });
   ui.gap(6);
   const realR = el.radius * 1e-12;
   const mag = app.atom.outerRadius / realR;
@@ -217,7 +217,7 @@ function scaleInfo(ui, app) {
   ui.text(`The red ${r.object.label.toLowerCase()} is the nucleus of ${r.name}, shown ${formatLength(r.object.radius * 2)} wide (real: ${formatLength(r.nucleusFm * 2e-15)}).`, { size: 27 });
   ui.gap(4);
   ui.kv('Atom is bigger than nucleus by', `${formatNumber(r.ratio)}×`);
-  ui.kv('Edge of the atom', formatLength(r.R), { color: '#4cc9ff' });
+  ui.kv('Edge of the atom', formatLength(r.R), { color: THEME.info });
   ui.text(app.windowAimed
     ? `That is ${compareLength(r.R)}. Look through YOUR window: the blue beacon out there marks the edge of the atom. Everything in between is almost empty space.`
     : `That is ${compareLength(r.R)}. Look out the window: the faint blue bubble around you is the edge of the atom. Everything between is almost empty space.`, { size: 27, color: THEME.dim });
@@ -234,7 +234,7 @@ function workbenchInfo(ui, app) {
     const status = c.complete
       ? (c.known ? `${c.known.name} ✓` : 'complete ✓')
       : needsText(c);
-    ui.kv(c.formula, status, { size: 26, color: c.complete ? '#7ee2a8' : '#ffd166' });
+    ui.kv(c.formula, status, { size: 26, color: c.complete ? THEME.good : THEME.warn });
   }
   if (comps.length > 5) ui.text(`…and ${comps.length - 5} more`, { size: 24, color: THEME.dim });
   const id = app.builder.presetMatch;
@@ -291,7 +291,7 @@ function reactionControls(ui, app) {
 function reactionInfo(ui, app) {
   const r = REACTIONS[app.state.reaction];
   ui.title(r.name, { size: 40 });
-  ui.text(r.equation, { size: 40, weight: 700, color: '#ffd166' });
+  ui.text(r.equation, { size: 40, weight: 700, color: THEME.warn });
 
   ui.heading('Atoms: start → now');
   const start = app.startCounts ?? {};
@@ -304,11 +304,11 @@ function reactionInfo(ui, app) {
   const { in: ein, out: eout } = app.builder.energy;
   const max = Math.max(800, ein, eout);
   ui.bar('In: breaking bonds', ein, max, '#ff8a5c');
-  ui.bar('Out: making bonds', eout, max, '#7ee2a8');
+  ui.bar('Out: making bonds', eout, max, THEME.good);
   const net = eout - ein;
   ui.text(app.state.reactionDone
     ? `${net >= 0 ? 'Exothermic' : 'Endothermic'}: ${Math.abs(Math.round(net))} kJ ${net >= 0 ? 'released' : 'taken in'}`
-    : `So far: ${Math.abs(Math.round(net))} kJ ${net >= 0 ? 'given out' : 'put in'}`, { size: 27, weight: 700, color: net >= 0 ? '#7ee2a8' : '#ff8a5c' });
+    : `So far: ${Math.abs(Math.round(net))} kJ ${net >= 0 ? 'given out' : 'put in'}`, { size: 27, weight: 700, color: net >= 0 ? THEME.good : '#ff8a5c' });
 
   const made = app.productProgress();
   ui.text(`Made: ${Object.entries(r.products).map(([id, n]) => `${formulaOfId(id)} ${made[id]}/${n}`).join(', ')}`, { size: 26 });
@@ -329,7 +329,7 @@ function roomInfo(ui, app) {
   if (!room.list.length) {
     ui.text(app.presenting
       ? 'No room data yet. On your Quest, run Space Setup (Settings → Environment setup) and allow this page to use spatial data, then come back here.'
-      : 'Loading…', { size: 26, color: '#ffd166' });
+      : 'Loading…', { size: 26, color: THEME.warn });
     return;
   }
   let total = 0;
@@ -338,7 +338,7 @@ function roomInfo(ui, app) {
     total += n;
     ui.kv(`${p.material.name} (${p.material.material})`, `≈ ${sci(n)} atoms`, { size: 24 });
   }
-  ui.kv('Total so far', `≈ ${sci(total)} atoms`, { size: 26, color: '#7ee2a8' });
+  ui.kv('Total so far', `≈ ${sci(total)} atoms`, { size: 26, color: THEME.good });
   ui.text('Every one of those atoms has a nucleus 10,000–100,000× smaller than itself. Tap a tag on a surface to learn more.', { size: 23, color: THEME.dim });
 }
 
@@ -358,7 +358,7 @@ function periodicTable(ui, selectedZ, onPick) {
     ctx.fill();
     if (Z === selectedZ || hover) {
       ctx.lineWidth = Z === selectedZ ? 5 : 3;
-      ctx.strokeStyle = Z === selectedZ ? '#ffffff' : '#c9d0ff';
+      ctx.strokeStyle = Z === selectedZ ? THEME.text : THEME.edge;
       ctx.stroke();
     }
     ctx.font = font(22, 700);

@@ -4,9 +4,6 @@ import { THEME, font } from '../../../../shared/ui/CanvasPanel.js';
 import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 export const MODES = [['experiment', 'Experiment'], ['results', 'Class graph']];
-const GOOD = '#7ee2a8';
-const BAD = '#ff8a8a';
-const WARN = '#ffd166';
 
 // ───────────────────────── Left: controls ─────────────────────────
 
@@ -29,11 +26,11 @@ export function drawControls(ui, app) {
     ui.hint('See what happens inside the flask, ten million times bigger.');
     ui.heading('Steps', { size: 24 });
     const done = app.steps();
-    STEPS.forEach(([id, label], i) => ui.text(`${done[id] ? '✓' : `${i + 1}.`}  ${label}`, { size: 21, weight: done[id] ? 400 : 700, color: done[id] ? GOOD : THEME.text }));
+    STEPS.forEach(([id, label], i) => ui.text(`${done[id] ? '✓' : `${i + 1}.`}  ${label}`, { size: 21, weight: done[id] ? 400 : 700, color: done[id] ? THEME.good : THEME.text }));
     ui.heading('Hot plate', { size: 24 });
     ui.stepper('Temperature', `${b.T} °C`, { id: 'temp', onMinus: () => app.nudgeT(-1), onPlus: () => app.nudgeT(1), size: 26 });
     const run = b.timing || b.t > 0;
-    ui.text(run ? `Stopwatch: ${Math.floor(b.t / 60)}:${String(Math.floor(b.t % 60)).padStart(2, '0')} of 2:00` : 'The stopwatch starts when the stopper goes on.', { size: 22, weight: 700, color: b.timing ? WARN : run ? GOOD : THEME.dim });
+    ui.text(run ? `Stopwatch: ${Math.floor(b.t / 60)}:${String(Math.floor(b.t % 60)).padStart(2, '0')} of 2:00` : 'The stopwatch starts when the stopper goes on.', { size: 22, weight: 700, color: b.timing ? THEME.warn : run ? THEME.good : THEME.dim });
     ui.buttons([{ id: 'next', label: 'Next Run: Fresh Flask', onClick: () => app.nextRun() }], { height: 52, size: 22 });
   } else if (s.mode === 'results') {
     ui.hint('The class graph is on the board. Where is the peak? Why does the oxygen fall away on both sides?');
@@ -61,20 +58,20 @@ function drawExperiment(ui, app) {
   const b = app.bench;
   const adv = s.level === 'advanced';
   ui.title(`This run: ${b.T} °C`, { size: 32 });
-  if (adv) ui.text('2 H₂O₂  →  2 H₂O  +  O₂   (catalase)', { size: 24, weight: 700, color: WARN });
+  if (adv) ui.text('2 H₂O₂  →  2 H₂O  +  O₂   (catalase)', { size: 24, weight: 700, color: THEME.warn });
   // the readings for this run
   const reads = s.run.reads;
   MARKS.forEach((t) => {
     const mark = b.readings.find((r) => r.t === t);
     const v = reads[t];
-    ui.kv(`At ${t} s`, v != null ? `${v} cm³` : mark ? 'read it ↓' : '–', { size: 23, color: v != null ? GOOD : mark ? WARN : THEME.dim });
+    ui.kv(`At ${t} s`, v != null ? `${v} cm³` : mark ? 'read it ↓' : '–', { size: 23, color: v != null ? THEME.good : mark ? THEME.warn : THEME.dim });
   });
   const task = app.task();
   if (task) {
-    ui.text(task.kind === 'read' ? `Read the ${task.t} s ring on the cylinder: how many cm³ of gas?` : `Rate in the first 30 s = ${reads[30]} cm³ ÷ 0.5 min = ? cm³/min`, { size: 21, weight: 700, color: WARN });
+    ui.text(task.kind === 'read' ? `Read the ${task.t} s ring on the cylinder: how many cm³ of gas?` : `Rate in the first 30 s = ${reads[30]} cm³ ÷ 0.5 min = ? cm³/min`, { size: 21, weight: 700, color: THEME.warn });
     drawKeypad(ui, app);
   } else if (!b.stopperOn) ui.text('Do the steps on the left. The rings appear on the cylinder every 30 s once the stopper is on.', { size: 20, color: THEME.dim });
-  if (adv && s.run.rate != null) ui.kv('Rate in the first 30 s', `${s.run.rate} cm³/min`, { size: 22, color: GOOD });
+  if (adv && s.run.rate != null) ui.kv('Rate in the first 30 s', `${s.run.rate} cm³/min`, { size: 22, color: THEME.good });
   // results so far
   ui.heading('Your results (oxygen in 2 min)', { size: 22 });
   const done = TEMPS.filter((T) => s.results[T] != null);
@@ -87,12 +84,12 @@ function drawKeypad(ui, app) {
   const s = app.state;
   const { ctx } = ui;
   const y = ui.y + 2;
-  ctx.fillStyle = '#0b1020';
+  ctx.fillStyle = THEME.well;
   ctx.fillRect(ui.pad, y, ui.contentWidth, 60);
   ctx.font = font(38, 700);
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'center';
-  ctx.fillStyle = s.entry ? WARN : '#5c6488';
+  ctx.fillStyle = s.entry ? THEME.warn : THEME.faint;
   ctx.fillText(`${s.entry || '?'} ${app.task()?.kind === 'rate' ? 'cm³/min' : 'cm³'}`, ui.pad + ui.contentWidth / 2, y + 31);
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
@@ -118,7 +115,7 @@ function drawResults(ui, app) {
     'Which results do not fit the class pattern, and why might that be?',
     'Where are enzymes used in everyday life?',
   ]) ui.text(`• ${q}`, { size: 19 });
-  void BAD;
+  void THEME.bad;
 }
 
 // ───────────────────────── Floating card ─────────────────────────

@@ -87,11 +87,11 @@ export function drawInfo(ui, app) {
   const need = powerNeeded(b);
   const cap = b.psu ? PARTS[b.psu].watts : 0;
   ui.gap(4);
-  ui.bar(cap ? `Power needed vs ${cap} W supply` : 'Power needed (no PSU yet)', need, Math.max(cap, need, 300), cap && need > cap ? '#ff6b6b' : cap && need * 1.25 > cap ? '#ffd166' : '#7ee2a8', 'W');
+  ui.bar(cap ? `Power needed vs ${cap} W supply` : 'Power needed (no PSU yet)', need, Math.max(cap, need, 300), cap && need > cap ? THEME.bad : cap && need * 1.25 > cap ? THEME.warn : THEME.good, 'W');
 
   ui.heading('Checks');
   const icon = { ok: '✓', warn: '⚠', bad: '✗', todo: '○' };
-  const color = { ok: '#7ee2a8', warn: '#ffd166', bad: '#ff6b6b', todo: THEME.dim };
+  const color = { ok: THEME.good, warn: THEME.warn, bad: THEME.bad, todo: THEME.dim };
   for (const c of checklist(b).slice(0, 5)) ui.text(`${icon[c.level]}  ${c.text}`, { size: 22, color: color[c.level] });
 
   ui.gap(8);
@@ -138,7 +138,7 @@ export function drawCard(ui, app) {
       ctx.fill();
       ui.y = y0 + 14;
       ui.text(note.title, { size: 25, weight: 700, color: '#ffd166', x: 50, width: ui.W - 100 });
-      ui.text(note.text, { size: 21, x: 50, width: ui.W - 100, lineHeight: 1.25 });
+      ui.text(note.text, { size: 21, color: '#f4f6fb', x: 50, width: ui.W - 100, lineHeight: 1.25 });
     }
     return;
   }

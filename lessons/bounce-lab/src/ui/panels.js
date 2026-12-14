@@ -3,9 +3,6 @@ import { THEME, font } from '../../../../shared/ui/CanvasPanel.js';
 import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 export const MODES = [['predict', 'Predict'], ['drop', 'Drop + measure'], ['compare', 'Compare']];
-const GOOD = '#7ee2a8';
-const BAD = '#ff8a8a';
-const WARN = '#ffd166';
 const short = (id) => SURFACES[id].short ?? SURFACES[id].name;
 
 // ───────────────────────── Left: controls ─────────────────────────
@@ -25,7 +22,7 @@ export function drawControls(ui, app) {
     if (app.soloTeacher) {
       const ch = app.challenge();
       ui.hint('Read the question out and let everyone pick, then reveal the answer and test it by dropping the balls.');
-      ui.buttons(PREDICTIONS.map((p, i) => ({ id: `round-${i}`, label: `${i + 1}. ${p.name}`, active: s.round === i, onClick: () => app.setRound(i) })), { cols: 2, height: 52, size: 21, gap: 8 });
+      ui.list(PREDICTIONS.map((p, i) => ({ id: `round-${i}`, label: `${i + 1}. ${p.name}`, active: s.round === i, onClick: () => app.setRound(i) })), { height: 52, size: 21 });
       ui.buttons([{ id: 'reveal', label: ch.revealed ? 'Hide the Answer' : 'Reveal the Answer', active: ch.revealed, onClick: () => app.reveal() }], { height: 60, size: 24 });
       const t = app.tally(ch);
       ui.text(`${t.votes} answer${t.votes === 1 ? '' : 's'} in so far.`, { size: 22, weight: 700 });
@@ -84,12 +81,12 @@ function drawPredict(ui, app) {
   ui.text(ch.q, { size: 22 });
   ui.gap(4);
   if (!ch.revealed) {
-    ch.options.forEach((o, i) => ui.buttons([{ id: `opt-${i}`, label: `${'ABCD'[i]}   ${o}`, active: mine === i, onClick: () => app.vote(i) }], { height: 56, size: 21, gap: 8 }));
-    ui.text(mine == null ? 'Pick your answer.' : 'Saved. You can change it until the answer is revealed.', { size: 20, color: mine == null ? WARN : GOOD });
+    ui.list(ch.options.map((o, i) => ({ id: `opt-${i}`, label: `${'ABCD'[i]}   ${o}`, active: mine === i, onClick: () => app.vote(i) })));
+    ui.text(mine == null ? 'Pick your answer.' : 'Saved. You can change it until the answer is revealed.', { size: 20, color: mine == null ? THEME.warn : THEME.good });
   } else {
     ch.options.forEach((o, i) => {
       const right = i === ch.answer;
-      ui.text(`${right ? '✓' : mine === i ? '✗' : '  '}  ${'ABCD'[i]}   ${o}${mine === i ? '   (you)' : ''}`, { size: 22, weight: right || mine === i ? 700 : 400, color: right ? GOOD : mine === i ? BAD : THEME.dim });
+      ui.text(`${right ? '✓' : mine === i ? '✗' : '  '}  ${'ABCD'[i]}   ${o}${mine === i ? '   (you)' : ''}`, { size: 22, weight: right || mine === i ? 700 : 400, color: right ? THEME.good : mine === i ? THEME.bad : THEME.dim });
     });
     ui.gap(6);
     ui.box(ch.why, { size: 21 });
@@ -100,12 +97,12 @@ function drawKeypad(ui, app) {
   const s = app.state;
   const { ctx } = ui;
   const y = ui.y + 4;
-  ctx.fillStyle = '#0b1020';
+  ctx.fillStyle = THEME.well;
   ctx.fillRect(ui.pad, y, ui.contentWidth, 70);
   ctx.font = font(44, 700);
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'center';
-  ctx.fillStyle = s.entry ? WARN : '#5c6488';
+  ctx.fillStyle = s.entry ? THEME.warn : THEME.faint;
   ctx.fillText(`${s.entry || '?'} cm`, ui.pad + ui.contentWidth / 2, y + 36);
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
@@ -127,9 +124,9 @@ function drawPhysics(ui, d) {
   ui.text(`mass ${b.m >= 0.1 ? b.m.toFixed(2) : b.m.toFixed(3)} kg · g = ${g} N/kg`, { size: 19, color: THEME.dim });
   ui.kv('Speed before → after', `${v1.toFixed(2)} → ${v2.toFixed(2)} m/s`, { size: 21 });
   ui.kv('Energy at the start (mgh)', `${(ep * 1000).toFixed(ep < 0.1 ? 1 : 0)} mJ`, { size: 21 });
-  ui.kv('Energy lost in the bounce', `${lost.toFixed(0)}%`, { size: 21, color: WARN });
+  ui.kv('Energy lost in the bounce', `${lost.toFixed(0)}%`, { size: 21, color: THEME.warn });
   ui.kv('Momentum before → after', `${(b.m * v1).toFixed(3)} → ${(b.m * v2).toFixed(3)} kg m/s`, { size: 21 });
-  ui.kv('Momentum lost', `${(b.m * (v1 - v2)).toFixed(3)} kg m/s`, { size: 21, color: WARN });
+  ui.kv('Momentum lost', `${(b.m * (v1 - v2)).toFixed(3)} kg m/s`, { size: 21, color: THEME.warn });
   ui.text(`The floor pushed the ball back with a change in momentum of ${(b.m * (v1 + v2)).toFixed(3)} kg m/s (it changed direction).`, { size: 18, color: THEME.dim });
 }
 
@@ -151,7 +148,7 @@ function drawDrops(ui, app) {
     ui.button({ id: `drop-${d.n}`, label: d.out ? '✗' : String(d.n), active: d.out, onClick: () => app.toggleOut(d.n) }, ui.pad, y, 46, 38, 20);
     ctx.textBaseline = 'middle';
     ctx.font = font(20, 600);
-    ctx.fillStyle = d.out ? '#5c6488' : odd.has(d.n) ? WARN : THEME.text;
+    ctx.fillStyle = d.out ? THEME.faint : odd.has(d.n) ? THEME.warn : THEME.text;
     const pct = Math.round((100 * d.read) / d.h1);
     [BALLS[d.ball].short, short(d.surf), `${d.h1}`, `${d.read}`, `${pct}%${odd.has(d.n) && !d.out ? ' ⚠' : ''}`].forEach((t, i) => ctx.fillText(t, ui.pad + cols[i + 1], y + 20));
     ctx.textBaseline = 'top';
@@ -182,7 +179,7 @@ function drawCompare(ui, app) {
       ctx.fillText(short(x), ui.pad, ui.y);
       balls.forEach((b, i) => {
         const m = means[`${b}|${x}`];
-        ctx.fillStyle = m ? (b === s.ball ? GOOD : THEME.text) : '#5c6488';
+        ctx.fillStyle = m ? (b === s.ball ? THEME.good : THEME.text) : THEME.faint;
         ctx.fillText(m ? `${Math.round(m.pct)}%` : '–', ui.pad + 150 + i * w, ui.y);
       });
       ui.y += 30;
@@ -195,7 +192,7 @@ function drawCompare(ui, app) {
     ui.heading(`${BALLS[s.ball].short}: bounciest first`, { size: 22 });
     ranked.forEach((x, i) => {
       const m = means[`${s.ball}|${x}`];
-      ui.text(`${i + 1}. ${SURFACES[x].name}: ${Math.round(m.pct)}%${adv ? ` (${Math.round(100 - m.pct)}% of the energy lost)` : ''} from ${m.n} drop${m.n === 1 ? '' : 's'}`, { size: 20, weight: 700, color: i === 0 ? GOOD : THEME.text });
+      ui.text(`${i + 1}. ${SURFACES[x].name}: ${Math.round(m.pct)}%${adv ? ` (${Math.round(100 - m.pct)}% of the energy lost)` : ''} from ${m.n} drop${m.n === 1 ? '' : 's'}`, { size: 20, weight: 700, color: i === 0 ? THEME.good : THEME.text });
       ui.text(SURFACES[x].why, { size: 18, color: THEME.dim });
     });
   }

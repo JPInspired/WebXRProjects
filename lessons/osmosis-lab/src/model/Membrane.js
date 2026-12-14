@@ -175,7 +175,7 @@ export class Membrane {
     ui.kv('Water into the cell', `${into.toFixed(1)} a second`, { size: 21 });
     ui.kv('Water out of the cell', `${out.toFixed(1)} a second`, { size: 21 });
     const net = c < POTATO_C - 0.05 ? 'into the potato: it gains mass' : c > POTATO_C + 0.05 ? 'out of the potato: it loses mass' : 'about balanced: no change in mass';
-    ui.text(`Overall: ${net}`, { size: 22, weight: 700, color: c < POTATO_C - 0.05 ? '#7ee2a8' : c > POTATO_C + 0.05 ? '#ff9a8a' : '#ffd166' });
+    ui.text(`Overall: ${net}`, { size: 22, weight: 700, color: c < POTATO_C - 0.05 ? THEME.good : c > POTATO_C + 0.05 ? THEME.bad : THEME.warn });
     ui.text('Water (blue) passes through the membrane both ways; salt (purple) and the cell’s sugars (yellow) are too big. More water crosses from the side that has more of it.', { size: 18, color: THEME.dim });
     if (theirs) return;
     ui.gap(4);

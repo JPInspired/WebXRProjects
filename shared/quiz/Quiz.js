@@ -203,7 +203,7 @@ class Quiz {
     ui.gap(8);
     ui.buttons(this.optionSpecs(q, s.view === 'asking', s.chosen, s.answer, (i) => this.soloAnswer(i)), { cols: q.type === 'tf' ? 2 : 1, height: q.type === 'tf' ? 90 : 62, size: 25, gap: 10 });
     if (s.view === 'revealed') {
-      ui.text(s.res.right ? 'Right!' : 'Not this time.', { size: 26, weight: 700, color: s.res.right ? '#7ee2a8' : THEME.dim });
+      ui.text(s.res.right ? 'Right!' : 'Not this time.', { size: 26, weight: 700, color: s.res.right ? THEME.good : THEME.dim });
       ui.buttons([{ id: 'quiz-next', label: h.last ? 'See My Score' : 'Next Question', onClick: () => this.soloNext() }], { height: 60, size: 24 });
     } else ui.text('Pick your answer.', { size: 21, color: THEME.dim });
   }
@@ -312,7 +312,7 @@ class Quiz {
       ui.text(this.chosen >= 0 ? 'Answer sent. Waiting for the others…' : 'Pick your answer.', { size: 21, color: THEME.dim });
     } else {
       const me = this.me;
-      if (me) ui.text(me.right ? `Right!${me.points > 1 ? `  +${me.points}` : ''}${me.streak > 1 ? `   Streak ${me.streak}` : ''}` : me.answered ? 'Not this time.' : 'No answer in time.', { size: 26, weight: 700, color: me.right ? '#7ee2a8' : THEME.dim });
+      if (me) ui.text(me.right ? `Right!${me.points > 1 ? `  +${me.points}` : ''}${me.streak > 1 ? `   Streak ${me.streak}` : ''}` : me.answered ? 'Not this time.' : 'No answer in time.', { size: 26, weight: 700, color: me.right ? THEME.good : THEME.dim });
       if (q.mode === 'fast') ui.text(`Your score: ${this.score}`, { size: 22 });
       this.drawTop(ui, this.rev?.top ?? []);
     }

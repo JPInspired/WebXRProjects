@@ -3,8 +3,6 @@ import { THEME, font, roundRect } from '../../../../shared/ui/CanvasPanel.js';
 import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 export const MODES = [['gallery', 'Gallery'], ['guess', 'Guess the Painting']];
-const GOOD = '#7ee2a8';
-const BAD = '#ff8a8a';
 const short = (t) => t.replace('A Sunday on ', '').replace(' off Kanagawa', '').replace('Girl with a ', '').replace('The Third of May 1808', 'The Third of May');
 
 // ───────────────────────── Left: the gallery and the game ─────────────────────────
@@ -58,7 +56,7 @@ function drawTimeline(ui, p) {
   const x0 = ui.pad + 10, x1 = ui.right - 10;
   const y = ui.y + 70;
   const X = (yr) => x0 + ((yr - TIME[0]) / (TIME[1] - TIME[0])) * (x1 - x0);
-  ctx.strokeStyle = 'rgba(200, 210, 255, 0.5)';
+  ctx.strokeStyle = THEME.line;
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(x0, y);
@@ -74,13 +72,13 @@ function drawTimeline(ui, p) {
   // the paintings: dots above the line
   for (const q of PAINTINGS) {
     const on = q.id === p.id;
-    ctx.fillStyle = on ? '#ffd166' : 'rgba(154, 168, 255, 0.85)';
+    ctx.fillStyle = on ? THEME.warn : THEME.info;
     ctx.beginPath();
     ctx.arc(X(q.year), y - 14, on ? 9 : 5, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.font = font(18, 700);
-  ctx.fillStyle = '#ffd166';
+  ctx.fillStyle = THEME.warn;
   const lx = Math.max(x0 + 80, Math.min(x1 - 80, X(p.year)));
   ctx.fillText(`${short(p.title)} · ${p.year}`, lx, y - 52);
   ctx.textAlign = 'left';
@@ -88,13 +86,13 @@ function drawTimeline(ui, p) {
   // the world around it: the nearest events
   const near = [...EVENTS].sort((a, b) => Math.abs(a[0] - p.year) - Math.abs(b[0] - p.year)).slice(0, 3).sort((a, b) => a[0] - b[0]);
   for (const [yr, text] of near) {
-    ctx.fillStyle = 'rgba(126, 226, 168, 0.85)';
+    ctx.fillStyle = THEME.good;
     ctx.beginPath();
     ctx.arc(X(yr), y + 30, 4, 0, Math.PI * 2);
     ctx.fill();
   }
   ui.text('Around the same time:', { size: 18, color: THEME.dim });
-  for (const [yr, text] of near) ui.text(`${yr}  ${text}`, { size: 19, color: GOOD });
+  for (const [yr, text] of near) ui.text(`${yr}  ${text}`, { size: 19, color: THEME.good });
   void roundRect;
 }
 
@@ -107,12 +105,12 @@ function drawGuess(ui, app) {
   }
   if (g.answer == null) {
     ui.text('What is it? Pick one:', { size: 21 });
-    ui.buttons(g.options.map((id) => ({ id: `guess-${id}`, label: PAINTINGS.find((x) => x.id === id).title, onClick: () => app.guess(id) })), { cols: 1, height: 52, size: 20, gap: 8 });
+    ui.list(g.options.map((id) => ({ id: `guess-${id}`, label: PAINTINGS.find((x) => x.id === id).title, onClick: () => app.guess(id) })), { height: 52, size: 20 });
     return;
   }
   const right = g.answer === g.id;
   const p = PAINTINGS.find((x) => x.id === g.id);
-  ui.text(right ? `Correct: ${g.points} points` : 'Not this time', { size: 28, weight: 700, color: right ? GOOD : BAD });
+  ui.text(right ? `Correct: ${g.points} points` : 'Not this time', { size: 28, weight: 700, color: right ? THEME.good : THEME.bad });
   ui.text(`It is ${p.title}, by ${p.artist} (${p.yearText}).`, { size: 21 });
   ui.text(p.story, { size: 19, color: THEME.dim });
 }

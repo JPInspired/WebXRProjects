@@ -3,9 +3,6 @@ import { THEME, font } from '../../../../shared/ui/CanvasPanel.js';
 import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 export const MODES = [['predict', 'Predict'], ['lab', 'Experiment'], ['world', 'Real world']];
-const GOOD = '#7ee2a8';
-const BAD = '#ff8a8a';
-const WARN = '#ffd166';
 
 // ───────────────────────── Left: controls ─────────────────────────
 
@@ -25,7 +22,7 @@ export function drawControls(ui, app) {
     if (app.soloTeacher) {
       const ch = app.challenge();
       ui.hint('Read the question out and let everyone pick, then reveal the answer.');
-      ui.buttons(app.predictions().map((p, i) => ({ id: `round-${i}`, label: `${i + 1}. ${p.name}`, active: s.round === i, onClick: () => app.setRound(i) })), { cols: 2, height: 50, size: 20, gap: 8 });
+      ui.list(app.predictions().map((p, i) => ({ id: `round-${i}`, label: `${i + 1}. ${p.name}`, active: s.round === i, onClick: () => app.setRound(i) })), { height: 52, size: 20 });
       ui.buttons([{ id: 'reveal', label: ch.revealed ? 'Hide the Answer' : 'Reveal the Answer', active: ch.revealed, onClick: () => app.reveal() }], { height: 58, size: 24 });
       const t = app.tally(ch);
       ui.text(`${t.votes} answer${t.votes === 1 ? '' : 's'} in so far.`, { size: 22, weight: 700 });
@@ -58,7 +55,7 @@ export function drawControls(ui, app) {
       { id: 'ice', label: 'Ice on the Road', onClick: () => app.iceRoad() },
     ], { height: 50, size: 19, gap: 8 });
     ui.buttons([{ id: 'arrows', label: app.plenary.arrows ? 'Arrows: On' : 'Arrows: Off', active: app.plenary.arrows, onClick: () => app.toggleArrows() }], { height: 46, size: 19 });
-    if (!k.cut && Math.abs(k.omega) < 2) ui.text('Get the ball spinning first (Faster, or swirl it), then cut the string.', { size: 19, color: WARN });
+    if (!k.cut && Math.abs(k.omega) < 2) ui.text('Get the ball spinning first (Faster, or swirl it), then cut the string.', { size: 19, color: THEME.warn });
   }
 
 }
@@ -86,12 +83,12 @@ function drawPredict(ui, app) {
   ui.text(ch.q, { size: 22 });
   ui.gap(4);
   if (!ch.revealed) {
-    ch.options.forEach((o, i) => ui.buttons([{ id: `opt-${i}`, label: `${'ABCD'[i]}   ${o}`, active: mine === i, onClick: () => app.vote(i) }], { height: 54, size: 18, gap: 8 }));
-    ui.text(mine == null ? 'Pick your answer.' : 'Saved. You can change it until the answer is revealed.', { size: 20, color: mine == null ? WARN : GOOD });
+    ui.list(ch.options.map((o, i) => ({ id: `opt-${i}`, label: `${'ABCD'[i]}   ${o}`, active: mine === i, onClick: () => app.vote(i) })));
+    ui.text(mine == null ? 'Pick your answer.' : 'Saved. You can change it until the answer is revealed.', { size: 20, color: mine == null ? THEME.warn : THEME.good });
   } else {
     ch.options.forEach((o, i) => {
       const right = i === ch.answer;
-      ui.text(`${right ? '✓' : mine === i ? '✗' : '  '}  ${'ABCD'[i]}   ${o}${mine === i ? '   (you)' : ''}`, { size: 19, weight: right || mine === i ? 700 : 400, color: right ? GOOD : mine === i ? BAD : THEME.dim });
+      ui.text(`${right ? '✓' : mine === i ? '✗' : '  '}  ${'ABCD'[i]}   ${o}${mine === i ? '   (you)' : ''}`, { size: 19, weight: right || mine === i ? 700 : 400, color: right ? THEME.good : mine === i ? THEME.bad : THEME.dim });
     });
     ui.gap(6);
     ui.box(ch.why, { size: 20 });
@@ -105,7 +102,7 @@ function drawLab(ui, app) {
   const spinning = Math.abs(k.omega) > 1;
   const z = k.zone;
   ui.title('Measure It', { size: 30 });
-  ui.text(!spinning ? 'Get it spinning: swirl the tube (or drag round in circles), or press Faster.' : z === 'steady' ? '● Clip in place: steady. Time it now.' : z === 'fast' ? '● Too fast: the clip is pulled up against the tube.' : '● Too slow: the clip has dropped away from the tube.', { size: 20, weight: 700, color: !spinning ? THEME.dim : z === 'steady' ? GOOD : z === 'fast' ? WARN : '#7cc4ff' });
+  ui.text(!spinning ? 'Get it spinning: swirl the tube (or drag round in circles), or press Faster.' : z === 'steady' ? '● Clip in place: steady. Time it now.' : z === 'fast' ? '● Too fast: the clip is pulled up against the tube.' : '● Too slow: the clip has dropped away from the tube.', { size: 20, weight: 700, color: !spinning ? THEME.dim : z === 'steady' ? THEME.good : z === 'fast' ? THEME.warn : THEME.info });
   ui.text(`${k.m} g ball · ${k.L.toFixed(1)} m string · pull ${k.F.toFixed(2)} N (${k.M} g hanging)`, { size: 18, color: THEME.dim });
   ui.buttons([
     { id: 'watch', label: k.watch.running ? 'Stop the Stopwatch' : 'Start the Stopwatch', active: k.watch.running, onClick: () => app.pressStartStop() },
@@ -137,19 +134,19 @@ function drawTable(ui, app, adv) {
       : [`${r.m} g`, r.L.toFixed(1), String(r.n), `${r.t.toFixed(1)} s`, r.f.toFixed(2), r.gate ? r.gate.toFixed(2) : '–'];
     ctx.font = font(17, 600);
     cells.forEach((cell, i) => {
-      ctx.fillStyle = r.steady < 0.7 && (cells.length - i <= 3) ? WARN : THEME.text;
+      ctx.fillStyle = r.steady < 0.7 && (cells.length - i <= 3) ? THEME.warn : THEME.text;
       ctx.fillText(cell, ui.pad + cols[i], ui.y + 4);
     });
     ui.y += 28;
   }
-  if (runs.some((r) => r.steady < 0.7)) ui.text('Yellow: the clip was not in place for much of that timing, so the radius was not what you set.', { size: 16, color: WARN });
+  if (runs.some((r) => r.steady < 0.7)) ui.text('Yellow: the clip was not in place for much of that timing, so the radius was not what you set.', { size: 16, color: THEME.warn });
   if (adv) ui.text('If F = mω²r, the last two columns should match: the hanging weight’s pull is the centripetal force. (ω = 2π × turns per second.)', { size: 16, color: THEME.dim });
 }
 
 function drawWorld(ui, app) {
   ui.title('In the Real World', { size: 30 });
   for (const e of EXAMPLES) {
-    ui.text(`${e.name}: ${e.force.toLowerCase()}`, { size: 20, weight: 700, color: app.state.done.includes(e.id) ? GOOD : THEME.text });
+    ui.text(`${e.name}: ${e.force.toLowerCase()}`, { size: 20, weight: 700, color: app.state.done.includes(e.id) ? THEME.good : THEME.text });
     ui.text(e.what, { size: 17, color: THEME.dim });
   }
   ui.heading('Discuss', { size: 22 });

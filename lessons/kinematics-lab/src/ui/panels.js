@@ -3,9 +3,6 @@ import { THEME, font } from '../../../../shared/ui/CanvasPanel.js';
 import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 export const MODES = [['predict', 'Predict'], ['lab', 'Experiment'], ['share', 'Share findings']];
-const GOOD = '#7ee2a8';
-const BAD = '#ff8a8a';
-const WARN = '#ffd166';
 const PI2 = 4 * Math.PI * Math.PI;
 
 // ───────────────────────── Left: controls ─────────────────────────
@@ -26,7 +23,7 @@ export function drawControls(ui, app) {
     if (app.soloTeacher) {
       const ch = app.challenge();
       ui.hint('Read the question out and let everyone pick, then reveal the answer.');
-      ui.buttons(app.predictions().map((p, i) => ({ id: `round-${i}`, label: `${i + 1}. ${p.name}`, active: s.round === i, onClick: () => app.setRound(i) })), { cols: 2, height: 50, size: 20, gap: 8 });
+      ui.list(app.predictions().map((p, i) => ({ id: `round-${i}`, label: `${i + 1}. ${p.name}`, active: s.round === i, onClick: () => app.setRound(i) })), { height: 52, size: 20 });
       ui.buttons([{ id: 'reveal', label: ch.revealed ? 'Hide the Answer' : 'Reveal the Answer', active: ch.revealed, onClick: () => app.reveal() }], { height: 58, size: 24 });
       const t = app.tally(ch);
       ui.text(`${t.votes} answer${t.votes === 1 ? '' : 's'} in so far.`, { size: 22, weight: 700 });
@@ -92,12 +89,12 @@ function drawPredict(ui, app) {
   ui.text(ch.q, { size: 22 });
   ui.gap(4);
   if (!ch.revealed) {
-    ch.options.forEach((o, i) => ui.buttons([{ id: `opt-${i}`, label: `${'ABCD'[i]}   ${o}`, active: mine === i, onClick: () => app.vote(i) }], { height: 52, size: 18, gap: 8 }));
-    ui.text(mine == null ? 'Pick your answer.' : 'Saved. You can change it until the answer is revealed.', { size: 20, color: mine == null ? WARN : GOOD });
+    ui.list(ch.options.map((o, i) => ({ id: `opt-${i}`, label: `${'ABCD'[i]}   ${o}`, active: mine === i, onClick: () => app.vote(i) })));
+    ui.text(mine == null ? 'Pick your answer.' : 'Saved. You can change it until the answer is revealed.', { size: 20, color: mine == null ? THEME.warn : THEME.good });
   } else {
     ch.options.forEach((o, i) => {
       const right = i === ch.answer;
-      ui.text(`${right ? '✓' : mine === i ? '✗' : '  '}  ${'ABCD'[i]}   ${o}${mine === i ? '   (you)' : ''}`, { size: 19, weight: right || mine === i ? 700 : 400, color: right ? GOOD : mine === i ? BAD : THEME.dim });
+      ui.text(`${right ? '✓' : mine === i ? '✗' : '  '}  ${'ABCD'[i]}   ${o}${mine === i ? '   (you)' : ''}`, { size: 19, weight: right || mine === i ? 700 : 400, color: right ? THEME.good : mine === i ? THEME.bad : THEME.dim });
     });
     ui.gap(6);
     ui.box(ch.why, { size: 20 });
@@ -153,13 +150,13 @@ function drawSheet(ui, app) {
   if (b.station === 'drop') status = st.running ? `Falling: ${f2(st.t)} s, ${f2(Math.abs(st.v))} m/s` : 'Press “Drop it” (or tap the ball on the balcony). The timer starts and stops by itself.';
   else if (b.station === 'pendulum' || b.station === 'spring') status = st.running ? `${st.periods < 10 ? `Timing 10 ${b.station === 'spring' ? 'bounces' : 'swings'}: ${st.periods} done, ${f2(st.t)} s` : `10 done in ${f2(st.t10)} s`}` : b.station === 'spring' ? `At rest the ruler reads a stretch of ${(b.stretch() * 100).toFixed(1)} cm. Pull it down and let go: it times 10 bounces.` : 'Drag the bob out (or pick an angle) and release: it times 10 swings.';
   else status = st.running ? `Rolling: ${f2(st.t)} s` : 'Let it roll: the timer runs from the top to the bottom (0.7 m).';
-  ui.text(status, { size: 19, weight: 700, color: st.running ? WARN : THEME.dim });
+  ui.text(status, { size: 19, weight: 700, color: st.running ? THEME.warn : THEME.dim });
 
   const rows = s.rows.map((r, i) => ({ r, i })).filter(({ r }) => r.station === b.station).slice(-6);
   if (!rows.length) ui.text('Each run adds a row here.', { size: 18, color: THEME.dim });
   for (const { r, i } of rows) {
     ui.buttons([{ id: `row-${i}`, label: `${rowText(r)}   ${s.worked.includes(i) ? '▲' : '· Work it out'}`, active: s.worked.includes(i), onClick: () => app.toggleWorked(i) }], { height: 44, size: 15, gap: 4 });
-    if (s.worked.includes(i)) for (const line of workings(r, adv)) ui.text(line, { size: 16, color: GOOD });
+    if (s.worked.includes(i)) for (const line of workings(r, adv)) ui.text(line, { size: 16, color: THEME.good });
   }
   // the station's question
   const c = CHECKS[b.station];
@@ -168,9 +165,9 @@ function drawSheet(ui, app) {
   ui.text(c.q, { size: 18, weight: 700 });
   c.options.forEach((o, k) => {
     const right = a != null && k === c.answer;
-    ui.buttons([{ id: `chk-${k}`, label: o, active: right, color: a === k && !right ? '#5a2f3a' : null, disabled: a != null && a !== k && !right, onClick: () => app.answerCheck(b.station, k) }], { height: 42, size: 16, gap: 5 });
+    ui.buttons([{ id: `chk-${k}`, label: o, active: right, tone: right ? 'good' : a === k ? 'danger' : null, disabled: a != null && a !== k && !right, onClick: () => app.answerCheck(b.station, k) }], { height: 42, size: 16, gap: 5 });
   });
-  if (a != null) ui.text(c.why, { size: 17, color: a === c.answer ? GOOD : WARN });
+  if (a != null) ui.text(c.why, { size: 17, color: a === c.answer ? THEME.good : THEME.warn });
 }
 
 function drawShare(ui, app) {

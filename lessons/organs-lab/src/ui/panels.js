@@ -3,8 +3,6 @@ import { THEME, font } from '../../../../shared/ui/CanvasPanel.js';
 import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 export const MODES = [['notes', 'Sticky notes'], ['build', 'Build the body'], ['functions', 'Functions'], ['systems', 'Body systems']];
-const GOOD = '#7ee2a8';
-const WARN = '#ffd166';
 
 // ───────────────────────── Left: controls ─────────────────────────
 
@@ -21,7 +19,7 @@ export function drawControls(ui, app) {
   }
 
   if (!b) {
-    ui.text('Loading the skeleton…', { size: 22, color: WARN });
+    ui.text('Loading the skeleton…', { size: 22, color: THEME.warn });
   } else if (s.mode === 'notes') {
     ui.hint('Pick an organ and what it does in Activity, then stick the pair on the class board.');
   } else if (s.mode === 'build') {
@@ -92,7 +90,7 @@ function drawBuild(ui, app) {
   const adv = app.state.level === 'advanced';
   const list = b.active;
   ui.title(`In place: ${b.placed} of ${list.length}`, { size: 30 });
-  ui.text(`Mistakes: ${b.wrong}${adv ? '' : `   ·   Hints: ${b.hints}`}`, { size: 20, color: b.wrong ? WARN : THEME.dim });
+  ui.text(`Mistakes: ${b.wrong}${adv ? '' : `   ·   Hints: ${b.hints}`}`, { size: 20, color: b.wrong ? THEME.warn : THEME.dim });
   if (adv) ui.text('No names on the desk at this level: work out each organ from its shape. Organs stay where you put them until you press “Check my body”.', { size: 18, color: THEME.dim });
   ui.gap(4);
   const { ctx } = ui;
@@ -104,23 +102,23 @@ function drawBuild(ui, app) {
       ui.buttons([{ id: `hint-${p.id}`, label: `${name}   ·   hint`, active: b.hint === p.id, onClick: () => app.giveHint(p.id) }], { height: 38, size: 17, gap: 4 });
     } else {
       ctx.font = font(19, p.ok ? 700 : 400);
-      ui.text(`${status}  ${name}`, { size: 19, weight: p.ok ? 700 : 400, color: p.ok ? GOOD : THEME.dim });
+      ui.text(`${status}  ${name}`, { size: 19, weight: p.ok ? 700 : 400, color: p.ok ? THEME.good : THEME.dim });
     }
   }
   if (!adv && b.hint) {
     const p = b.piece(b.hint);
     ui.box(`${p.o.name}: ${p.o.where}`, { size: 19 });
   }
-  if (b.placed === list.length) ui.text('Every organ is in place. Next: the function cards.', { size: 21, weight: 700, color: GOOD });
+  if (b.placed === list.length) ui.text('Every organ is in place. Next: the function cards.', { size: 21, weight: 700, color: THEME.good });
 }
 
 function drawFunctions(ui, app) {
   const b = app.body;
   const list = b.activeCards;
   ui.title(`Cards matched: ${b.matched} of ${list.length}`, { size: 30 });
-  ui.text(`Wrong tries: ${b.cardWrong}`, { size: 20, color: b.cardWrong ? WARN : THEME.dim });
-  for (const k of list) ui.text(`${k.matched ? '✓' : '·'}  ${k.matched ? `${k.c.name}: ` : ''}${k.c.text}`, { size: 18, weight: k.matched ? 700 : 400, color: k.matched ? GOOD : THEME.dim });
-  if (b.matched === list.length) ui.text('All matched: your skeleton is now a labelled diagram.', { size: 21, weight: 700, color: GOOD });
+  ui.text(`Wrong tries: ${b.cardWrong}`, { size: 20, color: b.cardWrong ? THEME.warn : THEME.dim });
+  for (const k of list) ui.text(`${k.matched ? '✓' : '·'}  ${k.matched ? `${k.c.name}: ` : ''}${k.c.text}`, { size: 18, weight: k.matched ? 700 : 400, color: k.matched ? THEME.good : THEME.dim });
+  if (b.matched === list.length) ui.text('All matched: your skeleton is now a labelled diagram.', { size: 21, weight: 700, color: THEME.good });
 }
 
 function drawSystems(ui, app) {
@@ -131,7 +129,7 @@ function drawSystems(ui, app) {
     ui.title(`What If There Was No ${def.name.replace('the ', '').replace(/^./, (c) => c.toUpperCase())}?`, { size: 28 });
     ui.text(`Take out ${def.name} and watch your skeleton: the organs that depend on it fail, one after another.`, { size: 19, color: THEME.dim });
     for (const [at, , when, text] of def.steps) if (t >= at) ui.box(`${when}: ${text}`, { size: 19 });
-    if (t >= def.steps[def.steps.length - 1][0] + 1.6) ui.text(def.verdict, { size: 20, weight: 700, color: '#ffd166' });
+    if (t >= def.steps[def.steps.length - 1][0] + 1.6) ui.text(def.verdict, { size: 20, weight: 700, color: THEME.warn });
     return;
   }
   const sys = SYSTEMS.find((x) => x.id === app.demo.sys);

@@ -3,9 +3,6 @@ import { THEME, font } from '../../../../shared/ui/CanvasPanel.js';
 import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 export const MODES = [['scale', 'pH scale'], ['paper', 'Test papers'], ['meter', 'pH meter'], ['compare', 'Compare']];
-const GOOD = '#7ee2a8';
-const BAD = '#ff8a8a';
-const WARN = '#ffd166';
 
 // ───────────────────────── Left: controls ─────────────────────────
 
@@ -27,20 +24,20 @@ export function drawControls(ui, app) {
   if (s.mode === 'scale') {
     const q = app.sorter;
     const n = q.placed.length;
-    ui.text(`${n} of ${q.total} placed${q.wrong ? ` · ${q.wrong} wrong tr${q.wrong === 1 ? 'y' : 'ies'}` : ''}`, { size: 28, weight: 700, color: n === q.total ? GOOD : THEME.text });
+    ui.text(`${n} of ${q.total} placed${q.wrong ? ` · ${q.wrong} wrong tr${q.wrong === 1 ? 'y' : 'ies'}` : ''}`, { size: 28, weight: 700, color: n === q.total ? THEME.good : THEME.text });
     ui.buttons([{ id: 'sort-restart', label: 'Start Again', onClick: () => app.restartSort() }], { height: 52, size: 23 });
     ui.hint(`Drag each bottle to where you think it belongs on the pH scale. ${app.presenting ? 'Pinch' : 'Click'} a bottle to find out about it.`);
   } else if (s.mode === 'paper' || s.mode === 'meter') {
     if (!s.goggles) {
-      ui.box(`Safety first. ${SAFETY}`, { size: 21, color: WARN });
+      ui.box(`Safety first. ${SAFETY}`, { size: 21, color: THEME.warn });
       ui.buttons([{ id: 'goggles', label: 'Put My Goggles On', onClick: () => app.putGogglesOn() }], { height: 60, size: 25 });
     } else if (s.mode === 'paper') {
       ui.hint('1. Take a strip from a dispenser and dip it in a solution.\n2. It lands on the tile: look at its colour.\n3. Record what you see in Activity.\nUse a fresh strip every time.');
     } else {
       const m = app.bench.m;
-      ui.kv('Probe', m.probe === 'clean' ? 'clean' : 'needs rinsing', { size: 24, color: m.probe === 'clean' ? GOOD : WARN });
+      ui.kv('Probe', m.probe === 'clean' ? 'clean' : 'needs rinsing', { size: 24, color: m.probe === 'clean' ? THEME.good : THEME.warn });
       if (s.level === 'advanced') {
-        ui.kv('Calibration', m.calibrated ? 'done' : 'needed', { size: 24, color: m.calibrated ? GOOD : BAD });
+        ui.kv('Calibration', m.calibrated ? 'done' : 'needed', { size: 24, color: m.calibrated ? THEME.good : THEME.bad });
         ui.buttons([{ id: 'calibrate', label: m.calibrated ? 'Calibrated at pH 7.00' : 'Calibrate (Probe in the Buffer)', active: m.calibrated, disabled: m.calibrated || m.in !== 'buffer' || m.stable < 1, onClick: () => app.calibrate() }], { height: 52, size: 22 });
       }
       ui.hint(`${s.level === 'advanced' ? '1. Calibrate: stand the probe in the pH 7.00 buffer, wait, press Calibrate.\n2' : '1'}. Dip the probe in a solution (let go: it stands in the beaker).\n• Wait for STABLE, then record.\n• Rinse in distilled water before the next one.`);
@@ -74,14 +71,14 @@ export function drawInfo(ui, app) {
     if (sub) {
       ui.title(sub.name, { size: 34 });
       if (s.substance.known) {
-        ui.text(`pH ${sub.ph} · ${describePH(sub.ph)}`, { size: 25, weight: 700, color: sub.ph < 6.9 ? '#ff9a8a' : sub.ph > 7.1 ? '#b6a8ff' : '#9fe0a0' });
-        if (adv) ui.text(`Hydrogen ions: ${hydrogen(sub.ph)}`, { size: 21, color: WARN });
+        ui.text(`pH ${sub.ph} · ${describePH(sub.ph)}`, { size: 25, weight: 700, color: sub.ph < 6.9 ? THEME.bad : sub.ph > 7.1 ? '#b6a8ff' : '#9fe0a0' });
+        if (adv) ui.text(`Hydrogen ions: ${hydrogen(sub.ph)}`, { size: 21, color: THEME.warn });
       } else ui.text('Where does it go on the scale?', { size: 22, color: THEME.dim });
       ui.text(sub.fact, { size: 22 });
     } else {
       ui.title('The pH Scale', { size: 36 });
       ui.text('pH measures how acidic or alkaline a solution is. Below 7 is acidic, 7 is neutral, above 7 is alkaline (basic). The further from 7, the stronger.', { size: 22 });
-      if (adv) ui.text('pH = −log₁₀[H⁺]. Each step of 1 on the scale is ten times more (or fewer) hydrogen ions: pH 2 is 100,000 times more acidic than pH 7.', { size: 21, color: WARN });
+      if (adv) ui.text('pH = −log₁₀[H⁺]. Each step of 1 on the scale is ten times more (or fewer) hydrogen ions: pH 2 is 100,000 times more acidic than pH 7.', { size: 21, color: THEME.warn });
     }
   } else if (s.mode === 'paper') {
     const l = s.selected;
@@ -110,7 +107,7 @@ export function drawInfo(ui, app) {
           : !inSample ? 'Dip the probe in a solution.'
             : m.contaminated ? 'The probe was not rinsed: this reading may be wrong.'
               : m.stable >= 1 ? 'The reading is stable.' : 'Wait for the reading to settle…';
-    ui.text(status, { size: 23, color: m.contaminated && inSample ? BAD : m.stable >= 1 ? GOOD : WARN });
+    ui.text(status, { size: 23, color: m.contaminated && inSample ? THEME.bad : m.stable >= 1 ? THEME.good : THEME.warn });
     ui.buttons([{ id: 'rec-meter', label: inSample ? `Record the reading for ${m.in}` : 'Record the reading', disabled: !inSample, onClick: () => app.recordMeter() }], { height: 58, size: 24 });
     void l;
     drawTable(ui, app, false);
@@ -121,16 +118,16 @@ export function drawInfo(ui, app) {
       const sum = app.summary();
       ui.gap(6);
       ui.kv('Litmus: right about', `${sum.litmusRight} of ${sum.litmusDone}`, { size: 22 });
-      ui.kv('Indicator: average error', sum.uiDone ? `${sum.uiErr.toFixed(1)} pH` : '–', { size: 22, color: WARN });
-      ui.kv('Meter: average error', sum.meterDone ? `${sum.meterErr.toFixed(2)} pH` : '–', { size: 22, color: GOOD });
-      if (sum.weak) ui.text(`Litmus showed “neutral” for ${sum.weak}, but the meter shows it is not exactly neutral: litmus cannot detect weak acids and alkalis.`, { size: 20, color: WARN });
-      if (sum.sloppy) ui.text('A meter reading was well out. Did you wait for STABLE, and rinse the probe first?', { size: 20, color: BAD });
+      ui.kv('Indicator: average error', sum.uiDone ? `${sum.uiErr.toFixed(1)} pH` : '–', { size: 22, color: THEME.warn });
+      ui.kv('Meter: average error', sum.meterDone ? `${sum.meterErr.toFixed(2)} pH` : '–', { size: 22, color: THEME.good });
+      if (sum.weak) ui.text(`Litmus showed “neutral” for ${sum.weak}, but the meter shows it is not exactly neutral: litmus cannot detect weak acids and alkalis.`, { size: 20, color: THEME.warn });
+      if (sum.sloppy) ui.text('A meter reading was well out. Did you wait for STABLE, and rinse the probe first?', { size: 20, color: THEME.bad });
     }
     ui.heading('The three methods', { size: 26 });
     for (const m of METHODS) {
       ui.text(`${m.name}: ${m.tells}`, { size: 21, weight: 700 });
-      ui.text(`+ ${m.pros}`, { size: 19, color: GOOD });
-      ui.text(`− ${m.cons}`, { size: 19, color: BAD });
+      ui.text(`+ ${m.pros}`, { size: 19, color: THEME.good });
+      ui.text(`− ${m.cons}`, { size: 19, color: THEME.bad });
     }
   }
 
@@ -164,7 +161,7 @@ function drawTable(ui, app, reveal) {
     ctx.textBaseline = 'middle';
     const cell = (i, text, ok) => {
       ctx.font = font(22, text === '–' ? 400 : 600);
-      ctx.fillStyle = text === '–' ? '#5c6488' : ok == null ? THEME.text : ok ? GOOD : BAD;
+      ctx.fillStyle = text === '–' ? THEME.faint : ok == null ? THEME.text : ok ? THEME.good : THEME.bad;
       ctx.fillText(text + (ok == null || text === '–' ? '' : ok ? ' ✓' : ' ✗'), x0 + cols[i], y + 20);
     };
     const c = check?.[l];
@@ -173,7 +170,7 @@ function drawTable(ui, app, reveal) {
     cell(3, r.meter != null ? r.meter.toFixed(2) : '–', c?.meterOk);
     if (reveal) {
       ctx.font = font(22, 700);
-      ctx.fillStyle = WARN;
+      ctx.fillStyle = THEME.warn;
       ctx.fillText(c.ph.toFixed(1), x0 + cols[4], y + 20);
     }
     ctx.textBaseline = 'top';
@@ -183,7 +180,7 @@ function drawTable(ui, app, reveal) {
     ui.gap(4);
     for (const l of LETTERS) {
       const c = check[l];
-      ui.text(`${l}: ${c.name}${c.corrosive ? '  ⚠ corrosive' : ''}`, { size: 20, color: c.corrosive ? WARN : THEME.text });
+      ui.text(`${l}: ${c.name}${c.corrosive ? '  ⚠ corrosive' : ''}`, { size: 20, color: c.corrosive ? THEME.warn : THEME.text });
     }
   }
 }

@@ -373,13 +373,13 @@ class App extends LessonApp {
     ui.heading(step.name, { size: 36 });
     const needsClass = step.class && !this.presence;
     ui.text(needsClass ? 'This needs a class. Go to Start a Class first, or skip this step.' : typeof step.text === 'string' ? step.text : step.text[way] ?? step.text.controllers, { size: 25 });
-    if (step.colleague && !needsClass) ui.text('With a colleague.', { size: 21, color: '#ffd166' });
+    if (step.colleague && !needsClass) ui.text('With a colleague.', { size: 21, color: THEME.warn });
     ui.gap(6);
     if (step.id === 'press') ui.buttons([{ id: 'press', label: this.seen.presses >= 3 ? 'Pressed Three Times' : `Press Me (${this.seen.presses} of 3)`, active: this.seen.presses >= 3, onClick: () => { this.seen.presses++; if (this.seen.presses >= 3) this.complete(); } }], { height: 68, size: 26 });
     if (step.id === 'pickup') ui.text(`${this.shapes.filter((s) => s.placed).length} of 3 placed.`, { size: 23, color: THEME.dim });
-    if (step.id === 'throw' && this.seen.scored) ui.text('In the basket. Well done.', { size: 23, color: '#7ee2a8' });
+    if (step.id === 'throw' && this.seen.scored) ui.text('In the basket. Well done.', { size: 23, color: THEME.good });
     if (step.id === 'start') {
-      if (this.presence) ui.text(`Your class is running. The code is ${this.presence.code}.`, { size: 25, color: '#7ee2a8' });
+      if (this.presence) ui.text(`Your class is running. The code is ${this.presence.code}.`, { size: 25, color: THEME.good });
       else ui.buttons([{ id: 'start-class', label: 'Start a Practice Class', onClick: () => this.startClass() }], { height: 64, size: 25 });
     }
     if (step.id === 'join' && this.presence) {
@@ -398,7 +398,7 @@ class App extends LessonApp {
       const [n, total] = this.count();
       ui.text(`${n} of ${total} steps done.`, { size: 24, color: THEME.dim });
     }
-    if (done && step.id !== 'finish') ui.text('✓ Done', { size: 27, weight: 800, color: '#7ee2a8' });
+    if (done && step.id !== 'finish') ui.text('✓ Done', { size: 27, weight: 800, color: THEME.good });
     ui.gap(8);
     const reading = step.id === 'hosting' || step.id === 'habits';
     const buttons = [{ id: 'back', label: 'Back', disabled: list.indexOf(step) <= 0, onClick: () => this.move(-1) }];
@@ -419,7 +419,7 @@ class App extends LessonApp {
     }
   }
 
-  /** Behind Help in the dock: the controls on one card. */
+  /** Behind Help in the menu bar: the controls on one card. */
   drawReference(ui) {
     ui.heading('The Controls', { size: 30 });
     const lines = {

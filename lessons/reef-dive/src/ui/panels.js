@@ -1,5 +1,5 @@
 import { SPECIES, ORDER, KEY, QUESTIONS } from '../data/species.js';
-import { THEME, font } from '../../../../shared/ui/CanvasPanel.js';
+import { THEME, font, ink } from '../../../../shared/ui/CanvasPanel.js';
 import { drawCaption } from '../../../../shared/ui/Caption.js';
 import { modelStatus } from '../model/bodies.js';
 
@@ -24,7 +24,7 @@ export function drawControls(ui, app) {
 
 function diveControls(ui, app) {
   const s = app.state;
-  ui.text(`Logbook: ${s.logbook.size} of ${ORDER.length} species photographed`, { size: 27, weight: 700, color: s.logbook.size === ORDER.length ? '#7ee2a8' : THEME.text });
+  ui.text(`Logbook: ${s.logbook.size} of ${ORDER.length} species photographed`, { size: 27, weight: 700, color: s.logbook.size === ORDER.length ? THEME.good : THEME.text });
   ui.hint(app.presenting
     ? 'Point at any creature and pinch (or pull the trigger) to photograph it and open its ID card. Plankton clouds and the reef itself count too!'
     : 'Click any creature to photograph it and open its ID card. Plankton clouds and the reef itself count too!');
@@ -39,7 +39,7 @@ function diveControls(ui, app) {
     const sp = s.selected;
     if (!sp) ui.hint('Photograph a species first, then classify it with the key.');
     ui.buttons([{ id: 'sort', label: sp ? `Sort the ${SPECIES[sp].name.toLowerCase()}` : 'Sort it', disabled: !sp, onClick: () => app.startSort() }], { height: 54, size: 22 });
-    if (s.sorted.size) ui.text(`Sorted correctly: ${s.sorted.size}`, { size: 22, color: '#7ee2a8' });
+    if (s.sorted.size) ui.text(`Sorted correctly: ${s.sorted.size}`, { size: 22, color: THEME.good });
     return;
   }
   ui.text(`${SPECIES[sort.sp].name}: ${KEY[sort.node].q}`, { size: 24, weight: 700 });
@@ -56,7 +56,7 @@ function labControls(ui, app) {
   if (app.canControl) {
     ui.stepper('Temperature', `${env.temp.toFixed(1)}°C`, { id: 'temp', color: '#ff8a5c', size: 26, onMinus: () => app.setEnv('temp', -0.5), onPlus: () => app.setEnv('temp', 0.5) });
     ui.stepper('pH', env.ph.toFixed(2), { id: 'ph', color: '#9a8cff', size: 26, onMinus: () => app.setEnv('ph', -0.05), onPlus: () => app.setEnv('ph', 0.05) });
-    ui.stepper('Nutrients', pct(env.nutrients), { id: 'nut', color: '#7ee2a8', size: 26, onMinus: () => app.setEnv('nutrients', -0.1), onPlus: () => app.setEnv('nutrients', 0.1) });
+    ui.stepper('Nutrients', pct(env.nutrients), { id: 'nut', color: THEME.good, size: 26, onMinus: () => app.setEnv('nutrients', -0.1), onPlus: () => app.setEnv('nutrients', 0.1) });
     ui.stepper('Turbidity', pct(env.turbidity), { id: 'turb', color: '#c8b48a', size: 26, onMinus: () => app.setEnv('turbidity', -0.1), onPlus: () => app.setEnv('turbidity', 0.1) });
     ui.buttons([
       { id: 'run', label: app.running ? 'Running…' : 'Run 1 year ▶', active: app.running, disabled: app.running, onClick: () => app.runYear() },
@@ -85,7 +85,7 @@ export function drawInfo(ui, app) {
   }
   if (modelStatus.failed.length) {
     const which = modelStatus.failed.includes('all') ? 'The 3D models' : `${modelStatus.failed.length} 3D model${modelStatus.failed.length > 1 ? 's' : ''} (${modelStatus.failed.join(', ')})`;
-    ui.box(`${which} couldn’t load, so simple shapes are shown instead. Reason: ${modelStatus.reason}`, { size: 18, color: '#ffd166' });
+    ui.box(`${which} couldn’t load, so simple shapes are shown instead. Reason: ${modelStatus.reason}`, { size: 18, color: THEME.warn });
   }
   ui.gap(8);
   ui.buttons([app.askButton('Ask the marine biologist', (ui) => {
@@ -103,20 +103,20 @@ function speciesCard(ui, app, sp) {
   ui.kv('Trophic level', `${d.trophic} · ${d.role}`, { size: 21 });
   ui.kv('Real size', d.length < 0.01 ? `${d.length * 1e6 >= 1000 ? (d.length * 1000).toFixed(0) + ' mm' : Math.round(d.length * 1e6) + ' µm'} (shown enlarged)` : `${d.length < 1 ? Math.round(d.length * 100) + ' cm' : d.length + ' m'}`, { size: 21 });
   ui.text(d.about, { size: 21 });
-  ui.text(`Adaptation: ${d.adapt}`, { size: 21, color: '#ffd166' });
+  ui.text(`Adaptation: ${d.adapt}`, { size: 21, color: THEME.warn });
 }
 
 function labInfo(ui, app) {
   const eco = app.eco;
   const h = eco.history.at(-1);
   ui.title(`Reef lab · month ${eco.month}`, { size: 34 });
-  ui.kv('Live coral cover', pct(eco.pop.coral), { size: 23, color: '#ff8fa3' });
-  ui.kv('Algae cover', pct(eco.pop.algae), { size: 23, color: '#7ee2a8' });
+  ui.kv('Live coral cover', pct(eco.pop.coral), { size: 23, color: THEME.accent });
+  ui.kv('Algae cover', pct(eco.pop.algae), { size: 23, color: THEME.good });
   ui.kv('Coral bleached', pct(eco.bleach), { size: 23 });
-  ui.kv('Dissolved oxygen', `${pct(eco.oxygen)} of normal`, { size: 23, color: eco.oxygen < 0.5 ? '#ff6b6b' : THEME.text });
-  ui.kv('Fish (average)', pct(h.fish), { size: 23, color: '#7ec8ff' });
+  ui.kv('Dissolved oxygen', `${pct(eco.oxygen)} of normal`, { size: 23, color: eco.oxygen < 0.5 ? THEME.bad : THEME.text });
+  ui.kv('Fish (average)', pct(h.fish), { size: 23, color: THEME.info });
   chart(ui, eco.history);
-  if (app.state.result) ui.text(app.state.result, { size: 22, color: '#ffd166' });
+  if (app.state.result) ui.text(app.state.result, { size: 22, color: THEME.warn });
 }
 
 /** Line chart of the reef over time. */
@@ -126,9 +126,9 @@ function chart(ui, hist) {
   const w = ui.contentWidth;
   const y0 = ui.y + 8;
   const hgt = 190;
-  ctx.fillStyle = 'rgba(255,255,255,0.04)';
+  ctx.fillStyle = THEME.line;
   ctx.fillRect(x0, y0, w, hgt);
-  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  ctx.strokeStyle = THEME.line;
   ctx.lineWidth = 1;
   for (let i = 0; i <= 4; i++) {
     ctx.beginPath();
@@ -136,10 +136,10 @@ function chart(ui, hist) {
     ctx.lineTo(x0 + w, y0 + (hgt * i) / 4);
     ctx.stroke();
   }
-  const series = [['coral', '#ff8fa3', 1], ['algae', '#7ee2a8', 1], ['fish', '#7ec8ff', 2], ['oxygen', '#ffffff', 1.2]];
+  const series = [['coral', '#ff8fa3', 1], ['algae', THEME.good, 1], ['fish', '#7ec8ff', 2], ['oxygen', '#ffffff', 1.2]];
   const pts = hist.slice(-48);
   for (const [k, color, max] of series) {
-    ctx.strokeStyle = color;
+    ctx.strokeStyle = ink(color);
     ctx.lineWidth = 4;
     ctx.beginPath();
     pts.forEach((p, i) => {
@@ -153,7 +153,7 @@ function chart(ui, hist) {
   ctx.font = font(18, 600);
   let lx = x0;
   for (const [k, color] of series) {
-    ctx.fillStyle = color;
+    ctx.fillStyle = ink(color);
     ctx.fillText(k === 'coral' ? 'coral' : k, lx, y0 + hgt + 8);
     lx += ctx.measureText(k).width + 26;
   }

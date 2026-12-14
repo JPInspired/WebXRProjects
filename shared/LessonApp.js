@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CanvasPanel } from './ui/CanvasPanel.js';
 import { Interaction } from './ui/Interaction.js';
-import { THEME, STYLE, panelFrame } from './ui/CanvasPanel.js';
+import { THEME, panelFrame } from './ui/CanvasPanel.js';
 import { Presence, sessionFromURL } from './net/Presence.js';
 import { wasRemoved, markRemoved } from './net/removed.js';
 import { RoomScan, solveRoom, fingerprint } from './net/RoomAlign.js';
@@ -111,11 +111,10 @@ export class LessonApp {
       this.mirror = makeLabMirror(this); // the teacher's bench behind yours (shared/net/LabMirror.js)
       if (session.host) setTimeout(() => { if (this.isAdmin && !this.presenting) this.teacherHint(false); }, 1500);
     }
-    // house style: the explanation card fits round its words (shared/ui/CanvasPanel.js STYLE)
-    if (STYLE.enabled) this.explainPanel?.setFit(0.1);
+    this.explainPanel?.setFit(0.1); // the explanation card fits round its words
     this.classQuiz = makeQuiz(this); // the quiz: run by the teacher in a class, or taken alone (shared/quiz/Quiz.js)
     this.initSessionUI(session);
-    this.initMenuDock(); // one lesson panel and a dock: Class, Help, Settings, Leave Lesson
+    this.initMenuBar(); // Class, Help, Settings, Leave Lesson along the bottom of the lesson panel
     this.initXRButtons();
     this.loading?.started();
     this.realRoom = makeRealRoom(this); // the real room in mixed reality: lab on a table, board on a wall (shared/fx/RealRoom.js)
@@ -188,12 +187,9 @@ export class LessonApp {
     this.lab.position.copy(this.labPos);
     this.scene.add(this.lab);
 
-    this.controlPanel = new CanvasPanel({ width: 0.5, height: 0.72, name: 'controls', fit: STYLE.enabled ? 0.16 : 0.3 });
-    this.infoPanel = new CanvasPanel({ width: 0.5, height: 0.72, name: 'info', fit: STYLE.enabled ? 0.16 : 0.3 });
-    // the panels below each side menu follow its bottom edge as it grows and shrinks
-    this.controlPanel.onResize = () => this.layoutStacks();
-    this.infoPanel.onResize = () => this.layoutStacks();
-    this.controlPanel.mesh.position.set(-this.panelX, PANEL_Y, PANEL_Z);
+    this.controlPanel = new CanvasPanel({ width: 0.5, height: 0.78, name: 'controls', fit: 0.16 });
+    this.infoPanel = new CanvasPanel({ width: 0.5, height: 0.72, name: 'info', fit: 0.16 });
+    this.controlPanel.mesh.position.set(-this.panelX, PANEL_Y - 0.03, PANEL_Z);
     this.controlPanel.mesh.rotation.y = 0.42;
     this.infoPanel.mesh.position.set(this.panelX, PANEL_Y, PANEL_Z);
     this.infoPanel.mesh.rotation.y = -0.42;
@@ -205,16 +201,6 @@ export class LessonApp {
     this.panels = [this.controlPanel, this.infoPanel, this.explainPanel];
   }
 
-  /** Keep the menu dock just under the controls. */
-  layoutStacks() {
-    const bottom = (p) => p.mesh.position.y - p.shownHeight / 2;
-    const below = (above, panel, gap = 0.02) => {
-      if (!panel) return;
-      panel.mesh.position.y = bottom(above) - gap - panel.shownHeight / 2;
-    };
-    below(this.controlPanel, this.dockPanel, 0.03);
-  }
-
   // ───────────── hooks (override in a lesson) ─────────────
 
   refresh() {
@@ -223,7 +209,8 @@ export class LessonApp {
 
   redrawPanels() {
     this.fitCaption(this.captionActive());
-    for (const p of this.panels) p.redraw();
+    this.infoPanel.redraw(); // first: the lesson panel's menu bar is named after what it holds
+    for (const p of this.panels) if (p !== this.infoPanel) p.redraw();
   }
 
   update() {}
@@ -357,8 +344,9 @@ export class LessonApp {
       if (this.popupPanel) {
         this.lab.remove(this.popupPanel.mesh);
         this.panels = this.panels.filter((p) => p !== this.popupPanel);
+        this.popupPanel.dispose();
       }
-      this.popupPanel = new CanvasPanel({ width, height, name: 'popup', fit: STYLE.enabled ? 0.15 : 0 }); // (house style: fits round its content)
+      this.popupPanel = new CanvasPanel({ width, height, name: 'popup', fit: 0.15 }); // (fits round its content)
       this.popupPanel.w = width;
       this.popupPanel.h = height;
       this.popupPanel.mesh.position.set(0, PANEL_Y + 0.02, 0.3);
@@ -401,13 +389,13 @@ export class LessonApp {
 
   /** "Exit Headset View": takes the headset view off and stays on the lesson's page (the lesson can be entered again). */
   exitHeadsetButton() {
-    return { id: 'exitvr', label: 'Exit Headset View', color: '#3a2f55', onClick: () => this.renderer.xr.getSession()?.end() };
+    return { id: 'exitvr', label: 'Exit Headset View', onClick: () => this.renderer.xr.getSession()?.end() };
   }
 
   /** "Back to Lessons": the lessons page. Press twice (within 3 s) so nobody leaves by accident. */
   lessonsButton() {
     const armed = this.leaveArmed && performance.now() - this.leaveArmed < 3000;
-    return { id: 'lessons', label: armed ? 'Tap Again to Leave' : 'Back to Lessons', active: armed, color: '#3a2f55', onClick: () => this.backToLessons() };
+    return { id: 'lessons', label: armed ? 'Tap Again to Leave' : 'Back to Lessons', active: armed, onClick: () => this.backToLessons() };
   }
 
   backToLessons() {
@@ -493,12 +481,12 @@ export class LessonApp {
     const pr = this.presence;
     ui.y = 18;
     const st = this.sessionStatus();
-    ui.text(`CLASS ${pr.code}${st.text}`, { size: 24, weight: 700, color: st.bad ? '#ff6b6b' : THEME.accent });
+    ui.text(`CLASS ${pr.code}${st.text}`, { size: 24, weight: 700, color: st.bad ? THEME.bad : THEME.accent });
     if (st.help) {
-      ui.text(st.help, { size: 21, color: st.bad ? '#ff9a9a' : '#ffd166' });
+      ui.text(st.help, { size: 21, color: st.bad ? THEME.bad : THEME.warn });
       return;
     }
-    if (this.showWork && this.showWork.id === pr.selfId) ui.text('Your work is on the board.', { size: 22, color: '#7ee2a8' });
+    if (this.showWork && this.showWork.id === pr.selfId) ui.text('Your work is on the board.', { size: 22, color: THEME.good });
     if (pr.sameRoom) {
       const r = pr.roomStatus ?? 'waiting';
       const text = {
@@ -508,7 +496,7 @@ export class LessonApp {
         waiting: 'Room: finding the room…',
         screen: 'Room: lines up by itself in the headset',
       }[r];
-      ui.text(text, { size: 22, color: r === 'ok' || r === 'screen' ? '#7ee2a8' : '#ffd166' });
+      ui.text(text, { size: 22, color: r === 'ok' || r === 'screen' ? THEME.good : THEME.warn });
     }
     const ctx = ui.ctx;
     let x = ui.pad;
@@ -578,7 +566,7 @@ export class LessonApp {
     if (person.pg != null && !person.you && !person.host) {
       // how far they are: a thin bar under the note
       const x = ui.pad + 32, w = right - ui.pad - 40;
-      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.fillStyle = THEME.line;
       ctx.fillRect(x, y + 62, w, 8);
       ctx.fillStyle = person.pg >= 1 ? THEME.good : THEME.accent;
       ctx.fillRect(x, y + 62, Math.max(4, w * person.pg), 8);
@@ -657,7 +645,7 @@ export class LessonApp {
   initAdmin() {
     this.admin = { lock: false, effects: 'auto' }; // what the admin has set for everyone
     this.lockedByAdmin = false; // (students) the admin has locked my menus
-    this.adminPanel = new CanvasPanel({ width: 0.5, height: 0.8, name: 'admin', fit: STYLE.enabled ? 0.2 : 0.3 });
+    this.adminPanel = new CanvasPanel({ width: 0.5, height: 0.8, name: 'admin', fit: 0.2 });
     this.adminPanel.mesh.position.set(-this.panelX - 0.56, PANEL_Y + 0.04, PANEL_Z + 0.08); // just beyond the controls, turned to face you
     this.adminPanel.mesh.rotation.y = 0.62;
     this.adminTab = 'lesson';
@@ -727,7 +715,7 @@ export class LessonApp {
       const shown = this.showWork?.id === person.id;
       this.drawPerson(ui, person, ui.right - (this.mirror ? 300 : 160));
       if (this.mirror) ui.button({ id: `show-${person.id}`, label: shown ? 'Showing' : 'Show', active: shown, onClick: () => this.setShowWork(shown ? null : person) }, ui.right - 290, ui.y + 6, 130, 50, 21);
-      ui.button({ id: `kick-${person.id}`, label: armed ? 'Sure?' : 'Remove', active: armed, color: '#5a2f3a', onClick: () => this.kick(person.id) }, ui.right - 150, ui.y + 6, 150, 50, 21);
+      ui.button({ id: `kick-${person.id}`, label: armed ? 'Sure?' : 'Remove', tone: armed ? 'danger' : null, onClick: () => this.kick(person.id) }, ui.right - 150, ui.y + 6, 150, 50, 21);
       ui.y += this.personRowHeight(person);
     }
     ui.heading('Whole Class', { size: 22 });
@@ -762,7 +750,7 @@ export class LessonApp {
     const ch = this.challenge();
     if (!ch) return;
     ui.heading('Prediction on the board', { size: 22 });
-    ui.buttons(this.predictions().map((p, i) => ({ id: `t-round-${i}`, label: `${i + 1}. ${p.name}`, active: this.state.round === i, onClick: () => { this.setRound(i); this.refresh(); } })), { cols: 2, height: 50, size: 19, gap: 8 });
+    ui.list(this.predictions().map((p, i) => ({ id: `t-round-${i}`, label: `${i + 1}. ${p.name}`, active: this.state.round === i, onClick: () => { this.setRound(i); this.refresh(); } })), { height: 52, size: 19 });
     ui.buttons([{ id: 't-reveal', label: ch.revealed ? 'Hide the Answer' : 'Reveal the Answer', active: ch.revealed, onClick: () => { this.reveal(); this.refresh(); } }], { height: 58, size: 22 });
     const t = this.tally?.(ch);
     if (t) ui.text(`${t.votes} answer${t.votes === 1 ? '' : 's'} in so far.`, { size: 20, weight: 700 });
@@ -959,43 +947,29 @@ export class LessonApp {
     return null;
   }
 
-  // ───────────── the menu dock: Class, Help, Settings (menu rework) ─────────────
+  // ───────────── the menu bar: Class, Help, Settings, Leave Lesson ─────────────
 
-  /**
-   * Three small buttons under the lesson's panel. Settings and Help open a card in front of the lab (the same
-   * pop-up as before); Class opens the card for students and the Teacher panel for the teacher. The info panel's
-   * content now lives behind Help, and the session, players and info panels are no longer shown.
-   */
-  initMenuDock() {
-    this.adminShown = false;
+  initMenuBar() {
     if (this.adminPanel) {
       // the Teacher panel opens in front of you, like the Help and Settings cards, and closes again
       this.adminPanel.mesh.position.set(0, PANEL_Y + 0.02, 0.3);
       this.adminPanel.mesh.rotation.set(-0.12, 0, 0);
       this.adminPanel.mesh.renderOrder = 10;
     }
-    this.dockPanel = new CanvasPanel({ width: 0.5, height: 0.1, name: 'dock' });
-    this.dockPanel.mesh.position.x = -this.panelX;
-    this.dockPanel.mesh.position.z = PANEL_Z;
-    this.dockPanel.mesh.rotation.y = 0.42;
-    this.lab.add(this.dockPanel.mesh);
-    this.panels.push(this.dockPanel);
-    this.matchPanelLook(this.dockPanel);
-    this.dockPanel.setBuilder((ui) => {
-      const sections = [
-        ...(this.presence ? [{ pill: true, id: 'dock-class', label: 'Class', active: this.isAdmin ? this.adminShown : this.popupOpen === 'Class', onClick: () => this.openClass() }] : []),
-        ...(this.classQuiz && this.quizPool && !this.presence ? [{ pill: true, id: 'dock-quiz', label: 'Quiz', active: this.popupOpen === 'Quiz', onClick: () => this.classQuiz.toggleSolo() }] : []),
-        ...(this.classQuiz?.live && !this.isAdmin && this.classQuiz.view !== 'none' ? [{ pill: true, id: 'dock-quiz', label: 'Quiz', active: this.popupOpen === 'Quiz', color: this.popupOpen !== 'Quiz' && this.classQuiz.view === 'asking' ? '#9a6a12' : null, onClick: () => this.togglePopup('Quiz', (pui) => this.classQuiz.draw(pui), { height: 0.6 }) }] : []),
+    this.adminShown = false;
+    this.controlPanel.footer = () => {
+      const armed = this.leaveArmed && performance.now() - this.leaveArmed < 3000;
+      const quiz = this.classQuiz;
+      return [
+        ...(this.presence ? [{ id: 'menu-class', label: 'Class', active: this.isAdmin ? this.adminShown : this.popupOpen === 'Class', onClick: () => this.openClass() }] : []),
+        ...(quiz && this.quizPool && !this.presence ? [{ id: 'menu-quiz', label: 'Quiz', active: this.popupOpen === 'Quiz', onClick: () => quiz.toggleSolo() }] : []),
+        ...(quiz?.live && !this.isAdmin && quiz.view !== 'none' ? [{ id: 'menu-quiz', label: 'Quiz', active: this.popupOpen === 'Quiz', alert: this.popupOpen !== 'Quiz' && quiz.view === 'asking', onClick: () => this.togglePopup('Quiz', (pui) => quiz.draw(pui), { height: 0.6 }) }] : []),
         this.infoSection(),
-        { pill: true, id: 'dock-settings', label: 'Settings', active: this.popupOpen === 'Settings', onClick: () => this.openLessonSettings() },
-        { ...this.lessonsButton(), pill: true, id: 'dock-leave', label: this.leaveArmed && performance.now() - this.leaveArmed < 3000 ? 'Tap Again to Leave' : 'Leave Lesson' },
+        { id: 'menu-settings', label: 'Settings', active: this.popupOpen === 'Settings', onClick: () => this.openLessonSettings() },
+        { id: 'menu-leave', label: armed ? 'Tap Again to Leave' : 'Leave Lesson', active: armed, end: true, onClick: () => this.backToLessons() },
       ];
-      ui.buttons(sections, { height: 66, size: 26, gap: 12 });
-      ui.y += 6;
-    });
-    this.dockPanel.setFit(0.1);
-    this.dockPanel.onResize = () => this.layoutStacks();
-    this.layoutStacks();
+    };
+    this.redrawPanels();
   }
 
   /** True while the explanation card is only a caption (a lesson whose card also does other jobs overrides this). */
@@ -1012,14 +986,14 @@ export class LessonApp {
   }
 
   /**
-   * The dock button for the lesson's info panel. A panel with answer buttons (a prediction, a quiz, cards to match) is
+   * The menu bar word for the lesson's info panel. A panel with answer buttons (a prediction, a quiz, cards to match) is
    * the lesson's "Activity"; a read-only one is "Help". Its content opens in front of you, like the other cards.
-   * While a question is open (not yet revealed), the Activity button is lit.
+   * While a question is open (not yet revealed), the word Activity is marked.
    */
   infoSection() {
     const activity = this.infoPanel.buttons.length >= 2;
     const title = activity ? 'Activity' : 'Help';
-    return { pill: true, id: 'dock-info', label: title, active: this.popupOpen === title, color: activity && this.questionOpen() && this.popupOpen !== title ? '#9a6a12' : null, onClick: () => this.togglePopup(title, (pui) => this.drawInfoCard(pui), { height: 0.72 }) };
+    return { id: 'menu-info', label: title, active: this.popupOpen === title, alert: activity && this.questionOpen() && this.popupOpen !== title, onClick: () => this.togglePopup(title, (pui) => this.drawInfoCard(pui), { height: 0.72 }) };
   }
 
   /** The Activity or Help card: the info panel's content, then how to use the lesson (the sentences its panel leaves out). */
@@ -1053,9 +1027,8 @@ export class LessonApp {
   }
 
   /** Every frame: the info panel (now the Help or Activity card) stays hidden. */
-  updateMenuDock() {
+  updateMenuBar() {
     for (const p of [this.infoPanel]) if (p) p.mesh.visible = false;
-    if (this.dockPanel) this.dockPanel.mesh.visible = !this.menusHidden;
   }
 
   /** Every frame: the admin menu shows for the admin only; the admin re-sends its settings now and then. */
@@ -1092,7 +1065,7 @@ export class LessonApp {
     const what = this.mirror && this.behindOptions().some(([id]) => id === 'board') ? 'the class board or your own bench, live' : this.mirror ? 'your own bench, live' : 'the class board';
     const behindText = `Behind every bench you can show ${what}: Teacher menu › Board.`;
     this.explain(menu
-      ? { title: 'Your Teacher Menu', text: `Press Class in the bar under the lesson panel to open it. Choose the activity for everyone, pause the class, start a timer and see who has joined.${behind ? ` ${behindText}` : ''}` }
+      ? { title: 'Your Teacher Menu', text: `Press Class along the bottom of the lesson panel to open it. Choose the activity for everyone, pause the class, start a timer and see who has joined.${behind ? ` ${behindText}` : ''}` }
       : { title: 'Behind Every Bench', text: behindText });
   }
 
@@ -1446,9 +1419,8 @@ export class LessonApp {
       this.classQuiz?.update(dt);
       this.roomLineUp?.update(dt);
     }
-    this.updateMenuDock();
+    this.updateMenuBar();
     this.hideMenus();
-    this.layoutStacks();
     this.renderer.render(this.scene, this.camera);
     this.perf.busy(performance.now() - started);
   }

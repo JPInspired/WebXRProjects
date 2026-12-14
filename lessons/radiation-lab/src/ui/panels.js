@@ -1,13 +1,10 @@
 import { TYPES, SOURCES, SOURCE_IDS, ABSORBERS, ABSORBER_IDS, QUESTIONS, DOSES, HALF_LIFE, PA, verdictText } from '../data/radiation.js';
 import { drawDecay } from '../model/Board.js';
-import { THEME, font } from '../../../../shared/ui/CanvasPanel.js';
+import { THEME, font, ink } from '../../../../shared/ui/CanvasPanel.js';
 import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 export const ALL_MODES = [['start', 'The counter'], ['test', 'Test sources'], ['halflife', 'Half-life'], ['results', 'Class results']];
 export const modesFor = (level) => ALL_MODES.filter(([id]) => id !== 'halflife' || level === 'advanced');
-const GOOD = '#7ee2a8';
-const BAD = '#ff8a8a';
-const WARN = '#ffd166';
 const css = (c) => `#${c.toString(16).padStart(6, '0')}`;
 
 // ───────────────────────── Left: controls ─────────────────────────
@@ -88,7 +85,7 @@ function drawDose(ui, app) {
   ctx.fillRect(ui.pad, y, ui.contentWidth, 86);
   ctx.textBaseline = 'top';
   ctx.font = font(19, 700);
-  ctx.fillStyle = WARN;
+  ctx.fillStyle = THEME.warn;
   ctx.fillText('☢ YOUR DOSE BADGE (from the sources)', ui.pad + 16, y + 10);
   ctx.font = font(30, 700);
   ctx.fillStyle = THEME.text;
@@ -98,7 +95,7 @@ function drawDose(ui, app) {
   ctx.textAlign = 'right';
   ctx.fillText(`now ${app.doseRate.toFixed(3)} µSv/h`, ui.right - 16, y + 14);
   const out = app.bench.outOfBox.length;
-  ctx.fillStyle = out ? WARN : GOOD;
+  ctx.fillStyle = out ? THEME.warn : THEME.good;
   ctx.fillText(out ? `${out} source${out > 1 ? 's' : ''} out of the box` : 'All sources in the box', ui.right - 16, y + 50);
   ctx.textAlign = 'left';
   ui.y = y + 98;
@@ -108,12 +105,12 @@ function drawStart(ui, app) {
   const s = app.state;
   ui.title('Alpha, Beta and Gamma', { size: 30 });
   for (const t of Object.values(TYPES)) {
-    ui.text(`${t.sym}  ${t.name}: ${t.what}`, { size: 20, weight: 700, color: css(t.color) });
+    ui.text(`${t.sym}  ${t.name}: ${t.what}`, { size: 20, weight: 700, color: ink(css(t.color)) });
     ui.text(`Stopped by ${t.stopped}. Range: ${t.range}. Ionises ${t.ionising}.`, { size: 18, color: THEME.dim });
   }
   ui.heading('Background', { size: 22 });
   const bg = s.bg;
-  ui.text(bg.length ? `Your background counts in 10 s: ${bg.join(', ')}  (mean ${(bg.reduce((a, x) => a + x, 0) / bg.length).toFixed(1)})` : 'Not measured yet: press “Count for 10 s” with nothing in the holder.', { size: 20, color: bg.length ? GOOD : WARN });
+  ui.text(bg.length ? `Your background counts in 10 s: ${bg.join(', ')}  (mean ${(bg.reduce((a, x) => a + x, 0) / bg.length).toFixed(1)})` : 'Not measured yet: press “Count for 10 s” with nothing in the holder.', { size: 20, color: bg.length ? THEME.good : THEME.warn });
   ui.heading('Safety', { size: 22 });
   ui.text('Time, distance, shielding: sources out of the lead box for as little time as possible, handled with tongs at arm’s length, never pointed at anyone. Alpha cannot get through your skin, but inside the body (breathed in or swallowed) it is the most dangerous of all: it ionises most strongly.', { size: 19 });
   ui.heading('Typical doses', { size: 22 });
@@ -143,14 +140,14 @@ function drawEquation(ui, src) {
   for (const term of eq) {
     if (typeof term === 'string') {
       ctx.font = font(32, 600);
-      ctx.fillStyle = term === 'γ' ? css(TYPES.g.color) : THEME.text;
+      ctx.fillStyle = term === 'γ' ? ink(css(TYPES.g.color)) : THEME.text;
       ctx.fillText(term, x + 8, y + 52);
       x += ctx.measureText(term).width + 16;
       continue;
     }
     const [sym, A, Z, kind] = term;
     ctx.font = font(18, 600);
-    ctx.fillStyle = kind === 'α' ? css(TYPES.a.color) : kind === 'β' ? css(TYPES.b.color) : WARN;
+    ctx.fillStyle = kind === 'α' ? ink(css(TYPES.a.color)) : kind === 'β' ? ink(css(TYPES.b.color)) : THEME.warn;
     const nw = Math.max(ctx.measureText(String(A)).width, ctx.measureText(String(Z)).width);
     ctx.textAlign = 'right';
     ctx.fillText(String(A), x + nw, y + 30);
@@ -189,10 +186,10 @@ function drawTable(ui, app) {
     const y = ui.y;
     const r = s.rec[id] ?? {};
     ctx.font = font(19, 600);
-    ctx.fillStyle = app.bench.inHolder?.id === id ? WARN : THEME.text;
+    ctx.fillStyle = app.bench.inHolder?.id === id ? THEME.warn : THEME.text;
     ctx.fillText(SOURCES[id].short, ui.pad, y + 10, 135);
     ABSORBER_IDS.forEach((a, i) => {
-      ctx.fillStyle = r[a] != null ? THEME.text : '#5c6488';
+      ctx.fillStyle = r[a] != null ? THEME.text : THEME.faint;
       ctx.fillText(r[a] != null ? String(r[a]) : '–', ui.pad + cols[i + 1], y + 10);
     });
     const v = s.verdicts[id];
@@ -227,7 +224,7 @@ function drawMyVerdicts(ui, app) {
   for (const id of ids) {
     const v = s.verdicts[id];
     const ok = v === SOURCES[id].answer;
-    ui.text(`${s.revealed ? (ok ? '✓' : '✗') : '•'}  ${SOURCES[id].name}: ${verdictText(v)}${s.revealed && !ok ? `  (it is ${verdictText(SOURCES[id].answer)})` : ''}`, { size: 20, weight: 600, color: s.revealed ? (ok ? GOOD : BAD) : THEME.text });
+    ui.text(`${s.revealed ? (ok ? '✓' : '✗') : '•'}  ${SOURCES[id].name}: ${verdictText(v)}${s.revealed && !ok ? `  (it is ${verdictText(SOURCES[id].answer)})` : ''}`, { size: 20, weight: 600, color: s.revealed ? (ok ? THEME.good : THEME.bad) : THEME.text });
   }
   ui.heading('Discuss', { size: 22 });
   for (const q of [

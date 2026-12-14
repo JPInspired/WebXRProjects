@@ -7,9 +7,6 @@ import { drawCaption } from '../../../../shared/ui/Caption.js';
 // open in a pop-up card.
 
 export const MODES = [['predict', 'Predict'], ['measure', 'Measure'], ['energy', 'Energy'], ['world', 'Real world']];
-const GOOD = '#7ee2a8';
-const BAD = '#ff8a8a';
-const WARN = '#ffd166';
 const BIG = { height: 66, size: 24, gap: 10 };
 const MID = { height: 50, size: 19, gap: 8 };
 
@@ -28,7 +25,7 @@ export function drawControls(ui, app) {
     if (app.soloTeacher) {
       const ch = app.challenge();
       ui.text('Question on the class board:', { size: 20, color: THEME.dim });
-      ui.buttons(app.predictions().map((p, i) => ({ id: `round-${i}`, label: `${i + 1}. ${p.name}`, active: s.round === i, onClick: () => app.setRound(i) })), { cols: 2, ...MID });
+      ui.list(app.predictions().map((p, i) => ({ id: `round-${i}`, label: `${i + 1}. ${p.name}`, active: s.round === i, onClick: () => app.setRound(i) })), { height: 58, size: 24 });
       ui.buttons([{ id: 'reveal', label: ch.revealed ? 'Hide the Answer' : 'Reveal the Answer', active: ch.revealed, onClick: () => app.reveal() }], BIG);
       const t = app.tally(ch);
       ui.text(`${t.votes} answer${t.votes === 1 ? '' : 's'} in so far.`, { size: 21, weight: 700 });
@@ -149,12 +146,12 @@ function drawPredict(ui, app) {
   ui.text(ch.q, { size: 22 });
   ui.gap(4);
   if (!ch.revealed) {
-    ch.options.forEach((o, i) => ui.buttons([{ id: `opt-${i}`, label: `${'ABCD'[i]}   ${o}`, active: mine === i, onClick: () => app.vote(i) }], { height: 54, size: 18, gap: 8 }));
-    ui.text(mine == null ? 'Pick your answer.' : 'Saved: you can change it until it is revealed.', { size: 19, color: mine == null ? WARN : GOOD });
+    ui.list(ch.options.map((o, i) => ({ id: `opt-${i}`, label: `${'ABCD'[i]}   ${o}`, active: mine === i, onClick: () => app.vote(i) })));
+    ui.text(mine == null ? 'Pick your answer.' : 'Saved: you can change it until it is revealed.', { size: 19, color: mine == null ? THEME.warn : THEME.good });
   } else {
     ch.options.forEach((o, i) => {
       const right = i === ch.answer;
-      ui.text(`${right ? '✓' : mine === i ? '✗' : '  '}  ${'ABCD'[i]}   ${o}`, { size: 19, weight: right || mine === i ? 700 : 400, color: right ? GOOD : mine === i ? BAD : THEME.dim });
+      ui.text(`${right ? '✓' : mine === i ? '✗' : '  '}  ${'ABCD'[i]}   ${o}`, { size: 19, weight: right || mine === i ? 700 : 400, color: right ? THEME.good : mine === i ? THEME.bad : THEME.dim });
     });
     ui.gap(4);
     ui.box(ch.why, { size: 19 });
@@ -170,9 +167,9 @@ function drawMeasure(ui, app) {
   const w = r.watch;
   ui.text(`${r.target === 'giant' ? 'Giant' : 'Bench'} pendulum · ${p.L.toFixed(2)} m`, { size: 22, weight: 700, color: THEME.dim });
   // the one big number
-  ui.text(w.running || w.t ? `${w.t.toFixed(2)} s  ·  ${w.n} swing${w.n === 1 ? '' : 's'}` : 'Stopwatch ready', { size: 40, weight: 800, color: w.running ? WARN : THEME.text });
+  ui.text(w.running || w.t ? `${w.t.toFixed(2)} s  ·  ${w.n} swing${w.n === 1 ? '' : 's'}` : 'Stopwatch ready', { size: 40, weight: 800, color: w.running ? THEME.warn : THEME.text });
   const gp = p.gatePeriod();
-  if (s.gateShown) ui.text(`Light gate: ${gp ? `${gp.toFixed(3)} s per swing` : '…'}`, { size: 21, weight: 700, color: '#ff8080' });
+  if (s.gateShown) ui.text(`Light gate: ${gp ? `${gp.toFixed(3)} s per swing` : '…'}`, { size: 21, weight: 700, color: THEME.bad });
   const runs = s.runs;
   if (!runs.length) {
     ui.text('Your results appear here.', { size: 19, color: THEME.dim });
@@ -199,7 +196,7 @@ function drawMeasure(ui, app) {
   if (adv && runs.length >= 2) {
     const pts = runs.filter((x) => x.g === 9.81);
     const slope = pts.reduce((a, x) => a + x.T * x.T * x.L, 0) / pts.reduce((a, x) => a + x.L * x.L, 0);
-    ui.text(`T² = ${slope.toFixed(2)} × L  →  g = 4π² ÷ ${slope.toFixed(2)} = ${((4 * Math.PI * Math.PI) / slope).toFixed(2)} m/s²`, { size: 18, weight: 700, color: GOOD });
+    ui.text(`T² = ${slope.toFixed(2)} × L  →  g = 4π² ÷ ${slope.toFixed(2)} = ${((4 * Math.PI * Math.PI) / slope).toFixed(2)} m/s²`, { size: 18, weight: 700, color: THEME.good });
   }
 }
 
@@ -227,7 +224,7 @@ function drawWorld(ui, app) {
     const err = w.clockError;
     ui.text('Pendulum clock', { size: 22, weight: 700, color: THEME.dim });
     ui.text(`${(w.clockPend.L * 100).toFixed(1)} cm`, { size: 44, weight: 800 });
-    ui.text(Math.abs(err) < 5 ? 'Keeping perfect time' : `${err > 0 ? 'Gains' : 'Loses'} ${Math.abs(err) >= 120 ? `${(Math.abs(err) / 60).toFixed(1)} min` : `${Math.round(Math.abs(err))} s`} a day`, { size: 28, weight: 800, color: Math.abs(err) < 60 ? GOOD : WARN });
+    ui.text(Math.abs(err) < 5 ? 'Keeping perfect time' : `${err > 0 ? 'Gains' : 'Loses'} ${Math.abs(err) >= 120 ? `${(Math.abs(err) / 60).toFixed(1)} min` : `${Math.round(Math.abs(err))} s`} a day`, { size: 28, weight: 800, color: Math.abs(err) < 60 ? THEME.good : THEME.warn });
     ui.text(err < -5 ? 'Running slow: shorten it.' : err > 5 ? 'Running fast: lengthen it.' : '', { size: 19 });
     if (s.level === 'advanced') ui.text(`A 2 s period needs L = g ÷ π² = ${(SECONDS_L * 100).toFixed(2)} cm.`, { size: 17, color: THEME.dim });
   } else if (s.world === 'swing') {
@@ -257,10 +254,10 @@ function drawGraph(ui, runs, adv) {
   const xMax = 2.6;
   const pts = runs.map((r) => [r.L, adv ? r.T * r.T : r.T]);
   const yMax = adv ? 11 : 3.4;
-  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+  ctx.strokeStyle = THEME.line;
   ctx.lineWidth = 2;
   ctx.strokeRect(x, y, w, h);
-  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+  ctx.strokeStyle = THEME.line;
   ctx.setLineDash([6, 5]);
   ctx.beginPath();
   for (let i = 0; i <= 50; i++) {

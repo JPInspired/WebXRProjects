@@ -1,12 +1,9 @@
 import { ROPE, TANK, MAX, LINKS, SETUPS, PREDICTIONS, TASKS, QUESTIONS, ropeLambda, tankLambda, pct, word, lightName, pitch } from '../data/waves.js';
 import { lambdaWord } from '../model/Board.js';
-import { THEME, font, roundRect } from '../../../../shared/ui/CanvasPanel.js';
+import { THEME, font, ink } from '../../../../shared/ui/CanvasPanel.js';
 import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 export const MODES = [['predict', 'Predict'], ['rope', 'Rope wave'], ['tank', 'Ripple tank'], ['quiz', 'Mystery wave']];
-const GOOD = '#7ee2a8';
-const BAD = '#ff8a8a';
-const WARN = '#ffd166';
 const SPEED = ['very slow', 'slow', 'medium', 'fast', 'very fast'];
 const SIZE = ['very small', 'small', 'medium', 'large', 'very large'];
 
@@ -24,17 +21,13 @@ function slider(ui, label, level, text, id, onChange, color = THEME.accent) {
   ctx.fillText(label, ui.pad, y + 2);
   ctx.textAlign = 'right';
   ctx.font = font(23, 700);
-  ctx.fillStyle = color;
+  ctx.fillStyle = ink(color);
   ctx.fillText(text, ui.pad + barW, y + 2);
   ctx.textAlign = 'left';
-  roundRect(ctx, ui.pad, y + 38, barW, 16, 8);
-  ctx.fillStyle = THEME.btnDisabled;
-  ctx.fill();
-  if (level > 0) {
-    roundRect(ctx, ui.pad, y + 38, (barW * level) / MAX, 16, 8);
-    ctx.fillStyle = color;
-    ctx.fill();
-  }
+  ctx.fillStyle = THEME.line;
+  ctx.fillRect(ui.pad, y + 38, barW, 16);
+  ctx.fillStyle = color;
+  ctx.fillRect(ui.pad, y + 38, (barW * level) / MAX, 16);
   ui.button({ id: `${id}-minus`, label: '−', disabled: level <= 0, onClick: () => onChange(-1) }, ui.right - 2 * bw - 8, y, bw, h, 40);
   ui.button({ id: `${id}-plus`, label: '+', disabled: level >= MAX, onClick: () => onChange(1) }, ui.right - bw, y, bw, h, 40);
   ui.y += h + 12;
@@ -58,7 +51,7 @@ export function drawControls(ui, app) {
     const w = s.w;
     slider(ui, 'Frequency', w.f, adv ? `${ROPE.f(w.f).toFixed(2)} Hz` : pct(w.f), 'f', (d) => app.nudge('f', d));
     slider(ui, 'Amplitude', w.a, adv ? `${(ROPE.a(w.a) * 100).toFixed(1)} cm` : pct(w.a), 'a', (d) => app.nudge('a', d), '#ff9ecb');
-    slider(ui, 'Tension of the rope', w.t, pct(w.t), 't', (d) => app.nudge('t', d), GOOD);
+    slider(ui, 'Tension of the rope', w.t, pct(w.t), 't', (d) => app.nudge('t', d), THEME.good);
     ui.buttons([
       { id: 'freeze', label: s.frozen ? 'Unfreeze' : 'Freeze + Measure', active: s.frozen, onClick: () => app.toggleFreeze() },
       { id: 'snap', label: `Keep snapshot (${s.snaps.length}/3)`, onClick: () => app.keepSnapshot() },
@@ -69,7 +62,7 @@ export function drawControls(ui, app) {
     const k = s.k;
     slider(ui, 'Frequency', k.f, adv ? `${TANK.f(k.f).toFixed(1)} Hz` : pct(k.f), 'f', (d) => app.nudge('f', d));
     slider(ui, 'Amplitude', k.a, pct(k.a), 'a', (d) => app.nudge('a', d), '#ff9ecb');
-    slider(ui, 'Depth of the water', k.d, adv ? `${TANK.depth(k.d).toFixed(1)} mm` : pct(k.d), 'd', (d) => app.nudge('d', d), GOOD);
+    slider(ui, 'Depth of the water', k.d, adv ? `${TANK.depth(k.d).toFixed(1)} mm` : pct(k.d), 'd', (d) => app.nudge('d', d), THEME.good);
     ui.heading('In the tank', { size: 24 });
     ui.buttons(SETUPS.map((x) => ({ id: `setup-${x.id}`, label: x.label, active: s.setup === x.id, onClick: () => app.setSetup(x.id) })), { cols: 3, height: 50, size: 20, gap: 8 });
     const row = [{ id: 'freeze', label: s.frozen ? 'Unfreeze' : 'Freeze + Measure', active: s.frozen, onClick: () => app.toggleFreeze() }];
@@ -89,7 +82,7 @@ export function drawTeacher(ui, app) {
   if (!ch) return;
   if (s.mode === 'predict') {
     ui.heading('Prediction on the board', { size: 22 });
-    ui.buttons(PREDICTIONS.map((p, i) => ({ id: `round-${i}`, label: `${i + 1}. ${p.name}`, active: s.round === i, onClick: () => app.setRound(i) })), { height: 52, size: 20, gap: 8 });
+    ui.list(PREDICTIONS.map((p, i) => ({ id: `round-${i}`, label: `${i + 1}. ${p.name}`, active: s.round === i, onClick: () => app.setRound(i) })), { height: 52, size: 20 });
     ui.buttons([{ id: 'reveal', label: ch.revealed ? 'Freeze It Again' : 'Test It: Unfreeze the Wave', active: ch.revealed, onClick: () => app.reveal() }], { height: 58, size: 22 });
   } else {
     ui.heading('Mystery wave', { size: 22 });
@@ -115,28 +108,28 @@ export function drawInfo(ui, app) {
       ui.kv('Frequency', `${ROPE.f(w.f).toFixed(2)} Hz`, { size: 23 });
       ui.kv('Period (one wave takes)', `${(1 / ROPE.f(w.f)).toFixed(2)} s`, { size: 23 });
       ui.kv('Amplitude', `${(ROPE.a(w.a) * 100).toFixed(1)} cm`, { size: 23 });
-      ui.kv('Wave speed', `${(ROPE.v(w.t) * 100).toFixed(1)} cm/s`, { size: 23, color: GOOD });
-      ui.kv('Wavelength', `${(lam * 100).toFixed(1)} cm`, { size: 23, color: GOOD });
-      ui.box(`speed = frequency × wavelength\n${(ROPE.v(w.t) * 100).toFixed(1)} cm/s = ${ROPE.f(w.f).toFixed(2)} Hz × ${(lam * 100).toFixed(1)} cm`, { size: 21, color: WARN });
+      ui.kv('Wave speed', `${(ROPE.v(w.t) * 100).toFixed(1)} cm/s`, { size: 23, color: THEME.good });
+      ui.kv('Wavelength', `${(lam * 100).toFixed(1)} cm`, { size: 23, color: THEME.good });
+      ui.box(`speed = frequency × wavelength\n${(ROPE.v(w.t) * 100).toFixed(1)} cm/s = ${ROPE.f(w.f).toFixed(2)} Hz × ${(lam * 100).toFixed(1)} cm`, { size: 21, color: THEME.warn });
     } else {
       ui.kv('Shakes each second', word(w.f, ['very few', 'few', 'some', 'many', 'very many']), { size: 23 });
       ui.kv('Height of the wave', word(w.a, SIZE), { size: 23 });
-      ui.kv('Crest to crest', lambdaWord(lam), { size: 23, color: GOOD });
-      ui.kv('Speed of the wave', word(w.t, SPEED), { size: 23, color: GOOD });
+      ui.kv('Crest to crest', lambdaWord(lam), { size: 23, color: THEME.good });
+      ui.kv('Speed of the wave', word(w.t, SPEED), { size: 23, color: THEME.good });
     }
     if (s.frozen) {
       const m = app.measured();
       ui.heading('Your rulers', { size: 24 });
-      ui.kv('Between the yellow markers', `${(m.span * 100).toFixed(adv ? 1 : 0)} cm`, { size: 22, color: WARN });
-      ui.kv('Green line above rest', `${(m.height * 100).toFixed(adv ? 1 : 0)} cm`, { size: 22, color: GOOD });
-      ui.text(m.waveOk ? `✓ Crest to crest: that is one wavelength${m.ampOk ? ', and the green line is on the amplitude' : ''}.` : 'Drag the yellow markers onto two crests next to each other, and the green line up to the top of a crest.', { size: 20, color: m.waveOk ? GOOD : THEME.dim });
-      if (adv && m.waveOk) ui.text(`Check: ${ROPE.f(w.f).toFixed(2)} Hz × ${(m.span * 100).toFixed(1)} cm = ${(ROPE.f(w.f) * m.span * 100).toFixed(1)} cm/s`, { size: 20, color: WARN });
+      ui.kv('Between the yellow markers', `${(m.span * 100).toFixed(adv ? 1 : 0)} cm`, { size: 22, color: THEME.warn });
+      ui.kv('Green line above rest', `${(m.height * 100).toFixed(adv ? 1 : 0)} cm`, { size: 22, color: THEME.good });
+      ui.text(m.waveOk ? `✓ Crest to crest: that is one wavelength${m.ampOk ? ', and the green line is on the amplitude' : ''}.` : 'Drag the yellow markers onto two crests next to each other, and the green line up to the top of a crest.', { size: 20, color: m.waveOk ? THEME.good : THEME.dim });
+      if (adv && m.waveOk) ui.text(`Check: ${ROPE.f(w.f).toFixed(2)} Hz × ${(m.span * 100).toFixed(1)} cm = ${(ROPE.f(w.f) * m.span * 100).toFixed(1)} cm/s`, { size: 20, color: THEME.warn });
     } else ui.text(LINKS.find((l) => l.id === s.link).note + (s.link === 'sound' ? ` Now: ${Math.round(pitch(w.f))} Hz.` : s.link === 'light' ? ` Now: ${lightName(w.f)}.` : ''), { size: 20, color: THEME.dim });
     if (s.snaps.length) {
       ui.heading('Snapshots', { size: 24 });
       s.snaps.forEach((p, i) => {
         const same = (k) => (p[k] === w[k] ? '' : p[k] < w[k] ? '↓' : '↑');
-        ui.text(`${i + 1}:  frequency ${pct(p.f)}${same('f')}  ·  amplitude ${pct(p.a)}${same('a')}  ·  tension ${pct(p.t)}${same('t')}${adv ? `  →  ${(ropeLambda(p) * 100).toFixed(1)} cm` : ''}`, { size: 19, color: ['#9ad0ff', '#d3a8ff', '#ffb38a'][i] });
+        ui.text(`${i + 1}:  frequency ${pct(p.f)}${same('f')}  ·  amplitude ${pct(p.a)}${same('a')}  ·  tension ${pct(p.t)}${same('t')}${adv ? `  →  ${(ropeLambda(p) * 100).toFixed(1)} cm` : ''}`, { size: 19, color: [THEME.info, '#d3a8ff', THEME.warn][i] });
       });
       ui.text('Arrows compare each snapshot with the wave now: what changed, and what stayed the same?', { size: 18, color: THEME.dim });
       ui.buttons([{ id: 'snap-clear', label: 'Clear Snapshots', onClick: () => app.clearSnapshots() }], { height: 44, size: 20 });
@@ -151,16 +144,16 @@ export function drawInfo(ui, app) {
     if (adv) {
       ui.kv('Frequency', `${TANK.f(k.f).toFixed(1)} Hz`, { size: 23 });
       ui.kv('Water depth', `${TANK.depth(k.d).toFixed(1)} mm`, { size: 23 });
-      ui.kv('Wave speed', `${(TANK.v(k.d) * 100).toFixed(1)} cm/s`, { size: 23, color: GOOD });
-      ui.kv('Wavelength', `${(lam * 100).toFixed(1)} cm`, { size: 23, color: GOOD });
-      if (s.setup === 'shallow') ui.kv('…over the shallow patch', `${(lam * 50).toFixed(1)} cm`, { size: 23, color: WARN });
+      ui.kv('Wave speed', `${(TANK.v(k.d) * 100).toFixed(1)} cm/s`, { size: 23, color: THEME.good });
+      ui.kv('Wavelength', `${(lam * 100).toFixed(1)} cm`, { size: 23, color: THEME.good });
+      if (s.setup === 'shallow') ui.kv('…over the shallow patch', `${(lam * 50).toFixed(1)} cm`, { size: 23, color: THEME.warn });
     } else {
-      ui.kv('Ripple to ripple', lambdaWord(lam * 2.2), { size: 23, color: GOOD });
-      ui.kv('Speed of the ripples', word(k.d, SPEED), { size: 23, color: GOOD });
+      ui.kv('Ripple to ripple', lambdaWord(lam * 2.2), { size: 23, color: THEME.good });
+      ui.kv('Speed of the ripples', word(k.d, SPEED), { size: 23, color: THEME.good });
     }
     if (s.frozen) {
       ui.heading('Your ruler', { size: 24 });
-      ui.kv('Between the pegs', `${(app.tankRuler.span * 100).toFixed(adv ? 1 : 0)} cm`, { size: 22, color: WARN });
+      ui.kv('Between the pegs', `${(app.tankRuler.span * 100).toFixed(adv ? 1 : 0)} cm`, { size: 22, color: THEME.warn });
       ui.text('Drag the two pegs onto ripples next to each other to measure one wavelength.', { size: 20, color: THEME.dim });
     }
     drawTasks(ui, app);
@@ -171,12 +164,12 @@ export function drawInfo(ui, app) {
     ui.text(ch.q, { size: 22 });
     ui.gap(4);
     if (!ch.revealed) {
-      ch.options.forEach((o, i) => ui.buttons([{ id: `opt-${i}`, label: `${'ABCDEF'[i]}   ${o}`, active: mine === i, onClick: () => app.vote(i) }], { height: 56, size: 21, gap: 8 }));
-      ui.text(mine == null ? 'Pick your answer.' : `Saved. You can change it until ${app.followsAdmin ? 'your teacher reveals the answer' : 'the answer is revealed'}.`, { size: 20, color: mine == null ? WARN : GOOD });
+      ui.list(ch.options.map((o, i) => ({ id: `opt-${i}`, label: `${'ABCDEF'[i]}   ${o}`, active: mine === i, onClick: () => app.vote(i) })));
+      ui.text(mine == null ? 'Pick your answer.' : `Saved. You can change it until ${app.followsAdmin ? 'your teacher reveals the answer' : 'the answer is revealed'}.`, { size: 20, color: mine == null ? THEME.warn : THEME.good });
     } else {
       ch.options.forEach((o, i) => {
         const right = i === ch.answer;
-        ui.text(`${right ? '✓' : mine === i ? '✗' : '  '}  ${'ABCDEF'[i]}   ${o}${mine === i ? '   (you)' : ''}`, { size: 22, weight: right || mine === i ? 700 : 400, color: right ? GOOD : mine === i ? BAD : THEME.dim });
+        ui.text(`${right ? '✓' : mine === i ? '✗' : '  '}  ${'ABCDEF'[i]}   ${o}${mine === i ? '   (you)' : ''}`, { size: 22, weight: right || mine === i ? 700 : 400, color: right ? THEME.good : mine === i ? THEME.bad : THEME.dim });
       });
       ui.gap(6);
       ui.box(ch.why, { size: 21 });
@@ -195,7 +188,7 @@ export function drawInfo(ui, app) {
 function drawTasks(ui, app) {
   const done = app.state.done;
   ui.heading(`Investigate (${app.progress()}/${TASKS.length})`, { size: 24 });
-  for (const [id, label] of TASKS) ui.text(`${done[id] ? '✓' : '○'}  ${label}`, { size: 20, color: done[id] ? GOOD : THEME.dim });
+  for (const [id, label] of TASKS) ui.text(`${done[id] ? '✓' : '○'}  ${label}`, { size: 20, color: done[id] ? THEME.good : THEME.dim });
 }
 
 // ───────────────────────── Floating card ─────────────────────────

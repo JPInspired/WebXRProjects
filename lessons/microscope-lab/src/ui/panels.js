@@ -3,8 +3,6 @@ import { THEME, font } from '../../../../shared/ui/CanvasPanel.js';
 import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 export const MODES = [['parts', 'Microscope parts'], ['lab', 'Prepare + view']];
-const GOOD = '#7ee2a8';
-const WARN = '#ffd166';
 
 // ───────────────────────── Left: controls ─────────────────────────
 
@@ -24,7 +22,7 @@ export function drawControls(ui, app) {
   } else if (s.mode === 'lab') {
     ui.heading('Steps', { size: 24 });
     const done = app.steps();
-    STEPS.forEach(([id, label], i) => ui.text(`${done[id] ? '✓' : `${i + 1}.`}  ${label}`, { size: 20, weight: done[id] ? 400 : 700, color: done[id] ? GOOD : THEME.text }));
+    STEPS.forEach(([id, label], i) => ui.text(`${done[id] ? '✓' : `${i + 1}.`}  ${label}`, { size: 20, weight: done[id] ? 400 : 700, color: done[id] ? THEME.good : THEME.text }));
     ui.heading('Microscope', { size: 24 });
     ui.buttons(MAGS.map((m) => ({ id: `mag-${m}`, label: `×${m} lens`, active: s.mag === m, onClick: () => app.setMag(m) })), { height: 48, size: 21, gap: 8 });
     ui.buttons([
@@ -68,12 +66,12 @@ function drawLab(ui, app) {
   const labels = labelsFor(id, s.level);
   const found = s.found[id] ?? [];
   ui.heading(`Label it (${labels.filter((l) => found.some((f) => f.label === l)).length}/${labels.length})`, { size: 22 });
-  ui.text(s.pick ? `Now tap the ${s.pick} in the view above the microscope.` : 'Pick a label, then tap that part in the view.', { size: 19, color: s.pick ? WARN : THEME.dim });
+  ui.text(s.pick ? `Now tap the ${s.pick} in the view above the microscope.` : 'Pick a label, then tap that part in the view.', { size: 19, color: s.pick ? THEME.warn : THEME.dim });
   ui.buttons(labels.map((l) => {
     const done = found.some((f) => f.label === l);
-    return { id: `lab-${l}`, label: `${done ? '✓ ' : ''}${l}`, active: s.pick === l, color: done ? '#2c4a3c' : null, onClick: () => app.pickLabel(l) };
+    return { id: `lab-${l}`, label: `${done ? '✓ ' : ''}${l}`, active: s.pick === l, tone: done ? 'good' : null, onClick: () => app.pickLabel(l) };
   }), { cols: 2, height: 46, size: 18, gap: 6 });
-  if (s.lastLabel) ui.text(`${s.lastLabel}: ${ABOUT_LABEL[s.lastLabel]}`, { size: 19, color: GOOD });
+  if (s.lastLabel) ui.text(`${s.lastLabel}: ${ABOUT_LABEL[s.lastLabel]}`, { size: 19, color: THEME.good });
 }
 
 export function drawCard(ui, app) {

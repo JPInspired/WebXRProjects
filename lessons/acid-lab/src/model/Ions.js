@@ -184,6 +184,6 @@ export class Ions {
       { id: 'ions-acid', label: 'Add a Drop of Acid', disabled: ph <= 0, onClick: () => this.setPH(Math.ceil(ph) - 1, 'acid') },
       { id: 'ions-alkali', label: 'Add a Drop of Alkali', disabled: ph >= 14, onClick: () => this.setPH(Math.floor(ph) + 1, 'alkali') },
     ], { cols: 2, height: 50, size: 19, gap: 8 });
-    if (this.drop && this.t < MOVE_S) ui.text(this.drop === 'alkali' ? 'Hydroxide ions pair up with hydrogen ions: H⁺ + OH⁻ → H₂O (neutralisation).' : 'More hydrogen ions: the solution gets more acidic.', { size: 19, color: '#7ee2a8' });
+    if (this.drop && this.t < MOVE_S) ui.text(this.drop === 'alkali' ? 'Hydroxide ions pair up with hydrogen ions: H⁺ + OH⁻ → H₂O (neutralisation).' : 'More hydrogen ions: the solution gets more acidic.', { size: 19, color: THEME.good });
   }
 }

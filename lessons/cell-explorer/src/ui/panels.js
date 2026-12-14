@@ -33,7 +33,7 @@ export function drawControls(ui, app) {
       : 'Hover over a part to see its name, click it to learn about it, or drag an organelle out onto the specimen stand.');
   } else if (s.mode === 'label') {
     const q = app.quiz;
-    ui.text(`${q.right} of ${q.total} labelled${q.wrong ? ` · ${q.wrong} wrong tr${q.wrong === 1 ? 'y' : 'ies'}` : ''}`, { size: 30, weight: 700, color: q.right === q.total ? '#7ee2a8' : THEME.text });
+    ui.text(`${q.right} of ${q.total} labelled${q.wrong ? ` · ${q.wrong} wrong tr${q.wrong === 1 ? 'y' : 'ies'}` : ''}`, { size: 30, weight: 700, color: q.right === q.total ? THEME.good : THEME.text });
     ui.buttons([{ id: 'quiz-restart', label: 'Start Again', onClick: () => app.restartQuiz() }], { height: 56, size: 24 });
     ui.hint('Drag each name tag onto the spot whose line points to that part. Right answers stick; wrong ones come back with a hint.');
   } else if (s.mode === 'process') {
@@ -53,7 +53,7 @@ export function drawInfo(ui, app) {
   const def = CELLS[s.cellType];
   if (s.mode === 'compare') {
     ui.title('Comparing Sizes', { size: 38 });
-    ui.text('magnification = image size ÷ real size', { size: 26, weight: 700, color: '#ffd166' });
+    ui.text('magnification = image size ÷ real size', { size: 26, weight: 700, color: THEME.warn });
     ui.text('At 10,000×, 1 µm becomes 1 cm. An animal cell (20 µm) becomes 20 cm; a bacterium (2 µm) just 2 cm.', { size: 24 });
     ui.gap(4);
     ui.kv('Bacterium', '≈ 1–5 µm', { size: 24 });
@@ -70,7 +70,7 @@ export function drawInfo(ui, app) {
       const o = ORGANELLES[id];
       ui.heading(o.name, { size: 28 });
       ui.text(`Size: ${o.size}`, { size: 21, color: THEME.dim });
-      ui.text(`Like ${o.analogy}.`, { size: 22, color: '#ffd166' });
+      ui.text(`Like ${o.analogy}.`, { size: 22, color: THEME.warn });
       if (o.knockout) {
         const out = app.cell.knocked.has(id);
         ui.buttons([{ id: 'knock', label: out ? `Bring the ${o.name.toLowerCase()} back` : 'What if it was missing?', active: out, onClick: () => (out ? app.revive(id) : app.knock(id)) }], { height: 54, size: 23 });
@@ -79,7 +79,7 @@ export function drawInfo(ui, app) {
       ui.text(def.intro, { size: 22 });
     }
     ui.heading('Is the cell working?');
-    for (const p of app.cell.processes) ui.bar(p.name, p.value * 100, 100, p.value >= 1 ? p.color : p.value > 0 ? '#ffd166' : '#ff6b6b', '%');
+    for (const p of app.cell.processes) ui.bar(p.name, p.value * 100, 100, p.value >= 1 ? p.color : p.value > 0 ? THEME.warn : THEME.bad, '%');
   }
 
   ui.gap(8);

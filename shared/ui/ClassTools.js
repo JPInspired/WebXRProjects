@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { THEME } from './CanvasPanel.js';
+import { THEME, font } from './CanvasPanel.js';
 import { sound } from '../util/sound.js';
 
 // scratch objects reused every frame (no garbage for the headset to collect)
@@ -206,13 +206,13 @@ class ClassTools {
     const student = !app.isAdmin;
     // what the display says
     let lines = null;
-    if (this.paused && student) lines = { title: 'The Class Is Paused', text: 'Please look towards your teacher.', color: '#ffd36b' };
-    else if (looking && student) lines = { title: 'Look Here', text: 'Your teacher would like your attention.', color: '#ffd36b' };
+    if (this.paused && student) lines = { title: 'The Class Is Paused', text: 'Please look towards your teacher.', color: THEME.warn };
+    else if (looking && student) lines = { title: 'Look Here', text: 'Your teacher would like your attention.', color: THEME.warn };
     else if (this.timerEnd) lines = { title: fmt(this.timerEnd - now), text: this.paused ? 'Timer · the class is paused' : 'Time left', color: THEME.text, big: true };
     else if (this.timeUp && now - this.timeUp < 6000) lines = { title: 'Time Is Up', text: 'The timer has finished.', color: THEME.good };
-    else if (this.paused) lines = { title: 'Class Paused', text: 'Only you can use the controls.', color: '#ffd36b' };
-    else if (looking) lines = { title: 'Students Are Looking at You', text: '', color: '#ffd36b' };
-    else if (watching && !student) lines = { title: app.showWork ? 'Students Are Watching This Bench' : 'Students Are Watching Your Bench', text: '', color: '#ffd36b' };
+    else if (this.paused) lines = { title: 'Class Paused', text: 'Only you can use the controls.', color: THEME.warn };
+    else if (looking) lines = { title: 'Students Are Looking at You', text: '', color: THEME.warn };
+    else if (watching && !student) lines = { title: app.showWork ? 'Students Are Watching This Bench' : 'Students Are Watching Your Bench', text: '', color: THEME.warn };
     this.hud.visible = !!lines;
     if (lines) {
       const key = JSON.stringify(lines);
@@ -275,16 +275,16 @@ class ClassTools {
     c.strokeStyle = l.color;
     c.lineWidth = 5;
     c.beginPath();
-    c.roundRect(6, 6, W - 12, H - 12, 40);
+    c.rect(6, 6, W - 12, H - 12);
     c.fill();
     c.stroke();
     c.textAlign = 'center';
     c.fillStyle = l.color;
-    c.font = `700 ${l.big ? 96 : 64}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+    c.font = font(l.big ? 96 : 64, 700);
     c.fillText(l.title, W / 2, l.text ? (l.big ? 112 : 100) : 132);
     if (l.text) {
       c.fillStyle = THEME.dim;
-      c.font = '500 40px system-ui, -apple-system, "Segoe UI", sans-serif';
+      c.font = font(40, 500);
       c.fillText(l.text, W / 2, l.big ? 175 : 165);
     }
     this.tex.needsUpdate = true;

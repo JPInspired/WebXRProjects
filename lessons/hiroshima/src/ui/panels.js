@@ -57,13 +57,13 @@ function drawPlaces(ui, app) {
   const here = MARKERS.filter((m) => !m.ground && m.eras.includes(era));
   if (here.length) {
     ui.heading(L.landmarks, { size: 21 });
-    ui.buttons(here.map((m) => ({ id: `go-${m.id}`, label: `ⓘ ${m[s.lang].title}`, active: s.selected === m.id, onClick: () => app.goToMarker(m.id) })), { cols: 1, height: 44, size: 18, gap: 5 });
+    ui.list(here.map((m) => ({ id: `go-${m.id}`, label: `ⓘ ${m[s.lang].title}`, active: s.selected === m.id, onClick: () => app.goToMarker(m.id) })), { height: 52, size: 19 });
   }
   const points = app.groundHere();
   if (points.length) {
     ui.heading(`${L.pointsHeading}: ${L.found(points.filter((m) => app.found.has(m.id)).length, points.length)}`, { size: 21 });
     ui.text(L.nearHint, { size: 18, color: THEME.dim });
-    ui.buttons(points.map((m) => ({ id: `go-${m.id}`, label: `${app.found.has(m.id) ? '✓' : 'ⓘ'} ${m[s.lang].title}`, active: s.selected === m.id, onClick: () => app.goToMarker(m.id) })), { cols: 1, height: 44, size: 18, gap: 5 });
+    ui.list(points.map((m) => ({ id: `go-${m.id}`, label: `${app.found.has(m.id) ? '✓' : 'ⓘ'} ${m[s.lang].title}`, active: s.selected === m.id, onClick: () => app.goToMarker(m.id) })), { height: 52, size: 19 });
   }
 }
 

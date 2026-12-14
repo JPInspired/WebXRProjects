@@ -3,9 +3,6 @@ import { THEME, font } from '../../../../shared/ui/CanvasPanel.js';
 import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 export const MODES = [['predict', 'Predict'], ['lab', 'Experiment'], ['batteries', 'Real batteries']];
-const GOOD = '#7ee2a8';
-const BAD = '#ff8a8a';
-const WARN = '#ffd166';
 
 // ───────────────────────── Left: controls ─────────────────────────
 
@@ -25,7 +22,7 @@ export function drawControls(ui, app) {
     if (app.soloTeacher) {
       const ch = app.challenge();
       ui.hint('Read the question out and let everyone pick, then reveal the answer.');
-      ui.buttons(app.predictions().map((p, i) => ({ id: `round-${i}`, label: `${i + 1}. ${p.name}`, active: s.round === i, onClick: () => app.setRound(i) })), { cols: 2, height: 50, size: 20, gap: 8 });
+      ui.list(app.predictions().map((p, i) => ({ id: `round-${i}`, label: `${i + 1}. ${p.name}`, active: s.round === i, onClick: () => app.setRound(i) })), { height: 52, size: 20 });
       ui.buttons([{ id: 'reveal', label: ch.revealed ? 'Hide the Answer' : 'Reveal the Answer', active: ch.revealed, onClick: () => app.reveal() }], { height: 58, size: 24 });
       const t = app.tally(ch);
       ui.text(`${t.votes} answer${t.votes === 1 ? '' : 's'} in so far.`, { size: 22, weight: 700 });
@@ -81,12 +78,12 @@ function drawPredict(ui, app) {
   ui.text(ch.q, { size: 22 });
   ui.gap(4);
   if (!ch.revealed) {
-    ch.options.forEach((o, i) => ui.buttons([{ id: `opt-${i}`, label: `${'ABCD'[i]}   ${o}`, active: mine === i, onClick: () => app.vote(i) }], { height: 54, size: 17, gap: 8 }));
-    ui.text(mine == null ? 'Pick your answer.' : 'Saved. You can change it until the answer is revealed.', { size: 20, color: mine == null ? WARN : GOOD });
+    ui.list(ch.options.map((o, i) => ({ id: `opt-${i}`, label: `${'ABCD'[i]}   ${o}`, active: mine === i, onClick: () => app.vote(i) })));
+    ui.text(mine == null ? 'Pick your answer.' : 'Saved. You can change it until the answer is revealed.', { size: 20, color: mine == null ? THEME.warn : THEME.good });
   } else {
     ch.options.forEach((o, i) => {
       const right = i === ch.answer;
-      ui.text(`${right ? '✓' : mine === i ? '✗' : '  '}  ${'ABCD'[i]}   ${o}${mine === i ? '   (you)' : ''}`, { size: 19, weight: right || mine === i ? 700 : 400, color: right ? GOOD : mine === i ? BAD : THEME.dim });
+      ui.text(`${right ? '✓' : mine === i ? '✗' : '  '}  ${'ABCD'[i]}   ${o}${mine === i ? '   (you)' : ''}`, { size: 19, weight: right || mine === i ? 700 : 400, color: right ? THEME.good : mine === i ? THEME.bad : THEME.dim });
     });
     ui.gap(6);
     ui.box(ch.why, { size: 20 });
@@ -101,9 +98,9 @@ function drawLab(ui, app) {
   ui.title(b.series ? `In series: ${b.chain().length} cells` : `Cell ${b.cell.i + 1}`, { size: 28 });
   ui.text(app.chainLabel(), { size: 18, color: THEME.dim });
   if (r.ok) {
-    ui.text(b.mode === 'V' ? `${r.V.toFixed(2)} V` : `${(r.I * 1000).toFixed(r.I * 1000 < 10 ? 2 : 1)} mA`, { size: 60, weight: 800, color: r.V < 0 ? BAD : THEME.accent });
-    if (r.V < -0.02) ui.text('A minus sign: the black lead is on the positive strip. The more reactive metal is the negative one.', { size: 18, color: WARN });
-  } else ui.text(r.why, { size: 20, weight: 700, color: WARN });
+    ui.text(b.mode === 'V' ? `${r.V.toFixed(2)} V` : `${(r.I * 1000).toFixed(r.I * 1000 < 10 ? 2 : 1)} mA`, { size: 60, weight: 800, color: r.V < 0 ? THEME.bad : THEME.accent });
+    if (r.V < -0.02) ui.text('A minus sign: the black lead is on the positive strip. The more reactive metal is the negative one.', { size: 18, color: THEME.warn });
+  } else ui.text(r.why, { size: 20, weight: 700, color: THEME.warn });
   ui.buttons([{ id: 'record', label: 'Record This Reading', disabled: !r.ok, onClick: () => app.record() }], { height: 52, size: 21 });
 
   if (s.curve?.length > 1) drawCurve(ui, s.curve);
@@ -112,7 +109,7 @@ function drawLab(ui, app) {
     ui.heading('Standard electrode potentials, E°', { size: 20 });
     for (const id of [...METAL_IDS].sort((a, b2) => METALS[a].E - METALS[b2].E)) ui.text(`${METALS[id].ion} / ${METALS[id].sym}:  ${METALS[id].E > 0 ? '+' : ''}${METALS[id].E.toFixed(2)} V`, { size: 17, color: THEME.dim });
     const c = b.cell;
-    if (c.left && c.right && !b.series) ui.text(`Predicted E°cell = E°(right) − E°(left) = ${idealV(c.left, c.right).toFixed(2)} V`, { size: 18, weight: 700, color: GOOD });
+    if (c.left && c.right && !b.series) ui.text(`Predicted E°cell = E°(right) − E°(left) = ${idealV(c.left, c.right).toFixed(2)} V`, { size: 18, weight: 700, color: THEME.good });
   } else {
     ui.heading('Reactivity series', { size: 20 });
     ui.text([...METAL_IDS].sort((a, b2) => METALS[a].E - METALS[b2].E).map((id) => METALS[id].name).join(' › '), { size: 17, color: THEME.dim });
@@ -129,10 +126,10 @@ function drawCurve(ui, curve) {
   const w = ui.contentWidth - 50;
   const h = 120;
   const vMax = Math.max(0.2, ...curve.map((p) => Math.abs(p[1])));
-  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+  ctx.strokeStyle = THEME.line;
   ctx.lineWidth = 2;
   ctx.strokeRect(x, y, w, h);
-  ctx.strokeStyle = '#ffd166';
+  ctx.strokeStyle = THEME.warn;
   ctx.lineWidth = 3;
   ctx.beginPath();
   curve.forEach(([t, v], i) => {
@@ -161,7 +158,7 @@ function drawTable(ui, app) {
   const { ctx } = ui;
   for (const r of runs.slice(-8)) {
     ctx.font = font(16, 600);
-    ui.text(`${r.label}  →  ${r.V.toFixed(2)} V${r.I != null ? `, ${(r.I * 1000).toFixed(1)} mA` : ''}`, { size: 16, color: r.V < 0 ? BAD : THEME.text });
+    ui.text(`${r.label}  →  ${r.V.toFixed(2)} V${r.I != null ? `, ${(r.I * 1000).toFixed(1)} mA` : ''}`, { size: 16, color: r.V < 0 ? THEME.bad : THEME.text });
   }
 }
 

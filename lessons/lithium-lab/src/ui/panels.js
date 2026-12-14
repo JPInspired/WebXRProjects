@@ -1,11 +1,8 @@
 import { METALS, MYSTERY_IDS, STEPS, QUESTIONS, SHELLS, equation } from '../data/lithium.js';
-import { THEME, font } from '../../../../shared/ui/CanvasPanel.js';
+import { THEME, font, ink } from '../../../../shared/ui/CanvasPanel.js';
 import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 export const MODES = [['predict', 'Predict'], ['lab', 'Experiment'], ['results', 'Class results']];
-const GOOD = '#7ee2a8';
-const BAD = '#ff8a8a';
-const WARN = '#ffd166';
 const css = (c) => `#${c.toString(16).padStart(6, '0')}`;
 const SLOTS = ['A', 'B', 'C', 'D', 'E'];
 
@@ -25,7 +22,7 @@ export function drawControls(ui, app) {
     if (app.soloTeacher) {
       const ch = app.challenge();
       ui.hint('Read the question out and let everyone pick, then reveal the answer.');
-      ui.buttons(app.predictions().map((p, i) => ({ id: `round-${i}`, label: `${i + 1}. ${p.name}`, active: s.round === i, onClick: () => app.setRound(i) })), { cols: 2, height: 52, size: 19, gap: 8 });
+      ui.list(app.predictions().map((p, i) => ({ id: `round-${i}`, label: `${i + 1}. ${p.name}`, active: s.round === i, onClick: () => app.setRound(i) })), { height: 52, size: 19 });
       ui.buttons([{ id: 'reveal', label: ch.revealed ? 'Hide the Answer' : 'Reveal the Answer', active: ch.revealed, onClick: () => app.reveal() }], { height: 60, size: 24 });
       const t = app.tally(ch);
       ui.text(`${t.votes} answer${t.votes === 1 ? '' : 's'} in so far.`, { size: 22, weight: 700 });
@@ -33,7 +30,7 @@ export function drawControls(ui, app) {
   } else if (s.mode === 'lab') {
     ui.heading('Steps', { size: 24 });
     const done = app.steps();
-    STEPS.forEach(([id, label], i) => ui.text(`${done[id] ? '✓' : `${i + 1}.`}  ${label}`, { size: 20, weight: done[id] ? 400 : 700, color: done[id] ? GOOD : THEME.text }));
+    STEPS.forEach(([id, label], i) => ui.text(`${done[id] ? '✓' : `${i + 1}.`}  ${label}`, { size: 20, weight: done[id] ? 400 : 700, color: done[id] ? THEME.good : THEME.text }));
     ui.heading('Safety screen', { size: 24 });
     ui.buttons([{ id: 'screen', label: app.bench.screenOn ? 'Screen: Across the Tank' : 'Screen: Moved Away', active: app.bench.screenOn, onClick: () => app.toggleScreen() }], { height: 50, size: 21 });
     ui.hint('Pull it across before testing anything that reacts violently.');
@@ -81,12 +78,12 @@ function drawPredict(ui, app) {
   ui.text(ch.q, { size: 22 });
   ui.gap(4);
   if (!ch.revealed) {
-    ch.options.forEach((o, i) => ui.buttons([{ id: `opt-${i}`, label: `${'ABCD'[i]}   ${o}`, active: mine === i, onClick: () => app.vote(i) }], { height: 56, size: 18, gap: 8 }));
-    ui.text(mine == null ? 'Pick your answer.' : 'Saved. You can change it until the answer is revealed.', { size: 20, color: mine == null ? WARN : GOOD });
+    ui.list(ch.options.map((o, i) => ({ id: `opt-${i}`, label: `${'ABCD'[i]}   ${o}`, active: mine === i, onClick: () => app.vote(i) })));
+    ui.text(mine == null ? 'Pick your answer.' : 'Saved. You can change it until the answer is revealed.', { size: 20, color: mine == null ? THEME.warn : THEME.good });
   } else {
     ch.options.forEach((o, i) => {
       const right = i === ch.answer;
-      ui.text(`${right ? '✓' : mine === i ? '✗' : '  '}  ${'ABCD'[i]}   ${o}${mine === i ? '   (you)' : ''}`, { size: 20, weight: right || mine === i ? 700 : 400, color: right ? GOOD : mine === i ? BAD : THEME.dim });
+      ui.text(`${right ? '✓' : mine === i ? '✗' : '  '}  ${'ABCD'[i]}   ${o}${mine === i ? '   (you)' : ''}`, { size: 20, weight: right || mine === i ? 700 : 400, color: right ? THEME.good : mine === i ? THEME.bad : THEME.dim });
     });
     ui.gap(6);
     ui.box(ch.why, { size: 20 });
@@ -114,16 +111,16 @@ function drawLab(ui, app) {
     ctx.fillStyle = THEME.text;
     ctx.fillText(sl === 'A' ? 'A (Li)' : sl, ui.pad + cols[0], y + 6);
     ctx.font = font(18, 600);
-    ctx.fillStyle = o.sinks == null ? '#5c6488' : THEME.text;
+    ctx.fillStyle = o.sinks == null ? THEME.faint : THEME.text;
     ctx.fillText(o.sinks == null ? '–' : o.sinks ? 'sinks' : 'floats', ui.pad + cols[1], y + 6);
     ctx.fillText(o.seconds == null ? '–' : `${o.seconds.toFixed(1)} s`, ui.pad + cols[2], y + 6);
     if (o.flame) {
-      ctx.fillStyle = css(METALS[o.flame].flame);
+      ctx.fillStyle = ink(css(METALS[o.flame].flame));
       ctx.fillRect(ui.pad + cols[3], y + 4, 28, 22);
       ctx.fillStyle = THEME.text;
       ctx.fillText(METALS[o.flame].flameName, ui.pad + cols[3] + 36, y + 6);
     } else {
-      ctx.fillStyle = '#5c6488';
+      ctx.fillStyle = THEME.faint;
       ctx.fillText('–', ui.pad + cols[3], y + 6);
     }
     ui.y += 34;
@@ -133,12 +130,12 @@ function drawLab(ui, app) {
     const v = s.verdicts[sl];
     ui.text(`Metal ${sl}`, { size: 19, weight: 700 });
     ui.buttons(MYSTERY_IDS.map((id) => ({ id: `v-${sl}-${id}`, label: METALS[id].name, active: v === id, onClick: () => app.setVerdict(sl, id) })), { cols: 4, height: 40, size: 16, gap: 6 });
-    if (s.revealed && v) ui.text(v === app.metalOf(sl) ? '✓ Right' : `✗ It was ${METALS[app.metalOf(sl)].name}`, { size: 18, color: v === app.metalOf(sl) ? GOOD : BAD });
+    if (s.revealed && v) ui.text(v === app.metalOf(sl) ? '✓ Right' : `✗ It was ${METALS[app.metalOf(sl)].name}`, { size: 18, color: v === app.metalOf(sl) ? THEME.good : THEME.bad });
   }
   ui.heading('Reference chart', { size: 22 });
   for (const id of ['li', ...MYSTERY_IDS]) {
     const m = METALS[id];
-    ui.text(`${m.name} (${m.sym})${adv ? `  ·  electrons ${SHELLS[id]}` : ''}`, { size: 19, weight: 700, color: css(m.flame) });
+    ui.text(`${m.name} (${m.sym})${adv ? `  ·  electrons ${SHELLS[id]}` : ''}`, { size: 19, weight: 700, color: ink(css(m.flame)) });
     ui.text(`Flame: ${m.flameName}. ${m.water}`, { size: 17, color: THEME.dim });
   }
   if (adv) {
@@ -157,9 +154,9 @@ function drawResults(ui, app) {
     const v = s.verdicts[sl];
     if (!v) continue;
     const truth = app.metalOf(sl);
-    ui.text(`${s.revealed ? (v === truth ? '✓' : '✗') : '•'}  Metal ${sl}: ${METALS[v].name}${s.revealed && v !== truth ? `  (it is ${METALS[truth].name})` : ''}`, { size: 20, weight: 600, color: s.revealed ? (v === truth ? GOOD : BAD) : THEME.text });
+    ui.text(`${s.revealed ? (v === truth ? '✓' : '✗') : '•'}  Metal ${sl}: ${METALS[v].name}${s.revealed && v !== truth ? `  (it is ${METALS[truth].name})` : ''}`, { size: 20, weight: 600, color: s.revealed ? (v === truth ? THEME.good : THEME.bad) : THEME.text });
   }
-  if (s.unsafe) ui.box(`⚠ ${s.unsafe} reaction${s.unsafe === 1 ? '' : 's'} without the safety screen. In a real lab that could have meant burns from spitting metal and alkali.`, { size: 19, color: WARN });
+  if (s.unsafe) ui.box(`⚠ ${s.unsafe} reaction${s.unsafe === 1 ? '' : 's'} without the safety screen. In a real lab that could have meant burns from spitting metal and alkali.`, { size: 19, color: THEME.warn });
   ui.heading('Discuss', { size: 22 });
   for (const q of [
     'Which metal was the most reactive? The least reactive?',

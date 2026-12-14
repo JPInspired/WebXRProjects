@@ -30,7 +30,7 @@ export function drawControls(ui, app) {
       ? 'Point at a part to see its name; pinch it (or pull the trigger) to learn about it. Grab the heart and move your hand to turn it.'
       : 'Hover over a part to see its name, click it to learn about it, or drag the heart to turn it.');
   } else if (s.mode === 'flow') {
-    ui.buttons(JOURNEY.map((j, i) => ({ id: `step-${i}`, label: `${i + 1}. ${j.title}`, active: s.step === i, onClick: () => app.journeyTo(i) })), { cols: 1, height: 44, size: 21, gap: 6 });
+    ui.list(JOURNEY.map((j, i) => ({ id: `step-${i}`, label: `${i + 1}. ${j.title}`, active: s.step === i, onClick: () => app.journeyTo(i) })), { height: 52, size: 21 });
   } else if (s.mode === 'cycle') {
     const playing = s.at == null;
     ui.buttons([
@@ -48,7 +48,7 @@ export function drawControls(ui, app) {
     ui.buttons([{ id: 'sound', label: s.sound ? 'Sound: On' : 'Sound: Off', active: s.sound, onClick: () => app.toggleSound() }], { height: 48, size: 21 });
   } else if (s.mode === 'label') {
     const q = app.quiz;
-    ui.text(`${q.right} of ${q.total} labelled${q.wrong ? ` · ${q.wrong} wrong tr${q.wrong === 1 ? 'y' : 'ies'}` : ''}`, { size: 28, weight: 700, color: q.right === q.total && q.total ? '#7ee2a8' : THEME.text });
+    ui.text(`${q.right} of ${q.total} labelled${q.wrong ? ` · ${q.wrong} wrong tr${q.wrong === 1 ? 'y' : 'ies'}` : ''}`, { size: 28, weight: 700, color: q.right === q.total && q.total ? THEME.good : THEME.text });
     ui.buttons([{ id: 'quiz-restart', label: 'Start Again', onClick: () => app.restartQuiz() }], { height: 52, size: 23 });
     ui.hint('Drag each name onto the spot whose line points to that part. Open it up to see the valves and the septum.');
   }
@@ -80,10 +80,10 @@ export function drawInfo(ui, app) {
     ui.title(ph.title, { size: 36 });
     ui.text(s.at == null ? (s.slow ? 'Playing in slow motion' : 'Playing') : 'Paused', { size: 21, color: THEME.dim });
     const v = app.valvesNow(f);
-    ui.kv('Atria', v.atria ? 'contracting' : 'relaxed', { size: 24, color: v.atria ? '#ff8fa3' : THEME.text });
-    ui.kv('Ventricles', v.vent ? 'contracting' : 'relaxed', { size: 24, color: v.vent ? '#ff8fa3' : THEME.text });
-    ui.kv('Tricuspid & mitral', v.av ? 'open' : 'shut', { size: 24, color: v.av ? '#7ee2a8' : '#ffd166' });
-    ui.kv('Pulmonary & aortic', v.sl ? 'open' : 'shut', { size: 24, color: v.sl ? '#7ee2a8' : '#ffd166' });
+    ui.kv('Atria', v.atria ? 'contracting' : 'relaxed', { size: 24, color: v.atria ? THEME.accent : THEME.text });
+    ui.kv('Ventricles', v.vent ? 'contracting' : 'relaxed', { size: 24, color: v.vent ? THEME.accent : THEME.text });
+    ui.kv('Tricuspid & mitral', v.av ? 'open' : 'shut', { size: 24, color: v.av ? THEME.good : THEME.warn });
+    ui.kv('Pulmonary & aortic', v.sl ? 'open' : 'shut', { size: 24, color: v.sl ? THEME.good : THEME.warn });
     if (adv) {
       const p = app.pressuresNow(f);
       ui.gap(4);
@@ -97,19 +97,19 @@ export function drawInfo(ui, app) {
     ui.title(r.label, { size: 36 });
     ui.kv('Heart rate', `${r.bpm} beats/min`, { size: 24 });
     ui.kv('Stroke volume', `${r.sv} ml`, { size: 24 });
-    ui.kv('Cardiac output', `${((r.bpm * r.sv) / 1000).toFixed(1)} litres/min`, { size: 24, color: '#ffd166' });
+    ui.kv('Cardiac output', `${((r.bpm * r.sv) / 1000).toFixed(1)} litres/min`, { size: 24, color: THEME.warn });
     ui.text(r.text, { size: 22 });
     if (adv) ui.text(EXERCISE_ADV, { size: 20, color: THEME.dim });
   } else if (s.mode === 'conditions') {
     const c = CONDITIONS[s.cond];
     ui.title(c.title, { size: 34 });
     ui.text(c.text, { size: 22 });
-    if (adv && c.adv) ui.text(c.adv, { size: 20, color: '#ffd166' });
+    if (adv && c.adv) ui.text(c.adv, { size: 20, color: THEME.warn });
   } else if (sel) {
     ui.title(sel.name, { size: 36 });
-    if (sel.side === 'oxy' || sel.side === 'deoxy') ui.text(sel.side === 'oxy' ? 'Oxygenated blood' : 'Deoxygenated blood', { size: 21, color: sel.side === 'oxy' ? '#ff8a8a' : '#8ab0ff', weight: 700 });
+    if (sel.side === 'oxy' || sel.side === 'deoxy') ui.text(sel.side === 'oxy' ? 'Oxygenated blood' : 'Deoxygenated blood', { size: 21, color: sel.side === 'oxy' ? THEME.bad : THEME.info, weight: 700 });
     ui.text(sel.text, { size: 22 });
-    if (adv) ui.text(sel.adv, { size: 20, color: '#ffd166' });
+    if (adv) ui.text(sel.adv, { size: 20, color: THEME.warn });
   } else if (s.mode === 'flow') {
     ui.title('Blood Flow', { size: 36 });
     ui.text('Blue dots are deoxygenated blood; red dots are oxygenated. Watch them wait behind the shut valves and surge through when they open.', { size: 22 });

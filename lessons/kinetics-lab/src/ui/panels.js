@@ -1,12 +1,9 @@
 import { FACTORS, FACTOR_IDS, QUESTIONS, EFFECTS, SUMMARY, REASONS, EQUATIONS, RUN } from '../data/kinetics.js';
-import { THEME, font } from '../../../../shared/ui/CanvasPanel.js';
+import { THEME, font, ink } from '../../../../shared/ui/CanvasPanel.js';
 import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 export const MODES = [['predict', 'Predict'], ['lab', 'Experiment'], ['summary', 'Summary']];
-const GOOD = '#7ee2a8';
-const BAD = '#ff8a8a';
-const WARN = '#ffd166';
-const CURVES = ['#7ee2a8', '#9ad0ff', '#ffd166', '#ff9ecb', '#c99bff'];
+const CURVES = [THEME.good, '#9ad0ff', THEME.warn, '#ff9ecb', '#c99bff'];
 
 // ───────────────────────── Left: controls ─────────────────────────
 
@@ -28,7 +25,7 @@ export function drawControls(ui, app) {
     if (app.soloTeacher) {
       const ch = app.challenge();
       ui.hint('Read the question out and let everyone pick, then reveal the answer.');
-      ui.buttons(app.predictions().map((p, i) => ({ id: `round-${i}`, label: `${i + 1}. ${p.name}`, active: s.round === i, onClick: () => app.setRound(i) })), { cols: 2, height: 52, size: 20, gap: 8 });
+      ui.list(app.predictions().map((p, i) => ({ id: `round-${i}`, label: `${i + 1}. ${p.name}`, active: s.round === i, onClick: () => app.setRound(i) })), { height: 52, size: 20 });
       ui.buttons([{ id: 'reveal', label: ch.revealed ? 'Hide the Answer' : 'Reveal the Answer', active: ch.revealed, onClick: () => app.reveal() }], { height: 60, size: 24 });
       const t = app.tally(ch);
       ui.text(`${t.votes} answer${t.votes === 1 ? '' : 's'} in so far.`, { size: 22, weight: 700 });
@@ -82,12 +79,12 @@ function drawPredict(ui, app) {
   ui.text(ch.q, { size: 22 });
   ui.gap(4);
   if (!ch.revealed) {
-    ch.options.forEach((o, i) => ui.buttons([{ id: `opt-${i}`, label: `${'ABCD'[i]}   ${o}`, active: mine === i, onClick: () => app.vote(i) }], { height: 56, size: 19, gap: 8 }));
-    ui.text(mine == null ? 'Pick your answer.' : 'Saved. You can change it until the answer is revealed.', { size: 20, color: mine == null ? WARN : GOOD });
+    ui.list(ch.options.map((o, i) => ({ id: `opt-${i}`, label: `${'ABCD'[i]}   ${o}`, active: mine === i, onClick: () => app.vote(i) })));
+    ui.text(mine == null ? 'Pick your answer.' : 'Saved. You can change it until the answer is revealed.', { size: 20, color: mine == null ? THEME.warn : THEME.good });
   } else {
     ch.options.forEach((o, i) => {
       const right = i === ch.answer;
-      ui.text(`${right ? '✓' : mine === i ? '✗' : '  '}  ${'ABCD'[i]}   ${o}${mine === i ? '   (you)' : ''}`, { size: 20, weight: right || mine === i ? 700 : 400, color: right ? GOOD : mine === i ? BAD : THEME.dim });
+      ui.text(`${right ? '✓' : mine === i ? '✗' : '  '}  ${'ABCD'[i]}   ${o}${mine === i ? '   (you)' : ''}`, { size: 20, weight: right || mine === i ? 700 : 400, color: right ? THEME.good : mine === i ? THEME.bad : THEME.dim });
     });
     ui.gap(6);
     ui.box(ch.why, { size: 20 });
@@ -101,7 +98,7 @@ function drawLab(ui, app) {
   const timing = f.method === 'timing';
   ui.title(f.name, { size: 32 });
   ui.text(f.what, { size: 19, color: THEME.dim });
-  if (adv) ui.text(EQUATIONS[s.factor], { size: 22, weight: 700, color: WARN });
+  if (adv) ui.text(EQUATIONS[s.factor], { size: 22, weight: 700, color: THEME.warn });
   // results table
   const res = app.means(s.factor);
   const { ctx } = ui;
@@ -116,9 +113,9 @@ function drawLab(ui, app) {
     const r = res[opt];
     const y = ui.y;
     ctx.font = font(19, 600);
-    ctx.fillStyle = timing ? THEME.text : CURVES[i];
+    ctx.fillStyle = timing ? THEME.text : ink(CURVES[i]);
     ctx.fillText(label, ui.pad + cols[0], y + 4);
-    ctx.fillStyle = r ? THEME.text : '#5c6488';
+    ctx.fillStyle = r ? THEME.text : THEME.faint;
     ctx.fillText(r ? (timing ? `${r.mean.toFixed(1)} s` : `${r.mean.toFixed(1)} cm³`) : '–', ui.pad + cols[1], y + 4);
     if (r) ctx.fillText(adv ? (timing ? `${(1 / r.mean).toFixed(3)} /s` : `${(r.mean / RUN).toFixed(2)} cm³/s`) : `${r.n}`, ui.pad + cols[2], y + 4);
     ui.y += 30;
@@ -131,7 +128,7 @@ function drawLab(ui, app) {
     const x0 = ui.pad + 50;
     const w = ui.contentWidth - 60;
     const h = 200;
-    ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+    ctx.strokeStyle = THEME.line;
     ctx.lineWidth = 2;
     ctx.strokeRect(x0, y, w, h);
     ctx.font = font(15, 400);
@@ -143,7 +140,7 @@ function drawLab(ui, app) {
     f.options.forEach(([opt], i) => {
       const pts = curves[opt];
       if (!pts?.length) return;
-      ctx.strokeStyle = CURVES[i];
+      ctx.strokeStyle = ink(CURVES[i]);
       ctx.lineWidth = 3;
       ctx.beginPath();
       pts.forEach(([t, v], k) => {
@@ -167,10 +164,10 @@ function drawSummary(ui, app) {
     const a = s.summary[id] ?? {};
     ui.text(row.change, { size: 21, weight: 700 });
     ui.buttons(EFFECTS.map(([e, label]) => ({ id: `eff-${id}-${e}`, label, active: a.effect === e, onClick: () => app.setSummary(id, 'effect', e) })), { cols: 3, height: 40, size: 17, gap: 6 });
-    ui.buttons(REASONS.map((r, i) => ({ id: `why-${id}-${i}`, label: r, active: a.why === i, onClick: () => app.setSummary(id, 'why', i) })), { cols: 1, height: 38, size: 15, gap: 4 });
+    ui.list(REASONS.map((r, i) => ({ id: `why-${id}-${i}`, label: r, active: a.why === i, onClick: () => app.setSummary(id, 'why', i) })), { height: 52, size: 19 });
     if (a.effect && a.why != null) {
       const ok = a.effect === row.effect && REASONS[a.why] === row.why;
-      ui.text(ok ? '✓ Right' : `Not quite: ${row.effect === 'faster' ? 'it speeds the reaction up' : row.effect}. ${row.why}.`, { size: 17, color: ok ? GOOD : WARN });
+      ui.text(ok ? '✓ Right' : `Not quite: ${row.effect === 'faster' ? 'it speeds the reaction up' : row.effect}. ${row.why}.`, { size: 17, color: ok ? THEME.good : THEME.warn });
     }
     ui.gap(4);
   }

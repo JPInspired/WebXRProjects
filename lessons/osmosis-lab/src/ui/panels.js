@@ -4,9 +4,6 @@ import { THEME, font } from '../../../../shared/ui/CanvasPanel.js';
 import { drawCaption } from '../../../../shared/ui/Caption.js';
 
 export const MODES = [['predict', 'Predict'], ['lab', 'Experiment'], ['results', 'Class graph']];
-const GOOD = '#7ee2a8';
-const BAD = '#ff8a8a';
-const WARN = '#ffd166';
 
 // ───────────────────────── Left: controls ─────────────────────────
 
@@ -29,7 +26,7 @@ export function drawControls(ui, app) {
     if (app.soloTeacher) {
       const ch = app.challenge();
       ui.hint('Read the question out and let everyone pick, then reveal the answer.');
-      ui.buttons(app.predictions().map((p, i) => ({ id: `round-${i}`, label: `${i + 1}. ${p.name}`, active: s.round === i, onClick: () => app.setRound(i) })), { cols: 2, height: 52, size: 20, gap: 8 });
+      ui.list(app.predictions().map((p, i) => ({ id: `round-${i}`, label: `${i + 1}. ${p.name}`, active: s.round === i, onClick: () => app.setRound(i) })), { height: 52, size: 20 });
       ui.buttons([{ id: 'reveal', label: ch.revealed ? 'Hide the Answer' : 'Reveal the Answer', active: ch.revealed, onClick: () => app.reveal() }], { height: 60, size: 24 });
       const t = app.tally(ch);
       ui.text(`${t.votes} answer${t.votes === 1 ? '' : 's'} in so far.`, { size: 22, weight: 700 });
@@ -37,9 +34,9 @@ export function drawControls(ui, app) {
   } else if (s.mode === 'lab') {
     ui.heading('Steps', { size: 24 });
     const done = app.steps();
-    STEPS.forEach(([id, label], i) => ui.text(`${done[id] ? '✓' : `${i + 1}.`}  ${label}`, { size: 19, weight: done[id] ? 400 : 700, color: done[id] ? GOOD : THEME.text }));
+    STEPS.forEach(([id, label], i) => ui.text(`${done[id] ? '✓' : `${i + 1}.`}  ${label}`, { size: 19, weight: done[id] ? 400 : 700, color: done[id] ? THEME.good : THEME.text }));
     ui.heading('Timer', { size: 24 });
-    ui.text(`${b.clock.toFixed(1)} of 24 h`, { size: 24, weight: 700, color: b.running ? WARN : b.clock >= 24 ? GOOD : THEME.dim });
+    ui.text(`${b.clock.toFixed(1)} of 24 h`, { size: 24, weight: 700, color: b.running ? THEME.warn : b.clock >= 24 ? THEME.good : THEME.dim });
     ui.buttons([
       { id: 'play', label: b.running ? 'Soaking…' : 'Play: Start the Soak', active: b.running, disabled: b.running, onClick: () => app.pressPlay() },
       { id: 'reset', label: 'Reset Clock', onClick: () => app.pressReset() },
@@ -74,12 +71,12 @@ function drawPredict(ui, app) {
   ui.text(ch.q, { size: 22 });
   ui.gap(4);
   if (!ch.revealed) {
-    ch.options.forEach((o, i) => ui.buttons([{ id: `opt-${i}`, label: `${'ABCD'[i]}   ${o}`, active: mine === i, onClick: () => app.vote(i) }], { height: 56, size: 20, gap: 8 }));
-    ui.text(mine == null ? 'Pick your answer.' : 'Saved. You can change it until the answer is revealed.', { size: 20, color: mine == null ? WARN : GOOD });
+    ui.list(ch.options.map((o, i) => ({ id: `opt-${i}`, label: `${'ABCD'[i]}   ${o}`, active: mine === i, onClick: () => app.vote(i) })));
+    ui.text(mine == null ? 'Pick your answer.' : 'Saved. You can change it until the answer is revealed.', { size: 20, color: mine == null ? THEME.warn : THEME.good });
   } else {
     ch.options.forEach((o, i) => {
       const right = i === ch.answer;
-      ui.text(`${right ? '✓' : mine === i ? '✗' : '  '}  ${'ABCD'[i]}   ${o}${mine === i ? '   (you)' : ''}`, { size: 20, weight: right || mine === i ? 700 : 400, color: right ? GOOD : mine === i ? BAD : THEME.dim });
+      ui.text(`${right ? '✓' : mine === i ? '✗' : '  '}  ${'ABCD'[i]}   ${o}${mine === i ? '   (you)' : ''}`, { size: 20, weight: right || mine === i ? 700 : 400, color: right ? THEME.good : mine === i ? THEME.bad : THEME.dim });
     });
     ui.gap(6);
     ui.box(ch.why, { size: 20 });
@@ -93,7 +90,7 @@ function drawLab(ui, app) {
   const onPan = b.onPan;
   if (onPan) {
     ui.title(`On the balance`, { size: 30 });
-    ui.text(onPan.dried ? 'Dry.' : 'Still wet: dry it on the towel first, or the reading will be off.', { size: 21, color: onPan.dried ? GOOD : WARN });
+    ui.text(onPan.dried ? 'Dry.' : 'Still wet: dry it on the towel first, or the reading will be off.', { size: 21, color: onPan.dried ? THEME.good : THEME.warn });
     ui.buttons([{ id: 'record', label: 'Record This Mass', onClick: () => app.record() }], { height: 58, size: 24 });
   } else {
     ui.title('Your Pieces', { size: 30 });
@@ -125,7 +122,7 @@ function drawTable(ui, app, adv) {
     ctx.fillText(p.initialMass != null ? p.initialMass.toFixed(2) : '–', ui.pad + cols[2], y + 8);
     ctx.fillText(p.finalMass != null ? p.finalMass.toFixed(2) : '–', ui.pad + cols[3], y + 8);
     const change = p.initialMass != null && p.finalMass != null ? p.finalMass - p.initialMass : null;
-    ctx.fillStyle = change == null ? THEME.text : change > 0 ? GOOD : change < 0 ? BAD : THEME.text;
+    ctx.fillStyle = change == null ? THEME.text : change > 0 ? THEME.good : change < 0 ? THEME.bad : THEME.text;
     ctx.fillText(change != null ? `${change > 0 ? '+' : ''}${change.toFixed(2)}` : '–', ui.pad + cols[4], y + 8);
     if (adv) {
       const pct = change != null ? (change / p.initialMass) * 100 : null;
@@ -142,7 +139,7 @@ function drawTable(ui, app, adv) {
       const v = app.state.verdicts[p.conc];
       ui.text(`${p.conc.toFixed(2)} M  (${pct > 0 ? '+' : ''}${pct.toFixed(1)}%)`, { size: 19, weight: 700 });
       ui.buttons(['hypotonic', 'isotonic', 'hypertonic'].map((term) => ({ id: `v-${p.conc}-${term}`, label: term, active: v === term, onClick: () => app.setVerdict(p.conc, term) })), { cols: 3, height: 42, size: 16, gap: 6 });
-      if (v) ui.text(v === trueTerm(p.conc) ? `✓ ${TERM_WORDS[v]}` : `Not quite: ${TERM_WORDS[trueTerm(p.conc)]}`, { size: 17, color: v === trueTerm(p.conc) ? GOOD : WARN });
+      if (v) ui.text(v === trueTerm(p.conc) ? `✓ ${TERM_WORDS[v]}` : `Not quite: ${TERM_WORDS[trueTerm(p.conc)]}`, { size: 17, color: v === trueTerm(p.conc) ? THEME.good : THEME.warn });
     }
   }
 }
@@ -174,7 +171,7 @@ function drawExitTicket(ui, app) {
     ui.text(q.q, { size: 20, weight: 700 });
     q.options.forEach((o, i) => {
       const right = picked != null && i === q.answer;
-      ui.buttons([{ id: `exit-${qi}-${i}`, label: o, active: right, color: picked === i && !right ? '#5a2f3a' : null, disabled: picked != null && picked !== i && !right, onClick: () => app.exitAnswer(qi, i) }], { height: 48, size: 17, gap: 6 });
+      ui.buttons([{ id: `exit-${qi}-${i}`, label: o, active: right, tone: right ? 'good' : picked === i ? 'danger' : null, disabled: picked != null && picked !== i && !right, onClick: () => app.exitAnswer(qi, i) }], { height: 48, size: 17, gap: 6 });
     });
     ui.gap(4);
   });

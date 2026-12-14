@@ -235,7 +235,7 @@ export class Collisions {
     ui.text(`${f.name}: ${label}`, { size: 28, weight: 700 });
     const all = this.hits.length / 3, good = this.hits.filter(([, ok]) => ok).length / 3;
     ui.kv('Hits a second', all.toFixed(1), { size: 22 });
-    ui.kv('Hits that react', good.toFixed(1), { size: 22, color: '#ffe066' });
+    ui.kv('Hits that react', good.toFixed(1), { size: 22, color: THEME.warn });
     const why = {
       temperature: 'Hotter: the particles move faster, so they hit more often, and more hits have enough energy to react.',
       surface: 'Smaller pieces: more surface for the acid to hit, so more hits each second.',
