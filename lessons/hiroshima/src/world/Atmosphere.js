@@ -144,7 +144,7 @@ export class Atmosphere {
   /** Push the current look into the sky, lights, fog, ground and water. */
   apply() {
     const L = this.now;
-    const density = this.hazy ? Math.max(L.fogDensity, HAZE) : L.fogDensity; // (thicker in the headset: see farView.js)
+    const density = this.hazy ? Math.max(L.fogDensity, HAZE) : L.fogDensity; // (thick enough to hide where the city stops being drawn: see farView.js)
     HILL_HAZE.value = L.fogDensity / density;
     const u = this.sky.material.uniforms;
     u.top.value.copy(L.top);

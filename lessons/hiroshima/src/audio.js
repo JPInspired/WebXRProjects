@@ -3,7 +3,7 @@ import { OTA, MOTOYASU, HONKAWA, FORK_Z, PARK, AIOI_ST, onBridge } from './world
 
 // The lesson's own sounds, made in code like every other sound in the library (no audio files), through the
 // shared output so that ⚙ Settings › Sound: off silences them too.
-//   ambience(era)  the background of each moment: none on the morning of 1945; wind, fire, distant collapses and creaking timber after (over a
+//   ambience(era)  the background of each moment: a recording of birds and a light breeze on the morning of 1945; wind, fire, distant collapses and creaking timber after (over a
 //                  recording of wind); birds, trams and bells over a recorded quiet street in 1958; a recorded Tokyo street and the crossing signal today.
 //                  Nothing low hums without a break (it sounds like the inside of an aircraft), and the recordings have their deep end taken off
 //   place(x, z)    every frame: where you stand. Near the water the river laps now and then, in the park the leaves stir, and footsteps
@@ -178,8 +178,9 @@ export class LessonAudio {
       tone(520, 0.014, 0.18, 0.3, 'triangle');
       tone(430, 0.014, 0.4, 0.55, 'triangle');
     }, 6000));
-    // (the morning of 6 August 1945 has no background sound)
-    if (era === 'after') {
+    if (era === 'before') {
+      recorded('morning1945', 0.6); // (birds and a light breeze: a recording, nothing made in code)
+    } else if (era === 'after') {
       // wind over the ruins (a recording), and fire crackling
       recorded('ruinswind', 0.5);
       // now and then something gives way far off (a dull thud and a slide of rubble), and a charred timber creaks

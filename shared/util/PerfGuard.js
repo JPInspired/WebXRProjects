@@ -51,7 +51,7 @@ export class PerfGuard {
   }
 
   get target() {
-    return this.app.renderer.xr.getSession?.()?.frameRate || 72;
+    return this.app.renderer.xr.getSession?.()?.frameRate || (this.app.presenting ? 72 : 60); // (a screen: 60)
   }
 
   get show() {
@@ -194,7 +194,7 @@ export class PerfGuard {
     g.font = '600 18px system-ui, sans-serif';
     g.fillText(`processor ${this.work.toFixed(1)} ms · worst ${Math.round(this.worst)}`, 20, 64);
     g.font = '600 16px system-ui, sans-serif';
-    g.fillText(this.mode === 'light' ? 'light mode (teacher)' : this.app.presenting ? this.details() : 'on screen', 20, 84);
+    g.fillText(this.mode === 'light' ? 'light mode (teacher)' : this.app.presenting ? this.details() : this.app.sharp ? `on screen · picture ${Math.round(this.app.sharp.scale * 100)}%` : 'on screen', 20, 84);
     this.tex.needsUpdate = true;
   }
 }

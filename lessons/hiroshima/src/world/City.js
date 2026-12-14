@@ -2621,9 +2621,9 @@ export class City {
     sail(e.boatMeshes);
   }
 
-  /** In the headset, the haze draws in and what lies beyond it is left out; not during 8:15, when the whole city is seen. */
+  /** The haze draws in and what lies beyond it is left out; not during 8:15, when the whole city is seen. */
   viewDistance(e) {
-    const hazy = this.app.presenting && !this.app.blast.running, atmos = this.app.atmos;
+    const hazy = !this.app.blast.running, atmos = this.app.atmos;
     if (atmos.hazy !== hazy) { atmos.hazy = hazy; atmos.apply(); }
     const p = this.app.viewerHead();
     if (hazy ? this.far.update([e.group, this.static], p.x, p.z) : this.far.restore()) atmos.shadowStale = true;

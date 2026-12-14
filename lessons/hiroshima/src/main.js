@@ -107,8 +107,7 @@ class App extends LessonApp {
     this.fires.setSpots(e.fires ?? []);
     this.fires.level = visual === 'after' ? 1 : 0;
     this.fires.visible = visual === 'after';
-    if (!blast) this.audio.ambience(visual);
-    else if (visual === 'after') this.audio.ambience('after');
+    this.audio.ambience(visual);
     this.markerEra = visual;
     this.atmos.shadowStale = true;
     this.bellPick.visible = visual === 'today';
@@ -774,12 +773,13 @@ class App extends LessonApp {
   }
 
   /**
-   * In the headset, when the pictures come too slowly, draw them with fewer pixels, and sharpen again when there is time to spare.
+   * When the pictures come too slowly, draw them with fewer pixels, and sharpen again when there is time to spare.
    * If fewer pixels make no difference (the processor is the limit, not the graphics), the sharpness goes back.
    */
   sharpness(dt) {
-    if (!this.presenting) { this.sharp = null; return; }
-    const s = (this.sharp ??= { scale: 1, wait: 4, trial: null, raised: 0, hold: 0 });
+    const headset = this.presenting;
+    if (this.sharp?.headset !== headset) this.sharp = { headset, scale: 1, wait: 4, trial: null, raised: 0, hold: 0 };
+    const s = this.sharp, floor = headset ? 0.7 : 0.6;
     s.wait -= dt;
     s.raised -= dt; // (how recently it sharpened)
     s.hold -= dt; // (how long it must not sharpen again)
@@ -789,10 +789,10 @@ class App extends LessonApp {
       if (s.trial) {
         if (fps < want && fps < s.trial.fps * 1.08) { s.scale = s.trial.scale; s.wait = 30; }
         s.trial = null;
-      } else if (fps < want && s.scale > 0.7) {
+      } else if (fps < want && s.scale > floor) {
         if (s.raised > 0) s.hold = 30; // (sharpening was too much: leave it for a while)
         s.trial = { fps, scale: s.scale };
-        s.scale = Math.max(0.7, s.scale - 0.15);
+        s.scale = Math.max(floor, s.scale - 0.15);
         s.wait = 2.5; // (long enough for a fresh count of the pictures)
       } else if (fps >= this.perf.target * 0.98 && s.scale < 1 && s.hold <= 0) {
         s.raised = 10;
@@ -800,8 +800,13 @@ class App extends LessonApp {
         s.wait = 5;
       }
     }
-    const views = this.renderer.xr.getFrame()?.getViewerPose(this.renderer.xr.getReferenceSpace())?.views;
-    for (const view of views ?? []) view.requestViewportScale?.(s.scale);
+    if (headset) {
+      const views = this.renderer.xr.getFrame()?.getViewerPose(this.renderer.xr.getReferenceSpace())?.views;
+      for (const view of views ?? []) view.requestViewportScale?.(s.scale);
+    } else {
+      const ratio = Math.min(window.devicePixelRatio, 2) * s.scale;
+      if (this.renderer.getPixelRatio() !== ratio) this.renderer.setPixelRatio(ratio);
+    }
   }
 
   /** The headset is struggling: the sun's shadows are the first thing to go. */

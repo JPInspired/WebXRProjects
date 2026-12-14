@@ -363,6 +363,7 @@ export class Blast {
     // the flash: white everywhere, fading; the fireball above Shima Hospital
     if (!f.flash) {
       f.flash = true;
+      app.audio.ambience(null); // (the birds stop at the flash)
       this.fireball.visible = true;
       if (!this.silent) app.interaction?.pulseAll(0.4, 120);
     }

@@ -1,10 +1,9 @@
-// In the headset the city is seen only so far: beyond VIEW metres a haze covers it, and what the haze hides is not drawn at all.
-// The sets that stand still (walls, roofs, trees, poles: one draw for the whole city each) keep only the places near you; every
-// other shape that lies wholly beyond is moved to a layer no camera looks at. restore() puts everything back, for the computer
-// view and for 8:15, which moves the houses one by one.
+// The city is seen only so far: beyond VIEW metres a haze covers it, and what the haze hides is not drawn at all. The sets that stand
+// still (walls, roofs, trees, poles: one draw for the whole city each) keep only the places near you; every other shape that lies
+// wholly beyond is moved to a layer no camera looks at. restore() puts everything back for 8:15, which moves the houses one by one.
 
-export const VIEW = 250; // m
-export const HAZE = 1.8 / VIEW; // the fog's density that leaves about 4 % of a thing's own colour at VIEW
+export const VIEW = 180; // m
+export const HAZE = 1.7 / VIEW; // the fog's density that leaves about 6 % of a thing's own colour at VIEW
 export const HILL_HAZE = { value: 1 }; // the mountains keep their own thin haze, or they would vanish: see City's hill material
 
 const STEP = 12; // m walked before the places are picked again
