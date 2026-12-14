@@ -957,19 +957,17 @@ function joinVehicle(parts) { // [[geometry, material, painted]]
   return { lit: mergeGeometries(lit, false), lamps: lamps.length ? mergeGeometries(lamps, false) : null }; // (a light car has no lamps)
 }
 
-const THIN = { value: 0 }; // 1 in the headset (City.update)
-
 /**
- * In the headset, a clump of leaves more than 40 m away is drawn with only the share `keep` of its cards, each `grow` times the size, so
+ * A clump of leaves more than 40 m away is drawn with only the share `keep` of its cards, each `grow` times the size, so
  * that it covers much the same with far fewer pixels to paint. (The cards left out shrink to a point: see clusterGeometry for heart and rank.)
  */
 function thinFar(material, keep, grow) {
   material.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { thin: THIN, keep: { value: keep }, grow: { value: grow } });
+    Object.assign(sh.uniforms, { keep: { value: keep }, grow: { value: grow } });
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float thin; uniform float keep; uniform float grow; attribute vec3 heart; attribute float rank;')
+      .replace('#include <common>', '#include <common>\nuniform float keep; uniform float grow; attribute vec3 heart; attribute float rank;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        if (thin > 0.5 && distance((modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz, cameraPosition) > 40.0)
+        if (distance((modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz, cameraPosition) > 40.0)
           transformed = rank < keep ? heart + (transformed - heart) * grow : vec3(0.0);`);
   };
   return material;
@@ -2631,7 +2629,6 @@ export class City {
 
   update(dt, t) {
     this.water.uniforms.time.value = t;
-    THIN.value = this.app.presenting ? 1 : 0;
     const e = this.current;
     if (!e) return;
     this.viewDistance(e);
