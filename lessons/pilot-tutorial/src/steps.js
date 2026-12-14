@@ -29,18 +29,18 @@ export const STEPS = [
     controllers: 'Squeeze the side button (grip) on empty space, move your hand and let go. The whole lab comes with you, so you can put it on a desk.',
     hands: 'Turn a palm towards your face and touch Move with your other hand. Then pinch on empty space, drag the lab and let go.' } },
   { id: 'recenter', part: 'basics', name: 'Bring It Back', text: {
-    controllers: 'If the lab ends up somewhere awkward, press Settings under this panel, then Bring Lab to Me.',
-    hands: 'If the lab ends up somewhere awkward, press Settings under this panel, then Bring Lab to Me.',
-    screen: 'If the view ends up somewhere awkward, press Settings under this panel, then Reset View.' } },
+    controllers: 'If the lab ends up somewhere awkward, press Settings, below the panel on your left, then Bring Lab to Me.',
+    hands: 'If the lab ends up somewhere awkward, press Settings, below the panel on your left, then Bring Lab to Me.',
+    screen: 'If the view ends up somewhere awkward, press Settings, below the panel on your left, then Reset View.' } },
   { id: 'settings', part: 'basics', name: 'Change a Setting', text: 'Press Settings and change one thing: Sound, Voice (reads the cards aloud) or Seated (places the lab for someone sitting down).' },
   { id: 'hide', part: 'basics', name: 'Hide the Menus', modes: ['controllers', 'hands'], text: {
     controllers: 'Press B on your right controller to hide every menu, then press B again to bring them back.',
     hands: 'Turn a palm towards your face and touch Menus to hide every panel. Do the same again to bring them back.' } },
-  { id: 'help', part: 'basics', name: 'Find Help', text: 'Press Help under this panel. Every lesson has it, or Activity where there are questions. Close it with × when you have read it.' },
+  { id: 'help', part: 'basics', name: 'Find Help', text: 'Press Help, below the panel on your left. Every lesson has it, or Activity where there are questions. Close it with × when you have read it.' },
 
   { id: 'start', part: 'class', name: 'Start a Class', role: 'teacher', text: 'A class session lets others join your lesson while you lead it. Start a practice one now. The lesson reloads: press Enter again afterwards, and you will be back here.' },
   { id: 'join', part: 'class', name: 'Invite a Colleague', role: 'teacher', class: true, colleague: true, text: 'Ask a colleague on the same Wi-Fi to open the lessons page, type your code and their name at the top and press Join the Class. Skip this if you are on your own.' },
-  { id: 'menu', part: 'class', name: 'The Teacher Menu', role: 'teacher', class: true, text: 'Press Class under this panel. Only you, the teacher, see this menu. Look at all four tabs: Lesson, Board, Students and Class.' },
+  { id: 'menu', part: 'class', name: 'The Teacher Menu', role: 'teacher', class: true, text: 'Press Class, below the panel on your left. Only you, the teacher, see this menu. Look at all four tabs: Lesson, Board, Students and Class.' },
   { id: 'pause', part: 'class', name: 'Pause the Class', role: 'teacher', class: true, text: 'In the Teacher menu, open the Class tab. Press Pause the Class: students’ views dim and their controls stop. Then press Resume the Class.' },
   { id: 'timer', part: 'class', name: 'Set a Timer', role: 'teacher', class: true, text: 'On the Class tab, start a 1 minute timer. Everyone sees it count down and hears a chime at the end.' },
   { id: 'bench', part: 'class', name: 'Show Your Bench', role: 'teacher', class: true, text: 'On the Board tab, choose My Bench. Every student now sees your bench, live, behind their own. Choose Nothing to put it away.' },
@@ -54,8 +54,8 @@ export const STEPS = [
 
 // The two comparison cards (the same points, at greater length, are on the Help page).
 export const HOSTING = [
-  ['From a Laptop', ['See the whole class list and type easily.', 'Run a quiz: this works from a laptop only.', 'Put your view on a projector for the room.', 'Students see one hand, where your mouse is.']],
-  ['From a Headset', ['Walk round the room while you teach.', 'Students see your real hands over your bench.', 'You can show things by picking them up.', 'Your view is only yours: you cannot project it from the lesson.']],
+  ['From a Laptop', ['See the whole class list and type easily.', 'Planning a quiz? Host from a laptop: the quiz screen needs it.', 'Put your view on a projector for the room.', 'Students see one hand, where your mouse is.']],
+  ['From a Headset', ['Walk round the room while you teach.', 'Students see your hands or controllers moving over your bench.', 'You can show things by picking them up.', 'Your view is only yours: you cannot project it from the lesson.']],
 ];
 
 export const HABITS = [

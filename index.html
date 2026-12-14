@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; upgrade-insecure-requests; script-src 'self' 'wasm-unsafe-eval' 'sha256-n0CdevGsENhDb2QC8JwXYTIb6fIldLauelowx8b3Z5Y=' 'sha256-HzgtgyHzeaUGfVT8g3iIRq0xqAkOngbIW9eo6rJaaaE=' 'sha256-VIdXy1d6d08KPVIwnttnyz0cFpseovGz1gxflCRePww=' 'sha256-ftZE1LeHKmu48DAjUwxzfzNsDVD/k/cBI4WbHTE9Z48='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: wss://nos.lol wss://relay.primal.net wss://nostr.mom; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; upgrade-insecure-requests; script-src 'self' 'wasm-unsafe-eval' 'sha256-n0CdevGsENhDb2QC8JwXYTIb6fIldLauelowx8b3Z5Y=' 'sha256-HzgtgyHzeaUGfVT8g3iIRq0xqAkOngbIW9eo6rJaaaE=' 'sha256-Sbn+n989sI1FB3DuCwlDJ6jaMn0IlejIBcUdhv4WCFs=' 'sha256-ftZE1LeHKmu48DAjUwxzfzNsDVD/k/cBI4WbHTE9Z48='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: wss://nos.lol wss://relay.primal.net wss://nostr.mom; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Inspired Metaverse School</title>
   <meta name="description" content="Mixed reality lessons in science, computing, art and the humanities that run in the browser: open them on a Meta Quest or any screen, alone or as a whole class.">
@@ -300,6 +300,7 @@
     .same small { grid-column: 2; font-weight: 400; color: var(--ink-3); font-size: 13px; }
     .guide-link { display: inline-block; margin-top: 8px; font-size: 14px; font-weight: 700; color: var(--accent); text-decoration: none; }
     .guide-link::after { content: " →"; }
+    .guide-link[hidden] { display: none; }
     .close { margin-top: 16px; background: none; border: 0; color: var(--ink-3); cursor: pointer; font: inherit; text-decoration: underline; padding: 0; }
     .error { color: #c0392b; min-height: 1.2em; margin: 6px 0 0; font-size: 14px; }
     :root[data-theme="dark"] .error { color: #ff8a80; }
@@ -413,7 +414,7 @@
         <section class="subject" data-subject="start" id="start">
           <header><h3>Start Here</h3><p>For teachers: learn the headset, the menus and how to run a class.</p></header>
           <div class="grid">
-            <article class="card" data-lesson="pilot-tutorial" data-keywords="tutorial training teacher teachers help controls menus headset laptop host hosting class practice beginner new">
+            <article class="card" data-lesson="pilot-tutorial" data-noguide data-keywords="tutorial training teacher teachers help controls menus headset laptop host hosting class practice beginner new">
               <span class="media"><img src="assets/lessons/pilot-tutorial.webp" data-loop="assets/lessons/pilot-tutorial-loop.webp" alt="" loading="lazy" width="960" height="600"><span class="play">Live from the lesson</span></span>
               <span class="body">
                 <span class="mode">Mixed reality · For teachers</span>
@@ -908,6 +909,7 @@
         if (card.dataset.solo) return go(null); // a solo visit: straight in
         document.getElementById('lesson-title').textContent = card.querySelector('h4').textContent;
         document.getElementById('guide-link').href = `guide/${lesson}/`;
+        document.getElementById('guide-link').hidden = 'noguide' in card.dataset; // (the tutorial is its own guide)
         document.getElementById('error').textContent = '';
         dialog.showModal();
       });

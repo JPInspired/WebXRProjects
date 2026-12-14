@@ -216,6 +216,10 @@ class App extends LessonApp {
     }
     if (id === 'settings' && this.settingsNow() !== seen.settings) this.complete();
     if (id === 'help' && this.popupOpen === 'Help') this.complete();
+    if (id === 'hide') {
+      if (this.menusHidden) seen.hidden = true;
+      else if (seen.hidden) this.complete();
+    }
     const pr = this.presence, tools = this.classTools;
     if (!pr) return;
     if (id === 'start') this.complete();

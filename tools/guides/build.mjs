@@ -370,7 +370,7 @@ const help = `    <div style="padding:52px 0 30px">
         <ul class="tips">
           <li>Open the lesson in the laptop’s browser, choose Start a Class Session, then Enter on Screen.</li>
           <li>The class list and the menus are easy to see, and typing is easy.</li>
-          <li>A quiz can be run from a laptop only (Teacher menu, Class tab, Run a Quiz).</li>
+          <li>If you plan a quiz, start the class on a laptop: the quiz is run from the Teacher menu, Class tab, and its screen does not open in a headset view.</li>
           <li>You can put your view on a projector for the room.</li>
           <li>Students see one hand on your bench, where your mouse is.</li>
         </ul>
@@ -380,9 +380,8 @@ const help = `    <div style="padding:52px 0 30px">
         <ul class="tips">
           <li>Open the lesson in the Quest Browser, choose Start a Class Session, then Enter Mixed Reality.</li>
           <li>You can walk round the room while you teach.</li>
-          <li>Students see your real hands over your bench, and can watch you pick things up.</li>
+          <li>Students see your hands or controllers moving over your bench, and can watch you pick things up.</li>
           <li>Your view is only yours: the lesson cannot put it on a screen.</li>
-          <li>Run quizzes from a laptop instead.</li>
         </ul>
       </div>
     </section>
