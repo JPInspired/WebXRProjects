@@ -10,6 +10,7 @@ Mixed reality lessons built with [WebXR](https://immersiveweb.dev/) and [three.j
 | **Kinetics Lab** | Chemistry | [`lessons/kinetics-lab/`](lessons/kinetics-lab/) |
 | **Voltaic Lab** | Chemistry | [`lessons/voltaic-lab/`](lessons/voltaic-lab/) |
 | **Waves Lab** | Physics | [`lessons/waves-lab/`](lessons/waves-lab/) |
+| **Pilot Tutorial** (practice lesson for teachers) | Start Here | [`lessons/pilot-tutorial/`](lessons/pilot-tutorial/) |
 | **Bounce Lab** | Physics | [`lessons/bounce-lab/`](lessons/bounce-lab/) |
 | **Radiation Lab** | Physics | [`lessons/radiation-lab/`](lessons/radiation-lab/) |
 | **Circular Motion** | Physics | [`lessons/circular-lab/`](lessons/circular-lab/) |

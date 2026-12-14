@@ -60,6 +60,7 @@
       --museum: #8a6a12;
       --art: #1f7a78;
       --humanities: #4a5a7a;
+      --start: #9a6a12;
       --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
       --sans: Roboto, system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
     }
@@ -87,6 +88,7 @@
       --museum: #d9bc62;
       --art: #5fd2cb;
       --humanities: #aebad6;
+      --start: #ffd166;
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
@@ -211,6 +213,7 @@
     .filters .count { opacity: 0.65; font-weight: 500; }
     section.subject { margin-top: 48px; --accent: var(--brand-text); }
     section.subject[hidden] { display: none; }
+    section[data-subject="start"] { --accent: var(--start); }
     section[data-subject="chemistry"] { --accent: var(--chemistry); }
     section[data-subject="physics"] { --accent: var(--physics); }
     section[data-subject="biology"] { --accent: var(--biology); }
@@ -407,6 +410,21 @@
         </div>
         <p class="no-match" id="no-match" hidden></p>
         <section class="spotlight" id="spotlight" aria-label="Spotlight" hidden><p class="label">Spotlight</p></section>
+        <section class="subject" data-subject="start" id="start">
+          <header><h3>Start Here</h3><p>For teachers: learn the headset, the menus and how to run a class.</p></header>
+          <div class="grid">
+            <article class="card" data-lesson="pilot-tutorial" data-keywords="tutorial training teacher teachers help controls menus headset laptop host hosting class practice beginner new">
+              <span class="media"><img src="assets/lessons/pilot-tutorial.webp" data-loop="assets/lessons/pilot-tutorial-loop.webp" alt="" loading="lazy" width="960" height="600"><span class="play">Live from the lesson</span></span>
+              <span class="body">
+                <span class="mode">Mixed reality · For teachers</span>
+                <h4>Pilot Tutorial</h4>
+                <p>A practice lesson for teachers. Look around, pick things up and throw them, use the menus, then run a practice class and learn how to host from a laptop or a headset.</p>
+                <span class="do"><b>Teachers</b> practise before their first class</span>
+                <span class="actions"><button type="button" class="open">Open Lesson</button></span>
+              </span>
+            </article>
+          </div>
+        </section>
         <section class="subject" data-subject="chemistry" id="chemistry">
           <header><h3>Chemistry</h3><p>Atoms, reactions and careful measurement at the lab bench.</p></header>
           <div class="grid">

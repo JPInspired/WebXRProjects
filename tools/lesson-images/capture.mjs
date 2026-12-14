@@ -18,6 +18,8 @@ const SETUP = {
   'kinetics-lab': { js: `app.setMode('lab');`, cam: [0.34, 1.23, 0.52], tgt: [0.06, 0.93, -0.03] },
   'voltaic-lab': { js: `app.setMode('lab'); for (const [i,l,r,e] of [[0,'zn','cu','lemon'],[1,'mg','cu','salt'],[2,'zn','cu','acid'],[3,'fe','cu','salt']]) { app.selectCell(i); app.quickStrip('left', l); app.quickStrip('right', r); app.quickElectrolyte(e); } app.toggleSeries(); app.toggleParticles();`, cam: [0.36, 1.36, 0.72], tgt: [0, 1.06, -0.12] },
   'waves-lab': { js: `app.setMode('rope');`, wait: 1500, cam: [0.22, 1.22, 0.5], tgt: [0, 1.05, 0] },
+  // (the basket and the pads out together, which the steps show one at a time)
+  'pilot-tutorial': { js: `app.goTo('throw'); for (const s of app.shapes) s.pad.visible = true; app.refresh = () => {};`, wait: 1500, cam: [0.42, 1.42, 1.12], tgt: [0.2, 0.62, -0.2] },
   'bounce-lab': { js: `app.setMode?.('drop'); app.dropButton?.();`, wait: 300, cam: [0.45, 1.25, 0.75], tgt: [0, 0.55, -0.1] },
   'radiation-lab': { js: `app.setMode?.('test'); app.toggleXray?.();`, cam: [0.3, 1.22, 0.45], tgt: [0, 0.93, 0] },
   'circular-lab': { js: `app.setMode('lab'); app.kit.arrows = true; app.kit.holdSteady();`, wait: 4000, cam: [0.5, 1.45, 0.92], tgt: [0, 1.66, -0.12] },

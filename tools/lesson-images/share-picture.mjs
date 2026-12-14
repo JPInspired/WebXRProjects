@@ -19,7 +19,7 @@ let SITE = process.argv[3] ?? home.match(/<meta property="og:url" content="([^"]
 if (!root || !SITE) throw new Error('usage: node share-picture.mjs <served project> <site address>');
 if (!SITE.endsWith('/')) SITE += '/';
 
-const SUBJECT = { chemistry: ['Chemistry', '#b4541a'], physics: ['Physics', '#8e3a74'], biology: ['Biology', '#2f7a4a'], computing: ['Computing', '#2459a6'], art: ['Art', '#1f7a78'], humanities: ['Humanities', '#4a5a7a'] };
+const SUBJECT = { start: ['Start Here', '#9a6a12'], chemistry: ['Chemistry', '#b4541a'], physics: ['Physics', '#8e3a74'], biology: ['Biology', '#2f7a4a'], computing: ['Computing', '#2459a6'], art: ['Art', '#1f7a78'], humanities: ['Humanities', '#4a5a7a'] };
 // the site's own look: paper, navy ink, one red accent; the typefaces come from assets/fonts (as data, so the picture needs nothing from outside)
 const brand = `<img src="data:image/webp;base64,${fs.readFileSync(file('assets/logo/logo-light.webp')).toString('base64')}" alt="Inspired Metaverse School">`; // (the logo, as data)
 const esc = (t) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');

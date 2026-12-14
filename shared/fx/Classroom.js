@@ -22,6 +22,7 @@ const SUBJECT = {
   'cell-explorer': 'biology', 'heart-lab': 'biology', 'enzyme-lab': 'biology', 'microscope-lab': 'biology', 'osmosis-lab': 'biology', 'organs-lab': 'biology',
   'pc-builder': 'computing',
   'art-gallery': 'art',
+  'pilot-tutorial': 'physics',
 };
 
 const THEMES = {

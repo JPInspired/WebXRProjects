@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; upgrade-insecure-requests; script-src 'self' 'wasm-unsafe-eval' 'sha256-ptQ7H8kVlMfvtqPDLNwCg9Ef6eNJRRNf4OV1HC2Iuqs=' 'sha256-3WlHA+9jrH9PKmcRa+myCcaFAh0KS7zXfl8LN8aJhzc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: wss://nos.lol wss://relay.primal.net wss://nostr.mom; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>document.documentElement.dataset.theme = 'dark'; try { const t = localStorage.getItem('webxr-classes:theme'); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
+  <title>Pilot Tutorial</title>
+  <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+  <meta name="description" content="Learn the controls, the menus and how to run a class in Inspired Metaverse School: a practice lesson for teachers, in mixed reality (WebXR) or on a computer.">
+  <!-- link preview: written by tools/lesson-images/share-picture.mjs (run it again if the site moves) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Inspired Metaverse School">
+  <meta property="og:title" content="Pilot Tutorial · Inspired Metaverse School">
+  <meta property="og:description" content="Learn the controls, the menus and how to run a class in Inspired Metaverse School: a practice lesson for teachers, in mixed reality (WebXR) or on a computer.">
+  <meta property="og:url" content="https://jpinspired.github.io/WebXRProjects/lessons/pilot-tutorial/">
+  <meta property="og:image" content="https://jpinspired.github.io/WebXRProjects/assets/share/pilot-tutorial.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Pilot Tutorial: a picture from the lesson">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- /link preview -->
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "../../shared/vendor/three/build/three.module.js",
+        "three/addons/": "../../shared/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="overlay">
+    <figure class="shot"><img src="../../assets/lessons/pilot-tutorial.webp" data-loop="../../assets/lessons/pilot-tutorial-loop.webp" alt="" width="960" height="600"></figure>
+    <span class="eyebrow" data-subject="start">Start Here</span>
+    <h1>Pilot Tutorial</h1>
+    <p>A practice lesson for teachers: look around, pick things up and throw them, use the menus, then run a practice class and learn the difference between hosting from a laptop and from a headset.</p>
+    <div class="buttons">
+      <button id="btn-ar" disabled>Checking for Mixed Reality…</button>
+      <button id="btn-vr" class="secondary" hidden>Enter VR</button>
+    </div>
+    <p class="hint" id="hint"></p>
+  </div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
