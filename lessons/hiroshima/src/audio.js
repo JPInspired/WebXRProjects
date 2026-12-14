@@ -4,11 +4,12 @@ import { OTA, MOTOYASU, HONKAWA, FORK_Z, PARK, AIOI_ST, onBridge } from './world
 // The lesson's own sounds, made in code like every other sound in the library (no audio files), through the
 // shared output so that ⚙ Settings › Sound: off silences them too.
 //   ambience(era)  the background of each moment: soft cicadas, kites, boats, sandals, trams and bicycle bells in 1945; wind, fire, distant collapses
-//                  and creaking timber after (over a recording of wind); birds, trams and bells over a recorded quiet street in 1958; a recorded Tokyo street and the crossing signal today
+//                  and creaking timber after (over a recording of wind); birds, trams and bells over a recorded quiet street in 1958; a recorded Tokyo street and the crossing signal today.
+//                  Nothing low hums without a break (it sounds like the inside of an aircraft), and the recordings have their deep end taken off
 //   place(x, z)    every frame: where you stand. The river laps louder near the water, leaves rustle in the park, and footsteps
 //                  on the screen change with the surface (hard paving, earth, gravel, rubble)
 //   drone()        the bomber, high overhead
-//   whistle()      the bomb falling: a thin whistle that sinks in pitch and swells until the flash
+//   fall()         the bomb falling: a rush of air that gathers until the flash
 //   blast()        the explosion as it reaches you: a deep boom, then a long roar
 //   bell()         the Peace Bell
 
@@ -139,7 +140,7 @@ export class LessonAudio {
       s.buffer = buffer;
       s.loop = true;
       g.gain.value = level;
-      s.connect(g).connect(gain);
+      s.connect(filter(ctx, 'highpass', 240)).connect(filter(ctx, 'highpass', 240)).connect(g).connect(gain); // (without the deep rumble)
       s.start();
       nodes.push(s);
     });
@@ -225,11 +226,10 @@ export class LessonAudio {
         tone(2900, 0.012, 0.5);
         tone(2900, 0.01, 0.5, 0.16);
       }, 13000));
-      // cicadas, kites overhead and boats on the water, with the city's murmur underneath
+      // cicadas, kites overhead and boats on the water
       cicadas(() => 0.4); // (soft: a summer morning, not a drone)
       timers.push(setInterval(() => { if (Math.random() < 0.55) kite(); }, 19000));
       boats(false);
-      loopNoise('lowpass', 380, 0.5, 0.05);
       // now and then, a tram's bell in the distance
       timers.push(setInterval(() => {
         if (Math.random() < 0.5) return;
@@ -283,10 +283,7 @@ export class LessonAudio {
           s.start(t + d, Math.random() * 2, 0.1);
         }
       }, 900));
-    } else if (era === 'hill') {
-      loopNoise('lowpass', 300, 0.6, 0.12);
-      loopNoise('lowpass', 90, 0.8, 0.12);
-    } else {
+    } else if (era !== 'hill') { // (up in the hills there is only the far rumble of the cloud)
       // birds and a quiet city: pigeons, kites, boats on the water
       recorded(era === 'today' ? 'tokyo' : 'street1958', era === 'today' ? 0.45 : 0.8);
       pigeons();
@@ -387,11 +384,11 @@ export class LessonAudio {
       let fd = Infinity;
       if (era === 'after') for (const f of fires ?? []) fd = Math.min(fd, Math.hypot(f.x - x, f.z - z));
       this.near = { water: near, park, fire: Math.max(0, 1 - fd / 70) ** 1.3 };
-      this.bed.fire.gain.setTargetAtTime(era === 'after' ? 0.015 + 0.09 * this.near.fire : 0, t, 0.5); // (the fire's low roar)
+      this.bed.fire.gain.setTargetAtTime(era === 'after' ? 0.09 * this.near.fire : 0, t, 0.5); // (a fire's low roar, only near one)
       const quiet = !era || era === 'hill'; // (up in the hills: only the far rumble)
-      this.bed.lap.gain.setTargetAtTime(quiet ? 0 : 0.05 * near + 0.004, t, 0.4);
+      this.bed.lap.gain.setTargetAtTime(quiet ? 0 : 0.05 * near, t, 0.4);
       this.bed.sparkle.gain.setTargetAtTime(quiet ? 0 : 0.02 * near, t, 0.4);
-      this.bed.leaves.gain.setTargetAtTime(quiet || era === 'after' ? 0 : 0.03 * park + (era === 'today' || era === 'rebuilt' ? 0.004 : 0), t, 0.6);
+      this.bed.leaves.gain.setTargetAtTime(quiet || era === 'after' ? 0 : 0.03 * park, t, 0.6);
     }
     // footsteps: one every 0.75 m walked
     const last = this.last;
@@ -451,41 +448,20 @@ export class LessonAudio {
     }
   }
 
-  /** The falling bomb, for `seconds`: a thin whistle that sinks in pitch as it swells, with a breath of air in it, cut off by the flash. */
-  whistle(seconds = 3.8) {
+  /** The falling bomb, for `seconds`: air rushing, faint at first and gathering, cut off by the flash. No tone and no whistle. */
+  fall(seconds = 3.8) {
     const b = this.bus;
     if (!b) return;
     const { ctx, out } = b;
     const t = ctx.currentTime, end = t + seconds;
-    const g = ctx.createGain();
+    const n = source(ctx), high = filter(ctx, 'highpass', 250), low = filter(ctx, 'lowpass', 500), g = ctx.createGain();
+    low.frequency.setValueAtTime(500, t);
+    low.frequency.exponentialRampToValueAtTime(2400, end);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.05, t + seconds * 0.35);
-    g.gain.exponentialRampToValueAtTime(0.2, end - 0.05);
+    g.gain.exponentialRampToValueAtTime(0.012, t + seconds * 0.5);
+    g.gain.exponentialRampToValueAtTime(0.11, end - 0.05);
     g.gain.setValueAtTime(0.0001, end);
-    g.connect(out);
-    const vib = ctx.createOscillator(), depth = ctx.createGain();
-    vib.frequency.value = 7;
-    depth.gain.value = 22;
-    vib.connect(depth);
-    for (const [ratio, level] of [[1, 1], [2.01, 0.25]]) {
-      const o = ctx.createOscillator(), og = ctx.createGain();
-      o.type = 'sine';
-      o.frequency.setValueAtTime(2600 * ratio, t);
-      o.frequency.exponentialRampToValueAtTime(820 * ratio, end);
-      depth.connect(o.frequency);
-      og.gain.value = level;
-      o.connect(og).connect(g);
-      o.start(t);
-      o.stop(end + 0.1);
-    }
-    vib.start(t);
-    vib.stop(end + 0.1);
-    // the air rushing past, a band of noise that follows the pitch down
-    const n = source(ctx), bp = filter(ctx, 'bandpass', 2600, 6), ng = ctx.createGain();
-    bp.frequency.setValueAtTime(2600, t);
-    bp.frequency.exponentialRampToValueAtTime(820, end);
-    ng.gain.value = 0.5;
-    n.connect(bp).connect(ng).connect(g);
+    n.connect(high).connect(low).connect(g).connect(out);
     n.start(t);
     n.stop(end + 0.1);
   }

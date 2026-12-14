@@ -69,7 +69,7 @@ Every grown-up in the crowd is a person with a skeleton (`models/*.glb`); the wa
 
 ## Recorded ambience (11 Dec 2026)
 
-The background of three moments is a short recorded loop (`audio/*.mp3`), under the sounds the lesson makes in code (`src/audio.js`). All three come from Pixabay (pixabay.com/sound-effects), free under the **Pixabay Content License** (use in a project, no credit required; the files may not be sold or given out on their own). Each was trimmed, made seamless, turned to mono and compressed.
+The background of three moments is a short recorded loop (`audio/*.mp3`), under the sounds the lesson makes in code (`src/audio.js`). All three come from Pixabay (pixabay.com/sound-effects), free under the **Pixabay Content License** (use in a project, no credit required; the files may not be sold or given out on their own). Each was trimmed, made seamless, turned to mono and compressed; the lesson also takes their deep rumble off as it plays them.
 
 - `street1958.mp3` (1958): "Calm Street" by oldhiccup (Freesound), posted on Pixabay by freesound_community; one minute of the 2:39 recording.
 - `tokyo.mp3` (today): "003093 busy tokyo street evening rush" posted on Pixabay by freesound_community; one minute of the 6:18 recording.

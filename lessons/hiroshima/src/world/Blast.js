@@ -6,7 +6,7 @@ import { MushroomCloud } from './Fires.js';
 import { BLAST_CAPTIONS } from '../data/text.js';
 
 // 8:15, from wherever you are standing (timings in seconds from pressing Play 8:15):
-//   0     the bomber's engines high above, its trail across the sky; 3 s later the bomb's whistle as it falls
+//   0     the bomber's engines high above, its trail across the sky; 3 s later the rush of the falling bomb
 //   7     the explosion 600 m above Shima Hospital: a flash, the fireball, every surface lit and scorched
 //   7+    the blast wave spreads out from below it at a few hundred metres a second, a visible curtain of dusty air: each house tips
 //         over away from the explosion like a domino, lands and breaks into pieces and a heap; trees are stripped, the hall's dome is torn away; it reaches you with a boom and a wall of dust
@@ -22,7 +22,7 @@ const WALL_BITS = 6, ROOF_BITS = 4; // pieces the walls and the roof of a house 
 const HEAPS = 2400; // heaps of rubble, one for each house the blast has flattened
 const FOOT = 3.2; // how far from a house's middle its far foot is, the edge it tips about (m)
 const FALL = 0.8; // seconds a house takes to tip over, then it lands and breaks
-const WHISTLE = 3.8; // seconds before the flash that the bomb's whistle begins
+const HEARD = 3.8; // seconds before the flash that the falling bomb is heard
 const WAVE = 260; // the blast wave's speed here (m/s): slower than the real one at first, so you can see it come
 const HILL = new THREE.Vector3(2610, 1500, -3250); // the viewpoint: high in the sky to the north-east, looking down on the city and across to the cloud
 const DUST = { fog: new THREE.Color(0.4, 0.33, 0.27), sky: new THREE.Color(0.28, 0.22, 0.18) };
@@ -350,9 +350,9 @@ export class Blast {
       this.trail.commit();
     }
 
-    if (!f.whistle && t >= T.DET - WHISTLE) {
-      f.whistle = true;
-      if (!this.silent && t < T.DET - 0.5) app.audio.whistle(T.DET - t);
+    if (!f.heard && t >= T.DET - HEARD) {
+      f.heard = true;
+      if (!this.silent && t < T.DET - 0.5) app.audio.fall(T.DET - t);
     }
     if (t < T.DET) return;
     const s = t - T.DET; // seconds since the explosion
