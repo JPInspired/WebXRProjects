@@ -27,6 +27,8 @@ export class PerfGuard {
     this.fps = 0;
     this.worst = 0; // the longest single frame in the last second (ms)
     this.longest = 0;
+    this.work = 0; // the processor's time for one frame, on average over the last second (ms)
+    this.worked = 0;
     this.slow = 0;
     this.wait = WARMUP;
     this.last = performance.now();
@@ -79,6 +81,11 @@ export class PerfGuard {
     this.level = 0;
   }
 
+  /** At the end of every frame: how long the processor spent on it (ms). */
+  busy(ms) {
+    this.worked += ms;
+  }
+
   /** Every frame. */
   update() {
     const now = performance.now();
@@ -91,6 +98,8 @@ export class PerfGuard {
     if (this.acc < 1) return;
     // once a second
     this.fps = this.frames / this.acc;
+    this.work = this.worked / this.frames;
+    this.worked = 0;
     this.worst = this.longest;
     this.longest = 0;
     this.frames = 0;
@@ -176,7 +185,7 @@ export class PerfGuard {
     g.fillText(`${Math.round(this.fps)} fps`, 20, 34);
     g.fillStyle = '#c8d0e0';
     g.font = '600 18px system-ui, sans-serif';
-    g.fillText(`${(1000 / Math.max(this.fps, 1)).toFixed(1)} ms · worst ${Math.round(this.worst)}`, 20, 64);
+    g.fillText(`processor ${this.work.toFixed(1)} ms · worst ${Math.round(this.worst)}`, 20, 64);
     g.fillText(this.mode === 'light' ? 'light mode (teacher)' : this.app.presenting ? `target ${this.target}${this.level ? ` · lighter effects ${this.level}` : ''}` : 'on screen', 20, 84);
     this.tex.needsUpdate = true;
   }

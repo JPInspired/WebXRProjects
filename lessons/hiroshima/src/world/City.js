@@ -14,11 +14,12 @@ import { tramCar } from './tram.js';
 import { aftermath } from './Aftermath.js';
 import { Crowd } from './People.js';
 import { carParts } from './car.js';
+import { mergeStill } from './mergeStill.js';
 import { bridgeFrame, bollardGeometry } from './bridgeDetail.js';
 import { merge as mergeFlat, utilityPoleGeometry, utilityPoleFarGeometry, postBoxGeometry, lampStandard, trafficSignal, shelterGeometries, binGeometry, vendingTexture } from './furniture.js';
 import { parkMaterials, museumParts, cenotaphShell, craneGeometry, figureGeometry, boothFrame, flameStone, flameGeometry, bellGeometry } from './parkDetail.js';
 
-const DETAIL_CELL = 64; // the solid parts of the houses (frames, sills, lattices) are grouped in squares this wide...
+const DETAIL_CELL = 128; // the solid parts of the houses (frames, sills, lattices) are grouped in squares this wide...
 const DETAIL_RADIUS = 130; // ...and only the squares this near the viewer are drawn (the painted front does the rest at a distance)
 const SHRUB_RADIUS = 100; // the garden shrubs (80 triangles each) are drawn only this near
 const POLE_RADIUS = 100; // the utility poles are drawn in full only this near (a thin pole of 30 triangles stands in for them further out)
@@ -1226,6 +1227,7 @@ export class City {
     const frame = bridgeFrame(BRIDGE, WATER_Y);
     g.add(new THREE.Mesh(frame.concrete, M.darkStone), new THREE.Mesh(frame.joints, M.iron));
     this.static = g;
+    mergeStill(g);
   }
 
   // ───────────── one moment ─────────────
@@ -1275,6 +1277,7 @@ export class City {
       group.add(...this.clutter(walk, era));
       this.furniture(e, era);
     }
+    mergeStill(group, [e.ground, e.hall, e.hallRuin, e.aftermath, this.bellBody, this.bellLog].filter(Boolean)); // (kept apart: what the blast or a setting changes, and the bell)
     return e;
   }
 

@@ -1395,6 +1395,7 @@ export class LessonApp {
   // ───────────── render loop ─────────────
 
   frame(frame) {
+    const started = performance.now();
     const dt = Math.min(this.clock.getDelta(), 0.1);
     if (this.presenting) {
       this.framesSinceStart++;
@@ -1449,6 +1450,7 @@ export class LessonApp {
     this.hideMenus();
     this.layoutStacks();
     this.renderer.render(this.scene, this.camera);
+    this.perf.busy(performance.now() - started);
   }
 }
 
