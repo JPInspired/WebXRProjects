@@ -221,7 +221,7 @@ export class Board {
   drawWorld(c, v) {
     c.fillStyle = '#ffffff';
     c.font = `700 46px ${FONT}`;
-    c.fillText('What keeps it going round?', 40, 70);
+    c.fillText('What keeps it going around?', 40, 70);
     c.font = `400 26px ${FONT}`;
     c.fillStyle = DIM;
     c.fillText('Something always pulls towards the centre. Take it away and the object carries straight on, along the tangent.', 40, 110);

@@ -27,7 +27,7 @@ const ESTIMATES = [
   ['Houses and shops, 1958 and today', 'Shop awnings, projecting signs, door canopies, balconies, block walls and hedges.', 'Estimates of the look of those periods.'],
   ['Cars and traffic', 'A few parked cars and some traffic in 1958 (a saloon shape), many in the present day; how fast they drive.', 'Shapes and numbers are estimates.'],
   ['The bridge, river and boats', 'Asphalt road, girders, pointed piers, bollards. River about 1.2 m deep. Boats moored at stone landing steps, some drifting.', 'Depth and fittings are estimates.'],
-  ['The hills', 'Hijiyama and Mount Futaba and the shape of the ridges round the city.', 'Positions are approximate.'],
+  ['The hills', 'Hijiyama and Mount Futaba and the shape of the ridges around the city.', 'Positions are approximate.'],
   ['The Peace Memorial Park', 'The museum (concrete fins and window bands), the Cenotaph (saddle shape, stone chest, inscription), the Children’s Peace Monument (three bronze children and a crane, glass booths with strings of cranes), the Flame of Peace, the Peace Bell, the pond.', 'Proportions and details are estimates. Please check the shapes, and the wording of the inscription.'],
   ['After the blast', 'Rubble colours, footings of houses, scattered roof tiles, rusty iron, charred beams, chimney stumps, pockets of fire, columns of smoke.', 'A plausible picture, not a record of any one street.'],
   ['The explosion sequence', 'The flash, the fireball, the pressure wave passing through the city, thrown debris, dust, the mushroom cloud. The timings and sizes on screen.', 'Dramatised from accounts. The captions in Part B state the facts; the picture is an impression.'],

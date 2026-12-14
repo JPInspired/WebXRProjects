@@ -177,7 +177,7 @@ class App extends LessonApp {
 
   onBridge(c) {
     sound.snap();
-    this.explain({ kicker: 'SALT BRIDGE', title: 'The Circuit Is Complete', text: 'Ions can now move between the two beakers through the soaked paper, keeping each side neutral, so the electrons can keep flowing round the wire.' });
+    this.explain({ kicker: 'SALT BRIDGE', title: 'The Circuit Is Complete', text: 'Ions can now move between the two beakers through the soaked paper, keeping each side neutral, so the electrons can keep flowing around the wire.' });
     void c;
   }
 

@@ -143,7 +143,7 @@ export class Plenary {
     const panel = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.002, 0.014), new THREE.MeshStandardMaterial({ color: 0x2a4ea8, metalness: 0.4, roughness: 0.3 }));
     sat.add(satBody, panel);
     for (const m of [satBody, panel, earth]) m.userData = { handler: this, which: 'satellite', tapOnly: true };
-    const eTag = makeLabel('Satellite: gravity pulls it round', { height: 0.014, size: 36 });
+    const eTag = makeLabel('Satellite: gravity pulls it around', { height: 0.014, size: 36 });
     eTag.position.set(EARTH.x, EARTH.y + 0.12, EARTH.z);
     this.group.add(earth, stand, ring, sat, eTag);
     this.satellite = new Orbiter(this.group, sat, EARTH, ORBIT, 1.6);
@@ -163,7 +163,7 @@ export class Plenary {
     cab.position.set(0, 0.017, -0.002);
     car.add(chassis, cab);
     for (const m of [chassis, cab, road]) m.userData = { handler: this, which: 'car', tapOnly: true };
-    const cTag = makeLabel('Car: friction pushes it round', { height: 0.014, size: 36 });
+    const cTag = makeLabel('Car: friction pushes it around', { height: 0.014, size: 36 });
     cTag.position.set(TRACK.x, TOP + 0.07, TRACK.z - BEND - 0.04);
     this.group.add(road, line, this.ice, car, cTag);
     this.car = new Orbiter(this.group, car, new THREE.Vector3(TRACK.x, TOP, TRACK.z), BEND, 2.2, 0.0);

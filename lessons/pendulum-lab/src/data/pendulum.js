@@ -109,7 +109,7 @@ export const ANSWERS = {
   mass: 'A heavier bob is pulled harder by gravity, but it also needs a bigger force to speed it up. The two cancel exactly, so the period does not change. (Mass does change how long it keeps swinging in air.)',
   angle: 'Hardly, for small swings: that is why pendulums keep good time even as their swings die away. For big swings (more than about 20°), each swing takes a little longer.',
   energy: 'At the top of a swing it has gravitational potential energy and stops for an instant; at the bottom that has become kinetic energy. A little is lost each swing to the air and the pivot, as heat and sound.',
-  momentum: 'The bob’s momentum (mass × velocity) is biggest at the bottom and zero at the ends, where gravity turns it round. Air resistance takes some momentum away every swing, so it slows down and the swings get smaller.',
+  momentum: 'The bob’s momentum (mass × velocity) is biggest at the bottom and zero at the ends, where gravity turns it around. Air resistance takes some momentum away every swing, so it slows down and the swings get smaller.',
   clock: 'Each swing takes the same time, so the clock counts swings. Too fast? Lower the bob (screw the nut down) to make the pendulum longer. Grandfather clocks use a 1 m “seconds pendulum”: one second for each swing across.',
   foucault: 'A huge pendulum that swings for hours. As it swings, the Earth turns underneath it, so its swing seems to rotate slowly around the floor: the first direct proof (1851) that the Earth spins.',
 };

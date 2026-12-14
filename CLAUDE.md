@@ -36,6 +36,7 @@ HANDOVER.md (moving the project, licences, security), CREDITS.md files beside an
 
 ## Writing style (site copy: pages, cards, guides, in-lesson text)
 - British spelling; Title Case headings with no full stop; calm sentences about "students" and "the class".
+- Formal, educational wording in everything people read: no casual or colloquial phrasing (for example "around", not "round").
 - No contractions, no exclamation marks, no emoji; short buttons such as Open Lesson, Read the Guide.
 - Greek text (Hiroshima) is written by us and needs a Greek speaker's check.
 

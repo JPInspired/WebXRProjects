@@ -31,7 +31,7 @@ export const PARTS = {
   leftVentricle: {
     name: 'Left ventricle', side: 'oxy',
     text: 'Pumps oxygenated blood out through the aorta to the whole body. It has the thickest, strongest wall in the heart.',
-    adv: 'It must reach about 120 mmHg to push blood all round the body, so its muscular wall is about three times thicker than the right ventricle’s. It forms the pointed tip (apex) of the heart.',
+    adv: 'It must reach about 120 mmHg to push blood all around the body, so its muscular wall is about three times thicker than the right ventricle’s. It forms the pointed tip (apex) of the heart.',
     look: 'the big lower chamber on the heart’s left side with the thick wall, forming the pointed tip',
   },
   septum: {
@@ -91,7 +91,7 @@ export const PARTS = {
   coronaryArteries: {
     name: 'Coronary arteries', side: 'oxy',
     text: 'Small arteries on the surface of the heart. They supply the heart muscle itself with oxygen and glucose. If one is blocked, part of the heart muscle dies: a heart attack.',
-    adv: 'The left coronary artery splits into the left anterior descending artery (down the front, between the ventricles) and the circumflex artery; the right coronary artery runs round the right side.',
+    adv: 'The left coronary artery splits into the left anterior descending artery (down the front, between the ventricles) and the circumflex artery; the right coronary artery runs around the right side.',
     look: 'the thin branching arteries running over the outside of the heart',
   },
   saNode: {
@@ -145,7 +145,7 @@ export const JOURNEY = [
   { title: 'Out to the Body', flow: 'oxy', highlight: ['leftVentricle', 'aorticValve', 'aorta'],
     text: 'The powerful left ventricle contracts. The mitral valve shuts, the aortic valve opens, and the blood surges up the aorta to the whole body, and the first branches, the coronary arteries, feed the heart muscle itself.' },
   { title: 'A Double Circulation', flow: 'both', highlight: ['septum'],
-    text: 'Blood passes through the heart twice on each trip round the body: once to the lungs, once to the body. Both sides beat at the same time, and the septum keeps the two kinds of blood apart.' },
+    text: 'Blood passes through the heart twice on each trip around the body: once to the lungs, once to the body. Both sides beat at the same time, and the septum keeps the two kinds of blood apart.' },
 ];
 
 // ───────────── the cardiac cycle ─────────────
@@ -194,12 +194,12 @@ export const EXERCISE_ADV = 'Cardiac output = heart rate × stroke volume. Durin
 export const CONDITIONS = {
   healthy: { label: 'Healthy', title: 'A Healthy Heart', text: 'All four valves close tightly, the septum is complete, and the coronary arteries are wide open, so the heart muscle gets all the oxygen it needs.' },
   chd: { label: 'Coronary Heart Disease', title: 'Coronary Heart Disease', text: 'Fatty deposits (plaque, or atheroma) build up inside a coronary artery and narrow it. Less blood reaches the heart muscle, which can cause chest pain (angina), especially during exercise. Compare the healthy and narrowed arteries beside the heart.',
-    adv: 'Risk factors include smoking, high blood pressure, high LDL cholesterol, diabetes, lack of exercise and family history. Treatments: statins lower cholesterol, a stent holds the artery open, and a bypass graft carries blood round the blockage.' },
+    adv: 'Risk factors include smoking, high blood pressure, high LDL cholesterol, diabetes, lack of exercise and family history. Treatments: statins lower cholesterol, a stent holds the artery open, and a bypass graft carries blood around the blockage.' },
   attack: { label: 'Heart Attack', title: 'Heart Attack (Myocardial Infarction)', text: 'A blood clot has blocked the narrowed coronary artery completely. The heart muscle beyond the blockage gets no oxygen and starts to die (the dark area). That part stops contracting properly. This is a medical emergency: call for help immediately.',
     adv: 'On the ECG you can see the ST segment raised (ST elevation). Doctors open the artery as fast as possible, usually with a balloon and stent, because “time is muscle”.' },
   mitral: { label: 'Leaky Valve', title: 'Leaky Mitral Valve', text: 'The mitral valve does not close properly, so each time the left ventricle contracts some blood squirts back into the left atrium instead of going to the body. The heart has to work harder, and a doctor can hear the leak as a whooshing murmur.',
     adv: 'Mitral regurgitation. The left atrium and ventricle enlarge over time. Severe leaks are repaired or replaced with a mechanical or animal-tissue valve.' },
-  vsd: { label: 'Hole in the Septum', title: 'Hole in the Heart (Septal Defect)', text: 'A hole in the septum between the ventricles. When they contract, some oxygenated blood is pushed from the high-pressure left side into the right side and mixes with deoxygenated blood, so it goes round the lungs again. The heart and lungs have to work harder.',
+  vsd: { label: 'Hole in the Septum', title: 'Hole in the Heart (Septal Defect)', text: 'A hole in the septum between the ventricles. When they contract, some oxygenated blood is pushed from the high-pressure left side into the right side and mixes with deoxygenated blood, so it goes around the lungs again. The heart and lungs have to work harder.',
     adv: 'Ventricular septal defect (VSD), the most common heart defect at birth. Small holes often close by themselves; larger ones are closed with a patch or a device put in through a vein.' },
 };
 
@@ -217,7 +217,7 @@ export const QUESTIONS = [
 ];
 
 export const ANSWERS = {
-  thick: 'The left ventricle pumps blood all the way round your body, from your brain to your toes, so it must produce a high pressure. Its wall is about three times thicker than the right ventricle’s, which only pumps blood to the lungs next door. Too much pressure there would damage the lungs’ delicate capillaries.',
+  thick: 'The left ventricle pumps blood all the way around your body, from your brain to your toes, so it must produce a high pressure. Its wall is about three times thicker than the right ventricle’s, which only pumps blood to the lungs next door. Too much pressure there would damage the lungs’ delicate capillaries.',
   coronary: 'Heart muscle never rests: it contracts about 100,000 times a day, so it needs a constant supply of oxygen and glucose for respiration. The blood inside the chambers rushes past too quickly and the wall is too thick for it to soak in, so the coronary arteries deliver blood to the muscle from the outside.',
   sounds: 'They are the valves shutting. “Lub” is the tricuspid and mitral valves closing as the ventricles start to contract. “Dub” is the aortic and pulmonary valves closing as the ventricles relax. Turn on Sound and listen. With a stethoscope, a doctor can hear a leaky valve as a whoosh, called a murmur.',
   double: 'Blood loses a lot of pressure squeezing through the tiny capillaries in the lungs. If it went straight on to the body it would flow far too slowly. Going back to the heart lets the left ventricle give it a second, powerful push. It also keeps oxygenated and deoxygenated blood apart, so the body gets blood that is full of oxygen.',

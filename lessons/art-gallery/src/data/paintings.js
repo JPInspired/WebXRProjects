@@ -114,7 +114,7 @@ export const PAINTINGS = [
 export const EVENTS = [
   [1492, 'Columbus reaches the Americas'],
   [1517, 'The Protestant Reformation begins'],
-  [1543, 'Copernicus: the Earth goes round the Sun'],
+  [1543, 'Copernicus: the Earth goes around the Sun'],
   [1606, 'The first Europeans reach Australia'],
   [1665, 'The Great Plague of London'],
   [1687, 'Newton’s laws of motion'],

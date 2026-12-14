@@ -424,7 +424,7 @@ class App extends LessonApp {
     ui.heading('The Controls', { size: 30 });
     const lines = {
       controllers: ['Trigger: press a button, or pick something up.', 'Grip on empty space: move the whole lab.', 'B on the right controller: hide or show the menus.', 'Thumbstick while pointing at a panel: scroll it.'],
-      hands: ['Pinch: press a button, or pick something up.', 'Close your hand round something to hold it.', 'Turn a palm to your face for Menus and Move.'],
+      hands: ['Pinch: press a button, or pick something up.', 'Close your hand around something to hold it.', 'Turn a palm to your face for Menus and Move.'],
       screen: ['Click: press a button.', 'Drag an object to move it.', 'Drag the background to look around.', 'Mouse wheel over a panel: scroll it.'],
     }[this.way()];
     for (const line of lines) ui.text(`•  ${line}`, { size: 22 });

@@ -505,8 +505,8 @@ export class Kit {
     if (u.startStop) return 'Stopwatch: start / stop';
     if (u.count) return 'Count a turn (each time the ball passes you)';
     if (u.reset) return 'Reset the stopwatch';
-    if (u.ball) return this.app.presenting ? 'The ball · pick up the tube and swirl it' : 'The ball · drag it round in circles to spin it';
-    return this.app.presenting ? 'The tube · pick it up and swirl it above your head' : 'The tube · drag round in circles to spin the ball';
+    if (u.ball) return this.app.presenting ? 'The ball · pick up the tube and swirl it' : 'The ball · drag it around in circles to spin it';
+    return this.app.presenting ? 'The tube · pick it up and swirl it above your head' : 'The tube · drag around in circles to spin the ball';
   }
 
   tap(o) {

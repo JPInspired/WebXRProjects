@@ -27,15 +27,15 @@ export function idealRps(m, r, M) {
 export const PREDICTIONS = [
   {
     name: 'Everyday',
-    q: 'A car drives round a roundabout at a steady speed. Which force keeps it turning?',
+    q: 'A car drives around a roundabout at a steady speed. Which force keeps it turning?',
     options: ['The engine', 'Friction between the tyres and the road', 'Gravity', 'No force: it just keeps turning'],
     answer: 1,
     why: 'Friction from the road pushes the tyres sideways, towards the centre of the turn. On ice there is almost none, which is why cars slide straight on.',
   },
   {
     name: 'Mass',
-    q: 'The same pull keeps a ball going round on a string. Swap it for a heavier ball. To keep the same circle, it will go round…',
-    options: ['Faster', 'Slower', 'At the same speed', 'It cannot go round at all'],
+    q: 'The same pull keeps a ball going around on a string. Swap it for a heavier ball. To keep the same circle, it will go around…',
+    options: ['Faster', 'Slower', 'At the same speed', 'It cannot go around at all'],
     answer: 1,
     why: 'Slower. A heavier ball needs a bigger force to turn it at the same speed. With the same pull, it can only be turned at a lower speed.',
   },
@@ -44,14 +44,14 @@ export const PREDICTIONS = [
     q: 'Same ball, same pull, but a longer string (a bigger circle). The number of turns each second will…',
     options: ['Go up', 'Go down', 'Stay the same'],
     answer: 1,
-    why: 'Go down. A bigger circle takes longer to go round, and the same pull cannot turn the ball as quickly on it.',
+    why: 'Go down. A bigger circle takes longer to go around, and the same pull cannot turn the ball as quickly on it.',
   },
   {
     name: 'Snap',
     q: 'You are whirling a ball above your head and the string snaps. Which way does the ball fly?',
     options: ['Straight outwards, away from the centre', 'Straight on, along the line it was moving (the tangent)', 'In a curve, still turning', 'Straight down'],
     answer: 1,
-    why: 'Straight on, along the tangent (and falling, because of gravity). Without the string there is no force pulling it round, so it carries on in a straight line: Newton’s first law.',
+    why: 'Straight on, along the tangent (and falling, because of gravity). Without the string there is no force pulling it around, so it carries on in a straight line: Newton’s first law.',
   },
 ];
 
@@ -86,11 +86,11 @@ export const QUESTIONS = [
 
 export const ANSWERS = {
   centripetal: 'Any force that keeps something moving in a circle, by pulling it towards the centre. It is not a new kind of force: here it is the tension in the string; for the Moon it is gravity; for a car on a bend it is friction.',
-  centrifugal: 'Not really. The outward “fling” you feel is your body trying to carry straight on (inertia) while something pulls you round. Cut the string and the ball flies off along the tangent, not straight outwards, which shows nothing was pushing it out.',
-  accelerating: 'Acceleration is any change in velocity, and velocity includes direction. Going round a circle at a steady speed, the direction changes all the time, so it is always accelerating, towards the centre.',
-  formula: 'Turning something at speed v round a circle of radius r needs an acceleration v²/r towards the centre. Newton’s second law (F = ma) then gives F = mv²/r, or F = mω²r using the turns: ω = 2π × turns per second.',
+  centrifugal: 'Not really. The outward “fling” you feel is your body trying to carry straight on (inertia) while something pulls you around. Cut the string and the ball flies off along the tangent, not straight outwards, which shows nothing was pushing it out.',
+  accelerating: 'Acceleration is any change in velocity, and velocity includes direction. Going around a circle at a steady speed, the direction changes all the time, so it is always accelerating, towards the centre.',
+  formula: 'Turning something at speed v around a circle of radius r needs an acceleration v²/r towards the centre. Newton’s second law (F = ma) then gives F = mv²/r, or F = mω²r using the turns: ω = 2π × turns per second.',
   orbit: 'They are falling. Gravity pulls them towards Earth, but they move sideways so fast (about 7.7 km/s for the space station) that the ground curves away beneath them as quickly as they fall.',
   errors: 'Your reaction time when starting and stopping the stopwatch (time 10 or more turns to make it smaller), keeping the clip in the same place, the string rubbing in the tube, and the ball dipping below a horizontal circle.',
-  banked: 'On a sloping (banked) bend, part of the road’s push on the car points towards the centre of the turn, so the car can go round faster without relying only on friction. Cycling tracks and racing circuits are banked for this.',
-  everyday: 'Washing-machine spin cycles, theme-park rides, a hammer thrower, the Moon round Earth, Earth round the Sun, electrons in particle accelerators, and centrifuges that separate blood.',
+  banked: 'On a sloping (banked) bend, part of the road’s push on the car points towards the centre of the turn, so the car can go around faster without relying only on friction. Cycling tracks and racing circuits are banked for this.',
+  everyday: 'Washing-machine spin cycles, theme-park rides, a hammer thrower, the Moon around Earth, Earth around the Sun, electrons in particle accelerators, and centrifuges that separate blood.',
 };

@@ -10,16 +10,16 @@ export const PARTS = [['basics', 'The Basics'], ['class', 'Running a Class'], ['
 
 export const STEPS = [
   { id: 'look', part: 'basics', name: 'Look Around', text: {
-    controllers: 'Three lights are round you: one to your left, one to your right and one behind you. Turn your head, or your whole body, to look at each until it turns green.',
-    hands: 'Three lights are round you: one to your left, one to your right and one behind you. Turn your head, or your whole body, to look at each until it turns green.',
-    screen: 'Three lights are round the bench. Drag with the mouse to turn the view until you have looked at each one and it turns green.' } },
+    controllers: 'Three lights are around you: one to your left, one to your right and one behind you. Turn your head, or your whole body, to look at each until it turns green.',
+    hands: 'Three lights are around you: one to your left, one to your right and one behind you. Turn your head, or your whole body, to look at each until it turns green.',
+    screen: 'Three lights are around the bench. Drag with the mouse to turn the view until you have looked at each one and it turns green.' } },
   { id: 'press', part: 'basics', name: 'Point and Press', text: {
     controllers: 'Point the line from your controller at the button below and pull the trigger. Press it three times.',
     hands: 'Point your hand at the button below and pinch your thumb and first finger together. Press it three times.',
     screen: 'Click the button below three times.' } },
   { id: 'pickup', part: 'basics', name: 'Pick Up', text: {
     controllers: 'Point at a shape, or reach out and touch it, then hold the trigger. Carry it to the pad of the same colour and let go. Place all three.',
-    hands: 'Reach out to a shape and close your hand round it, or pinch it. Carry it to the pad of the same colour and open your hand. Place all three.',
+    hands: 'Reach out to a shape and close your hand around it, or pinch it. Carry it to the pad of the same colour and open your hand. Place all three.',
     screen: 'Drag each shape with the mouse on to the pad of the same colour. Place all three.' } },
   { id: 'throw', part: 'basics', name: 'Throw', text: {
     controllers: 'Pick up the ball, swing your arm towards the basket and let go of the trigger as you swing. Getting it in is a bonus.',
@@ -55,7 +55,7 @@ export const STEPS = [
 // The two comparison cards (the same points, at greater length, are on the Help page).
 export const HOSTING = [
   ['From a Laptop', ['See the whole class list and type easily.', 'Planning a quiz? Host from a laptop: the quiz screen needs it.', 'Put your view on a projector for the room.', 'Students see one hand, where your mouse is.']],
-  ['From a Headset', ['Walk round the room while you teach.', 'Students see your hands or controllers moving over your bench.', 'You can show things by picking them up.', 'Your view is only yours: you cannot project it from the lesson.']],
+  ['From a Headset', ['Walk around the room while you teach.', 'Students see your hands or controllers moving over your bench.', 'You can show things by picking them up.', 'Your view is only yours: you cannot project it from the lesson.']],
 ];
 
 export const HABITS = [

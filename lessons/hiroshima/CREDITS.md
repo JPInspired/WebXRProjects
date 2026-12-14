@@ -50,7 +50,7 @@ Made small by `tools/hiroshima/make-water.cjs` into `textures/`:
 | `riverbed_d`, `riverbed_n` | [Poly Haven](https://polyhaven.com) `river_small_rocks` (**CC0**, public domain, 2k, shrunk to 1024) | the pebbly riverbed seen through the shallow water |
 | `water_n` | `waternormals.jpg` from the [three.js](https://github.com/mrdoob/three.js) examples (**MIT** licence, 1024) | the small moving ripples on the rivers |
 
-The mountains round the city have no picture files: their shapes, colours and rock are made in code (`hills()` in `src/world/City.js`).
+The mountains around the city have no picture files: their shapes, colours and rock are made in code (`hills()` in `src/world/City.js`).
 
 ## Classmate figures (3 Dec 2026)
 

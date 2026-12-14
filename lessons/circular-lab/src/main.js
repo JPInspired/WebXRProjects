@@ -37,7 +37,7 @@ class App extends LessonApp {
       phys: { qid: null, answer: null },
       explain: {
         title: 'Welcome to the Circular Motion Lab',
-        text: 'A ball on a string, spun round above your head by a fixed pull. First, a prediction: read the question on the class board and pick your answer in Activity.',
+        text: 'A ball on a string, spun around above your head by a fixed pull. First, a prediction: read the question on the class board and pick your answer in Activity.',
       },
     };
     this.initLesson();
@@ -78,7 +78,7 @@ class App extends LessonApp {
       predict: ['Predict', 'Read the question on the class board and pick your answer in Activity. Then it is revealed.'],
       lab: ['The experiment', this.presenting
         ? 'Pick up the blue tube and swirl it in small circles above your head. Keep the red clip just below the tube (green light), then time 10 turns with the stopwatch. Change the ball and the string length and repeat.'
-        : 'Drag the ball round in circles to spin it, or press Faster. Keep the red clip just below the tube (green light), then time 10 turns with the stopwatch. Change the ball and the string length and repeat.'],
+        : 'Drag the ball around in circles to spin it, or press Faster. Keep the red clip just below the tube (green light), then time 10 turns with the stopwatch. Change the ball and the string length and repeat.'],
       world: ['In the real world', 'Something always pulls towards the centre. Cut the string, switch off gravity for the satellite, or put ice on the road: which way does each one go?'],
     }[mode];
     this.state.explain = { title: text[0], text: text[1] };
@@ -128,7 +128,7 @@ class App extends LessonApp {
   chooseHanging(M) {
     this.kit.setHanging(M);
     sound.tap();
-    this.explain({ title: `${M} g hanging: a pull of ${(this.kit.F).toFixed(2)} N`, text: 'A bigger pull is a bigger centripetal force. To keep the same circle, the ball must now go round faster.' });
+    this.explain({ title: `${M} g hanging: a pull of ${(this.kit.F).toFixed(2)} N`, text: 'A bigger pull is a bigger centripetal force. To keep the same circle, the ball must now go around faster.' });
   }
 
   toggleGate() {
@@ -187,7 +187,7 @@ class App extends LessonApp {
       return;
     }
     if (!k.cutString()) {
-      this.explain({ kicker: 'NOT YET', title: 'Spin It First', text: 'Get the ball going round (press Faster, or swirl it), then cut the string.' });
+      this.explain({ kicker: 'NOT YET', title: 'Spin It First', text: 'Get the ball going around (press Faster, or swirl it), then cut the string.' });
       return;
     }
     this.markDone('ball');

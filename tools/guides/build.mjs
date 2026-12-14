@@ -339,7 +339,7 @@ const help = `    <div style="padding:52px 0 30px">
       <div>
         <h2>With Bare Hands</h2>
         <ul class="tips">
-          <li>Pinch to point, press and pick things up. Close your hand round something to grab it, and open your hand to let go.</li>
+          <li>Pinch to point, press and pick things up. Close your hand around something to grab it, and open your hand to let go.</li>
           <li>Turn a palm towards your face to show two round buttons. Touch them with your other hand: Menus hides or shows every panel, and Move lets you move the whole lab.</li>
         </ul>
         <h2 style="margin-top:28px">Settings</h2>
@@ -379,7 +379,7 @@ const help = `    <div style="padding:52px 0 30px">
         <h2>Hosting From a Headset</h2>
         <ul class="tips">
           <li>Open the lesson in the Quest Browser, choose Start a Class Session, then Enter Mixed Reality.</li>
-          <li>You can walk round the room while you teach.</li>
+          <li>You can walk around the room while you teach.</li>
           <li>Students see your hands or controllers moving over your bench, and can watch you pick things up.</li>
           <li>Your view is only yours: the lesson cannot put it on a screen.</li>
         </ul>

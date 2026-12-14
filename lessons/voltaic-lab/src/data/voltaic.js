@@ -70,9 +70,9 @@ export const PREDICTIONS = [
   {
     name: 'Batteries',
     q: 'How does a battery make electricity?',
-    options: ['It stores electricity, like water in a tank', 'A chemical reaction pushes electrons round the circuit', 'It is full of static electricity', 'Magnets inside it spin round'],
+    options: ['It stores electricity, like water in a tank', 'A chemical reaction pushes electrons around the circuit', 'It is full of static electricity', 'Magnets inside it spin around'],
     answer: 1,
-    why: 'A chemical reaction inside it: one material gives up electrons, which flow round the circuit to the other. When the chemicals are used up, the battery is flat.',
+    why: 'A chemical reaction inside it: one material gives up electrons, which flow around the circuit to the other. When the chemicals are used up, the battery is flat.',
   },
   {
     name: 'Metals',
