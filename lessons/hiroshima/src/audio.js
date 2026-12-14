@@ -6,7 +6,7 @@ import { OTA, MOTOYASU, HONKAWA, FORK_Z, PARK, AIOI_ST, onBridge } from './world
 //   ambience(era)  the background of each moment: soft cicadas, kites, boats, sandals, trams and bicycle bells in 1945; wind, fire, distant collapses
 //                  and creaking timber after (over a recording of wind); birds, trams and bells over a recorded quiet street in 1958; a recorded Tokyo street and the crossing signal today.
 //                  Nothing low hums without a break (it sounds like the inside of an aircraft), and the recordings have their deep end taken off
-//   place(x, z)    every frame: where you stand. The river laps louder near the water, leaves rustle in the park, and footsteps
+//   place(x, z)    every frame: where you stand. Near the water the river laps now and then, in the park the leaves stir, and footsteps
 //                  on the screen change with the surface (hard paving, earth, gravel, rubble)
 //   drone()        the bomber, high overhead
 //   fall()         the bomb falling: a rush of air that gathers until the flash
@@ -56,7 +56,7 @@ export class LessonAudio {
   constructor() {
     this.amb = null;
     this.era = null;
-    this.bed = null; // the river's and the leaves' loops, made once when the sound is first available
+    this.next = { lap: 0, leaves: 0 }; // when the river next laps and the leaves next stir
     this.last = null; // where the listener was last frame, and the distance walked since the last footstep
     this.near = { water: 0, park: 0, fire: 0 }; // how close the listener is to the river, the park and a fire (0 far, 1 beside it): the timed sounds follow it
   }
@@ -340,22 +340,15 @@ export class LessonAudio {
   }
 
 
-  /** A loop of filtered noise that swells and fades slowly; the returned gain is its level. */
-  bedLoop(ctx, out, type, f, q, lfoHz) {
-    const s = source(ctx);
-    const swell = ctx.createGain(); // (the slow wobble, on its own stage: the level stage after it can then go to silence)
-    swell.gain.value = 0.7;
-    const g = ctx.createGain();
-    g.gain.value = 0;
-    s.connect(filter(ctx, type, f, q)).connect(swell).connect(g).connect(out);
-    s.start();
-    const lfo = ctx.createOscillator();
-    const d = ctx.createGain();
-    lfo.frequency.value = lfoHz;
-    d.gain.value = 0.3;
-    lfo.connect(d).connect(swell.gain);
-    lfo.start();
-    return g;
+  /** One soft swell of filtered noise, `dur` seconds: a lap of water, a stir of leaves. */
+  swell(ctx, out, f, q, level, dur) {
+    const t = ctx.currentTime;
+    const s = source(ctx, false), g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(level, t + dur * 0.4);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(filter(ctx, 'bandpass', f, q)).connect(g).connect(out);
+    s.start(t, Math.random() * 2, dur + 0.05);
   }
 
   /**
@@ -367,16 +360,9 @@ export class LessonAudio {
     if (!b) return;
     const { ctx, out } = b;
     const era = this.era;
-    if (!this.bed) {
-      const lap = this.bedLoop(ctx, out, 'bandpass', 520, 0.7, 0.18);
-      const sparkle = this.bedLoop(ctx, out, 'bandpass', 2300, 2, 0.7);
-      const leaves = this.bedLoop(ctx, out, 'bandpass', 3300, 0.8, 0.12);
-      const fire = this.bedLoop(ctx, out, 'lowpass', 260, 0.7, 0.3);
-      this.bed = { lap, sparkle, leaves, fire };
-    }
     const t = ctx.currentTime;
-    if (t >= (this.bedAt ?? 0)) { // (the loops' levels follow you four times a second, not every frame)
-      this.bedAt = t + 0.25;
+    if (t >= (this.nearAt ?? 0)) { // (what is near you is worked out four times a second, not every frame)
+      this.nearAt = t + 0.25;
       const rectDist = (x0, x1, z0, z1) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
       const water = Math.min(rectDist(OTA.x0, OTA.x1, -2500, FORK_Z), rectDist(MOTOYASU.x0, MOTOYASU.x1, FORK_Z, 2500), rectDist(HONKAWA.x0, HONKAWA.x1, FORK_Z, 2500));
       const near = Math.max(0, 1 - water / 70) ** 1.5;
@@ -384,11 +370,15 @@ export class LessonAudio {
       let fd = Infinity;
       if (era === 'after') for (const f of fires ?? []) fd = Math.min(fd, Math.hypot(f.x - x, f.z - z));
       this.near = { water: near, park, fire: Math.max(0, 1 - fd / 70) ** 1.3 };
-      this.bed.fire.gain.setTargetAtTime(era === 'after' ? 0.09 * this.near.fire : 0, t, 0.5); // (a fire's low roar, only near one)
       const quiet = !era || era === 'hill'; // (up in the hills: only the far rumble)
-      this.bed.lap.gain.setTargetAtTime(quiet ? 0 : 0.05 * near, t, 0.4);
-      this.bed.sparkle.gain.setTargetAtTime(quiet ? 0 : 0.02 * near, t, 0.4);
-      this.bed.leaves.gain.setTargetAtTime(quiet || era === 'after' ? 0 : 0.03 * park, t, 0.6);
+      if (!quiet && near > 0.05 && t >= this.next.lap) {
+        this.swell(ctx, out, 420 + Math.random() * 300, 0.9, 0.05 * near, 0.5 + Math.random() * 0.6);
+        this.next.lap = t + 1 + Math.random() * 2.5;
+      }
+      if (!quiet && era !== 'after' && park > 0.05 && t >= this.next.leaves) {
+        this.swell(ctx, out, 3000 + Math.random() * 800, 0.8, 0.03 * park, 1.2 + Math.random() * 1.2);
+        this.next.leaves = t + 4 + Math.random() * 6;
+      }
     }
     // footsteps: one every 0.75 m walked
     const last = this.last;
