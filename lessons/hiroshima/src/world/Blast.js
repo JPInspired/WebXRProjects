@@ -6,7 +6,7 @@ import { MushroomCloud } from './Fires.js';
 import { BLAST_CAPTIONS } from '../data/text.js';
 
 // 8:15, from wherever you are standing (timings in seconds from pressing Play 8:15):
-//   0     the bomber's engines high above, its trail across the sky; 3 s later the rush of the falling bomb
+//   0     the bomber high above, its trail across the sky; 3 s later the rush of the falling bomb
 //   7     the explosion 600 m above Shima Hospital: a flash, the fireball, every surface lit and scorched
 //   7+    the blast wave spreads out from below it at a few hundred metres a second, a visible curtain of dusty air: each house tips
 //         over away from the explosion like a domino, lands and breaks into pieces and a heap; trees are stripped, the hall's dome is torn away; it reaches you with a boom and a wall of dust
@@ -335,7 +335,6 @@ export class Blast {
 
     // 0–7: the bomber high above, its trail
     if (t < T.DET + 1) {
-      if (!f.drone && !this.silent) { f.drone = true; app.audio.drone(T.DET + 1); }
       this.trail.clear();
       const head = -2600 + t * 700;
       for (let i = 0; i < 60; i++) {

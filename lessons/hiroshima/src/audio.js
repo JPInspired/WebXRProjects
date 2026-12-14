@@ -3,12 +3,11 @@ import { OTA, MOTOYASU, HONKAWA, FORK_Z, PARK, AIOI_ST, onBridge } from './world
 
 // The lesson's own sounds, made in code like every other sound in the library (no audio files), through the
 // shared output so that ⚙ Settings › Sound: off silences them too.
-//   ambience(era)  the background of each moment: soft cicadas, kites, boats, sandals, trams and bicycle bells in 1945; wind, fire, distant collapses
-//                  and creaking timber after (over a recording of wind); birds, trams and bells over a recorded quiet street in 1958; a recorded Tokyo street and the crossing signal today.
+//   ambience(era)  the background of each moment: none on the morning of 1945; wind, fire, distant collapses and creaking timber after (over a
+//                  recording of wind); birds, trams and bells over a recorded quiet street in 1958; a recorded Tokyo street and the crossing signal today.
 //                  Nothing low hums without a break (it sounds like the inside of an aircraft), and the recordings have their deep end taken off
 //   place(x, z)    every frame: where you stand. Near the water the river laps now and then, in the park the leaves stir, and footsteps
 //                  on the screen change with the surface (hard paving, earth, gravel, rubble)
-//   drone()        the bomber, high overhead
 //   fall()         the bomb falling: a rush of air that gathers until the flash
 //   blast()        the explosion as it reaches you: a deep boom, then a long roar
 //   bell()         the Peace Bell
@@ -84,15 +83,6 @@ export class LessonAudio {
     gain.connect(out);
     const nodes = [];
     const timers = [];
-    const loopNoise = (type, f, q, level) => {
-      const s = source(ctx);
-      const g = ctx.createGain();
-      g.gain.value = level;
-      s.connect(filter(ctx, type, f, q)).connect(g).connect(gain);
-      s.start();
-      nodes.push(s);
-      return g;
-    };
     // small sounds used by several moments
     const tone = (f, level, dur, delay = 0, type = 'sine') => { // a ringing note
       const t = ctx.currentTime + delay;
@@ -144,25 +134,6 @@ export class LessonAudio {
       s.start();
       nodes.push(s);
     });
-    // cicadas (1945 only): a high, pulsing buzz that swells and fades; `level()` says how loud they are
-    const cicadas = (level) => {
-      const c = loopNoise('bandpass', 4600, 6, 0.0);
-      const lfo = ctx.createOscillator();
-      lfo.frequency.value = 38;
-      const depth = ctx.createGain();
-      depth.gain.value = 0.05;
-      lfo.connect(depth).connect(c.gain);
-      lfo.start();
-      nodes.push(lfo);
-      const swell = () => {
-        const t = ctx.currentTime, k = level();
-        c.gain.cancelScheduledValues(t);
-        c.gain.setTargetAtTime((0.04 + Math.random() * 0.04) * k, t, 1.5);
-        c.gain.setTargetAtTime(0.005 * k, t + 5 + Math.random() * 4, 2);
-      };
-      swell();
-      timers.push(setInterval(swell, 11000));
-    };
     // a black kite far overhead: a thin whistle that rises, then trills as it falls ("pii-yoro-ro-ro")
     const kite = () => {
       const t = ctx.currentTime;
@@ -185,7 +156,7 @@ export class LessonAudio {
       o.stop(t + 1.8);
       lfo.stop(t + 1.8);
     };
-    // boats on the river, heard only near the water: oars creaking and dipping (1945, 1958), an outboard motor putting by (today)
+    // boats on the river, heard only near the water: oars creaking and dipping (1958), an outboard motor putting by (today)
     const boats = (motor) => timers.push(setInterval(() => {
       if (Math.random() > this.near.water * 1.4) return;
       if (motor) {
@@ -207,46 +178,8 @@ export class LessonAudio {
       tone(520, 0.014, 0.18, 0.3, 'triangle');
       tone(430, 0.014, 0.4, 0.55, 'triangle');
     }, 6000));
-    if (era === 'before' || era === 'blast') {
-      // wooden sandals (geta) clacking along the street: a few steps, an uneven pace
-      timers.push(setInterval(() => {
-        if (Math.random() < 0.4) return;
-        const n = 3 + Math.floor(Math.random() * 5);
-        let d = 0;
-        for (let i = 0; i < n; i++) { d += 0.42 + Math.random() * 0.12; knock(1500 + (i % 2) * 260, 5, 0.035, 0.05, d); }
-      }, 4500));
-      // a tram rumbling by on its rails, and a bicycle bell now and then
-      timers.push(setInterval(() => {
-        if (Math.random() < 0.55) return;
-        pass(140, 320, 0.05, 6);
-        for (let i = 0; i < 12; i++) knock(900, 3, 0.012, 0.04, 1 + i * 0.45 + Math.random() * 0.1); // the clatter over the rail joints
-      }, 20000));
-      timers.push(setInterval(() => {
-        if (Math.random() < 0.7) return;
-        tone(2900, 0.012, 0.5);
-        tone(2900, 0.01, 0.5, 0.16);
-      }, 13000));
-      // cicadas, kites overhead and boats on the water
-      cicadas(() => 0.4); // (soft: a summer morning, not a drone)
-      timers.push(setInterval(() => { if (Math.random() < 0.55) kite(); }, 19000));
-      boats(false);
-      // now and then, a tram's bell in the distance
-      timers.push(setInterval(() => {
-        if (Math.random() < 0.5) return;
-        const t = ctx.currentTime;
-        for (const [f, d] of [[1320, 0], [1320, 0.18]]) {
-          const o = ctx.createOscillator();
-          const g = ctx.createGain();
-          o.frequency.value = f;
-          g.gain.setValueAtTime(0.0001, t + d);
-          g.gain.exponentialRampToValueAtTime(0.02, t + d + 0.01);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.6);
-          o.connect(g).connect(gain);
-          o.start(t + d);
-          o.stop(t + d + 0.7);
-        }
-      }, 9000));
-    } else if (era === 'after') {
+    // (the morning of 6 August 1945 has no background sound)
+    if (era === 'after') {
       // wind over the ruins (a recording), and fire crackling
       recorded('ruinswind', 0.5);
       // now and then something gives way far off (a dull thud and a slide of rubble), and a charred timber creaks
@@ -283,7 +216,7 @@ export class LessonAudio {
           s.start(t + d, Math.random() * 2, 0.1);
         }
       }, 900));
-    } else if (era !== 'hill') { // (up in the hills there is only the far rumble of the cloud)
+    } else if (era === 'rebuilt' || era === 'today') {
       // birds and a quiet city: pigeons, kites, boats on the water
       recorded(era === 'today' ? 'tokyo' : 'street1958', era === 'today' ? 0.45 : 0.8);
       pigeons();
@@ -370,7 +303,7 @@ export class LessonAudio {
       let fd = Infinity;
       if (era === 'after') for (const f of fires ?? []) fd = Math.min(fd, Math.hypot(f.x - x, f.z - z));
       this.near = { water: near, park, fire: Math.max(0, 1 - fd / 70) ** 1.3 };
-      const quiet = !era || era === 'hill'; // (up in the hills: only the far rumble)
+      const quiet = !era || era === 'hill' || era === 'before'; // (the morning of 1945, and the hills: no water or leaves)
       if (!quiet && near > 0.05 && t >= this.next.lap) {
         this.swell(ctx, out, 420 + Math.random() * 300, 0.9, 0.05 * near, 0.5 + Math.random() * 0.6);
         this.next.lap = t + 1 + Math.random() * 2.5;
@@ -413,28 +346,6 @@ export class LessonAudio {
     } else {
       hit(480, 0.8, 0.04 * v, 0.09); // a soft step on earth
       hit(1500, 1, 0.012 * v, 0.05, 0.01);
-    }
-  }
-
-  /** The bomber's engines high above, for `seconds`. */
-  drone(seconds = 7) {
-    const b = this.bus;
-    if (!b) return;
-    const { ctx, out } = b;
-    const t = ctx.currentTime;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.06, t + 2);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
-    const lp = filter(ctx, 'lowpass', 300);
-    lp.connect(g).connect(out);
-    for (const f of [55, 57.5, 110.5]) {
-      const o = ctx.createOscillator();
-      o.type = 'sawtooth';
-      o.frequency.value = f;
-      o.connect(lp);
-      o.start(t);
-      o.stop(t + seconds + 0.1);
     }
   }
 
