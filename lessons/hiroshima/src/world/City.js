@@ -21,7 +21,7 @@ import { parkMaterials, museumParts, cenotaphShell, craneGeometry, figureGeometr
 
 const DETAIL_CELL = 128; // the solid parts of the houses (frames, sills, lattices) are grouped in squares this wide...
 const DETAIL_RADIUS = 130; // ...and only the squares this near the viewer are drawn (the painted front does the rest at a distance)
-const HEADSET_CARS = 20; // in the headset, parked cars further off than this are drawn with their light shape
+const HEADSET_CARS = 12; // in the headset, parked cars further off than this are drawn with their light shape
 const HEADSET_REACH = 0.35; // in the headset the house detail (and the garden shrubs) shows only about a third as far off as on a computer
 const SHRUB_RADIUS = 100; // the garden shrubs (80 triangles each) are drawn only this near
 const POLE_RADIUS = 100; // the utility poles are drawn in full only this near (a thin pole of 30 triangles stands in for them further out)

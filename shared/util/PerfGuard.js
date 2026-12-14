@@ -166,6 +166,13 @@ export class PerfGuard {
     this.app.onLite?.(0);
   }
 
+  /** The counter's last line in a headset: the model, the rate aimed for, and what has been turned down. */
+  details() {
+    const model = /Quest[^;)]*/.exec(navigator.userAgent)?.[0];
+    const picture = this.app.sharp && `picture ${Math.round(this.app.sharp.scale * 100)}%`;
+    return [model, `target ${this.target}`, picture, this.level && `lighter ${this.level}`].filter(Boolean).join(' · ');
+  }
+
   draw() {
     this.sprite.visible = this.show;
     if (!this.show) return;
@@ -186,7 +193,8 @@ export class PerfGuard {
     g.fillStyle = '#c8d0e0';
     g.font = '600 18px system-ui, sans-serif';
     g.fillText(`processor ${this.work.toFixed(1)} ms · worst ${Math.round(this.worst)}`, 20, 64);
-    g.fillText(this.mode === 'light' ? 'light mode (teacher)' : this.app.presenting ? `target ${this.target}${this.level ? ` · lighter effects ${this.level}` : ''}` : 'on screen', 20, 84);
+    g.font = '600 16px system-ui, sans-serif';
+    g.fillText(this.mode === 'light' ? 'light mode (teacher)' : this.app.presenting ? this.details() : 'on screen', 20, 84);
     this.tex.needsUpdate = true;
   }
 }
