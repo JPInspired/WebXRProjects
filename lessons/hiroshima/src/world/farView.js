@@ -2,7 +2,7 @@
 // still (walls, roofs, trees, poles: one draw for the whole city each) keep only the places near you; every other shape that lies
 // wholly beyond is moved to a layer no camera looks at. restore() puts everything back for 8:15, which moves the houses one by one.
 
-export const VIEW = 180; // m
+export const VIEW = 280; // m
 export const HAZE = 1.7 / VIEW; // the fog's density that leaves about 6 % of a thing's own colour at VIEW
 export const HILL_HAZE = { value: 1 }; // the mountains keep their own thin haze, or they would vanish: see City's hill material
 
