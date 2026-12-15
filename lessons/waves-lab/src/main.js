@@ -289,7 +289,7 @@ class App extends LessonApp {
       return;
     }
     this.state.bio = { qid, answer: ANSWERS[qid] };
-    this.say(ANSWERS[qid]);
+    this.playVoiceOver(new URL(`../audio/${qid}.mp3`, import.meta.url)); // the physicist's recorded answer (Voice: On)
   }
 
   // ───────────── the class board ─────────────
