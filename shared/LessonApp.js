@@ -13,6 +13,7 @@ import { findClass } from './net/lobby.js';
 import { initStartScreen } from './ui/StartScreen.js';
 import { PerfGuard } from './util/PerfGuard.js';
 import { sound } from './util/sound.js';
+import { sendRating } from './feedback/rating.js';
 import { Sparks } from './fx/Sparks.js';
 import { makeClassroom } from './fx/Classroom.js';
 import { makeLoading } from './fx/Loading.js';
@@ -420,12 +421,40 @@ export class LessonApp {
   }
 
   backToLessons() {
+    if (this.isAdmin && !this.rated) return this.askRating(); // a verified class teacher is asked for a rating before leaving
     const armed = this.leaveArmed && performance.now() - this.leaveArmed < 3000;
     if (!armed) {
       this.leaveArmed = performance.now();
       setTimeout(() => this.refresh(), 3100); // the button goes back to "Back to Lessons"
       return;
     }
+    this.leaveNow();
+  }
+
+  /**
+   * The rating card shown to the class teacher on the first press of Leave Lesson: stars from 0 to 5 (5 to begin with),
+   * then "Send and Leave" (the rating goes encrypted to the owner, see shared/feedback/rating.js; nothing is kept on the device)
+   * or "Leave Without Rating". The × closes the card and keeps the teacher in the lesson.
+   */
+  askRating() {
+    this.rating = { stars: 5, sending: false };
+    const lesson = location.pathname.split('/').filter(Boolean).at(-1);
+    const finish = () => { this.rated = true; this.closePopup(); this.leaveNow(); };
+    this.openPopup('Rate This Lesson', (ui) => {
+      const r = this.rating;
+      ui.heading('How was this lesson?', { size: 26 });
+      ui.text('Your rating goes privately to the Inspired team. It is not linked to you or to your class.', { size: 21, color: THEME.dim });
+      ui.box(r.sending ? 'Sending…' : `${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)}   ${r.stars} out of 5`, { size: 30 });
+      ui.buttons([0, 1, 2, 3, 4, 5].map((n) => ({ id: `star-${n}`, label: String(n), active: r.stars === n, disabled: r.sending, onClick: () => { r.stars = n; this.refresh(); } })), { cols: 6, height: 64, size: 28, gap: 8 });
+      ui.gap(10);
+      ui.buttons([
+        { id: 'rate-send', label: r.sending ? 'Sending…' : 'Send and Leave', active: true, disabled: r.sending, onClick: () => { r.sending = true; this.refresh(); sendRating({ lesson, stars: r.stars }).then(finish); } },
+        { id: 'rate-skip', label: 'Leave Without Rating', disabled: r.sending, onClick: finish },
+      ], { cols: 2, height: 60, size: 22, gap: 10 });
+    }, { height: 0.6 });
+  }
+
+  leaveNow() {
     const url = this.lessonsURL();
     const go = () => { goSameSite(url); };
     const session = this.renderer.xr.getSession();

@@ -34,6 +34,8 @@ HANDOVER.md (moving the project, licences, security), CREDITS.md files beside an
 - Class codes are 6 characters from secure random numbers. Students never sign in to anything.
 - Every new model, texture or sound records its source and licence in a `CREDITS.md`; CC0 or own work only unless the owner agrees.
 
+- Lesson ratings (since 15 Dec 2026): only a verified class teacher (`isAdmin`) is asked, on the first press of Leave Lesson. The rating (lesson, stars 0 to 5, date) is encrypted to the owner's public key (`shared/feedback/`) and sent through the Nostr relays; nothing is stored on the device and nothing identifies the sender. The owner reads them with `node tools/feedback/read.mjs`; the private key stays in `Documents/InspiredXR/Feedback/` and is never committed. Students are not asked (children's data).
+
 ## Writing style (site copy: pages, cards, guides, in-lesson text)
 - British spelling; Title Case headings with no full stop; calm sentences about "students" and "the class".
 - Formal, educational wording in everything people read: no casual or colloquial phrasing (for example "around", not "round").
