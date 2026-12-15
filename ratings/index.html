@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; upgrade-insecure-requests; script-src 'self' 'wasm-unsafe-eval' 'sha256-Iz3sYSpHBZ1+PzijW1uS/tJ4wGfhygCopsFirSt+b1c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: wss://nos.lol wss://relay.primal.net wss://nostr.mom; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Lesson Ratings · Inspired Metaverse School</title>
+  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+  <script>
+    document.documentElement.dataset.theme = 'light'; try { const t = localStorage.getItem('webxr-classes:theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
+  </script>
+  <style>
+    @font-face { font-family: "Roboto"; font-weight: 400; font-display: swap; src: url("../assets/fonts/roboto-400.woff2") format("woff2"); }
+    @font-face { font-family: "Roboto"; font-weight: 700; font-display: swap; src: url("../assets/fonts/roboto-700.woff2") format("woff2"); }
+    @font-face { font-family: "Source Serif 4"; font-weight: 200 900; font-display: swap; src: url("../assets/fonts/source-serif-4.woff2") format("woff2"); }
+    :root { color-scheme: light; --bg: #f4f0e8; --surface: #ffffff; --ink: #122147; --ink-2: #3d4766; --line: rgba(18, 33, 71, 0.16); --line-2: #122147; --brand: #d9402a;
+      --serif: "Source Serif 4", Georgia, serif; --sans: Roboto, system-ui, "Segoe UI", Arial, sans-serif; }
+    :root[data-theme="dark"] { color-scheme: dark; --bg: #0a1128; --surface: #111c3d; --ink: #f1e9d6; --ink-2: #c4c2c4; --line: rgba(241, 233, 214, 0.16); --line-2: rgba(241, 233, 214, 0.34); --brand: #f2a93b; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--sans); }
+    main { max-width: 860px; margin: 0 auto; padding: 40px 24px 80px; }
+    h1 { font: 700 38px/1.15 var(--serif); margin: 0 0 8px; }
+    p { color: var(--ink-2); }
+    a { color: inherit; }
+    .box { background: var(--surface); border: 2px solid var(--line-2); padding: 20px 24px; margin: 24px 0; }
+    button { font: 700 15px var(--sans); padding: 10px 18px; border: 2px solid var(--line-2); background: var(--brand); color: #fff; cursor: pointer; }
+    :root[data-theme="dark"] button { color: #0a1128; }
+    button:disabled { opacity: 0.5; cursor: default; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+    th { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2); }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .stars { color: var(--brand); letter-spacing: 2px; }
+    #status { margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="../">← All lessons</a>
+    <h1>Lesson Ratings</h1>
+    <p>The star ratings that teachers give when they leave a lesson. They are encrypted: choose your private key file to read them. The key stays in this browser tab and is never sent anywhere.</p>
+    <div class="box">
+      <label for="key"><b>Private key file</b> (private-key.jwk)</label><br>
+      <input type="file" id="key" accept=".jwk,.json,application/json">
+      <p><button type="button" id="load" disabled>Show Ratings</button></p>
+      <div id="status" role="status"></div>
+    </div>
+    <div id="out"></div>
+  </main>
+  <script type="module" src="ratings.js"></script>
+</body>
+</html>
