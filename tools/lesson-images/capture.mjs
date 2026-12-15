@@ -46,7 +46,7 @@ for (const l of LESSONS) {
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
   await p.setViewport({ width: 1600, height: 1000 });
-  await p.goto(new URL(`lessons/${l}/`, root).toString(), { waitUntil: 'load' });
+  await p.goto(new URL(`lessons/${l}/`, root).toString(), { waitUntil: 'load', timeout: 180000 });
   await p.waitForFunction(() => window.app, { timeout: 90000 });
   await new Promise((r) => setTimeout(r, 6000)); // models load
   const S = SETUP[l] ?? {};
@@ -85,7 +85,7 @@ for (const l of LESSONS) {
   await new Promise((r) => setTimeout(r, S.wait ?? 800));
   await p.screenshot({ path: `${out}/${l}.png` });
   if (FRAMES) {
-    await p.setViewport({ width: 560, height: 350 }); // card size: renders much faster, so the loop is smoother
+    await p.setViewport({ width: 960, height: 600 }); // the still's size, so the loop stays sharp on high-resolution screens
     await new Promise((r) => setTimeout(r, 400));
     const t0 = Date.now();
     // a gentle camera sway, there and back, so every loop moves and joins up seamlessly
