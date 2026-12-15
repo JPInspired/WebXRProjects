@@ -250,15 +250,36 @@ export class LessonApp {
   }
 
   say(text) {
+    this.stopVoiceOver();
     if (this.state.speak && 'speechSynthesis' in window) {
       speechSynthesis.cancel();
       speechSynthesis.speak(new SpeechSynthesisUtterance(text));
     }
   }
 
+  /**
+   * An expert's recorded answer (a sound file in the lesson's audio folder, see its CREDITS.md). It is heard only when Voice
+   * is on, and it takes the place of the computer voice, so only one voice speaks at a time.
+   */
+  playVoiceOver(url) {
+    this.stopVoiceOver();
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    if (!this.state.speak) return;
+    this.voiceOver = new Audio(url);
+    this.voiceOver.play().catch((e) => console.warn('Voice-over not played:', e.message));
+  }
+
+  stopVoiceOver() {
+    this.voiceOver?.pause();
+    this.voiceOver = null;
+  }
+
   toggleSpeak() {
     this.state.speak = !this.state.speak;
-    if (!this.state.speak && 'speechSynthesis' in window) speechSynthesis.cancel();
+    if (!this.state.speak) {
+      this.stopVoiceOver();
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+    }
   }
 
   toggleSeated() {
