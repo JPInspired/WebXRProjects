@@ -161,11 +161,11 @@
     :root[data-theme="dark"] .stage { box-shadow: none; }
     .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
     .stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-    .stage-dots { position: absolute; left: 16px; bottom: 16px; display: flex; gap: 8px; align-items: center; z-index: 1; }
-    .stage-dots button { width: 11px; height: 11px; padding: 0; border-radius: 0; border: 2px solid var(--ink-2); background: transparent; cursor: pointer; transition: background 0.2s, transform 0.2s; }
-    .stage-dots button:hover { transform: scale(1.25); }
-    .stage-dots button[aria-current] { background: var(--ink); border-color: var(--ink); }
-    .stage-dots button:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+    .stage-nav { position: absolute; left: 16px; bottom: 16px; display: flex; gap: 8px; align-items: center; z-index: 1; }
+    .stage-nav button { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border-radius: 0; border: 2px solid var(--line-2); background: var(--surface); color: var(--ink); cursor: pointer; transition: background 0.2s, color 0.2s; }
+    .stage-nav button:hover { background: var(--ink); color: var(--bg); }
+    .stage-nav button:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+    .stage-nav svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: square; stroke-linejoin: miter; }
     .stage figcaption { position: absolute; right: 0; bottom: 0; z-index: 1; font-size: 13px; font-weight: 500; text-align: right; background: var(--ink); color: var(--bg); padding: 8px 14px; }
     .stage figcaption b { color: inherit; font-weight: 700; }
 
@@ -321,8 +321,8 @@
       .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -24px; padding: 0 24px 2px; }
       .filters::-webkit-scrollbar { display: none; }
       .filters button { flex: none; }
-      .stage { margin-bottom: 44px; }
-      .stage-dots { left: 0; right: 0; bottom: -34px; justify-content: center; } /* below the frame, so they never cover the model */
+      .stage { margin-bottom: 62px; }
+      .stage-nav { left: 0; right: 0; bottom: -52px; justify-content: center; } /* below the frame, so the arrows never cover the model */
       .stage figcaption { left: 0; text-align: center; }
       h1 { margin-top: 12px; }
       .theme { margin-left: auto; }
@@ -374,7 +374,7 @@
         </div>
         <figure class="stage" id="stage">
           <img src="assets/lessons/heart-lab.webp" alt="The Heart Lab’s anatomical heart" id="stage-fallback">
-          <div class="stage-dots" id="stage-dots" role="group" aria-label="Choose an object"></div>
+          <div class="stage-nav" role="group" aria-label="Choose an object"><button type="button" id="stage-prev" aria-label="Previous object"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></button><button type="button" id="stage-next" aria-label="Next object"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button></div>
           <figcaption id="stage-caption"><b>Heart Lab</b> · real anatomy from BodyParts3D</figcaption>
         </figure>
       </div>
@@ -685,7 +685,7 @@
     <div class="wrap">
       <div><b>Inspired Metaverse School</b><br>Immersive lessons that run in the browser.</div>
       <div><a href="guide/">Teacher Guides</a><br><a href="help/">Help</a></div>
-      <div>Heart model: BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 Japan.<br>Skull model: “Skull and Eyes – Visible Human Male” by kbrowne, NIH 3D (NLM 3D: Anatomy project), CC BY 4.0, changed: eyes and textures removed.<br>Saturn’s surface picture: Solar System Scope, CC BY 4.0.<br>Other third-party models and scans are credited in each lesson’s CREDITS.md.</div>
+      <div>Heart model: BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 Japan.<br>Skull model: “Skull and Eyes – Visible Human Male” by kbrowne, NIH 3D (NLM 3D: Anatomy project), CC BY 4.0, changed: eyes and textures removed.<br>Saturn’s surface picture: Solar System Scope, CC BY 4.0.<br>Sea turtle model: “Sea turtle low poly” by C.J..Goldman, on Sketchfab, CC BY 4.0, changed: fewer triangles and simpler materials.<br>Other third-party models and scans are credited in each lesson’s CREDITS.md.</div>
     </div>
   </footer>
 

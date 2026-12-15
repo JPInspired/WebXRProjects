@@ -6,13 +6,16 @@ import { framed, sizeFrame } from '../lessons/art-gallery/src/model/Props.js';
 import { gpuMesh } from '../lessons/pc-builder/src/model/parts3d.js';
 import { Station, LIGHT } from '../lessons/solar-system/src/model/Bodies.js';
 import { BY_ID } from '../lessons/solar-system/src/data/bodies.js';
+import { Cell } from '../lessons/cell-explorer/src/model/Cell.js';
 
 // The opening of the lessons page: one 3D object turning slowly in the hero, changing to the next every few seconds.
 // The pool: the Heart Lab's real heart (beating), a real skull (the Visible Human), an atom (electrons orbiting), the Bounce
 // Lab's basketball, a beaker whose indicator changes colour (bubbles rising), the Art Gallery's Starry Night in its gilt frame
-// the PC Builder's graphics card (its fans turning) and the Solar System's Saturn (turning, with its rings). The heart always comes first (the still
-// picture shown while this loads is the heart); the others are shuffled on every visit. Small dots under the object jump
-// to one. Visitors who prefer reduced motion get still objects that do not change by themselves (the dots still work).
+// the PC Builder's graphics card (its fans turning), the Solar System's Saturn (turning, with its rings), the Cell Explorer's animal
+// cell, the Reef Dive's green sea turtle, ripples crossing a tank (Waves Lab), a swinging pendulum (Pendulum Lab) and a ball on a
+// string (Circular Motion). The heart always comes first (the still picture shown while this loads is the heart); the others are
+// shuffled on every visit. Two arrows under the object step to the one before or after. Visitors who prefer reduced motion get
+// still objects that do not change by themselves (the arrows still work).
 // Only the object on show is built when it is about to be needed, and nothing is drawn while the hero is off screen.
 
 const HOLD = 12; // seconds on each object
@@ -23,7 +26,8 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const stage = document.getElementById('stage');
 const still = document.getElementById('stage-fallback');
 const caption = document.getElementById('stage-caption');
-const dotsBox = document.getElementById('stage-dots');
+const prevButton = document.getElementById('stage-prev');
+const nextButton = document.getElementById('stage-next');
 
 // ───────────── the objects ─────────────
 
@@ -282,6 +286,151 @@ function buildBeaker(envMap) {
   return { group, tick: (t) => { if (!reduced) update(t + 0.5); } };
 }
 
+/** The Cell Explorer's animal cell, cut open at the front so that the parts inside show (the lesson's own model). */
+function buildCell() {
+  const cell = new Cell('animal');
+  const group = fit(cell.group);
+  group.scale.multiplyScalar(1.2);
+  return { group, tick(t, dt) { facing(group, t, 0.5); if (!reduced) cell.update(dt); } };
+}
+
+/** The Reef Dive's green sea turtle (the lesson's model; see home/CREDITS.md), gliding with its flippers held out. */
+async function buildTurtle() {
+  const gltf = await loader.loadAsync('lessons/reef-dive/models/turtle.glb');
+  const group = fit(gltf.scene);
+  group.scale.multiplyScalar(1.15);
+  return {
+    group,
+    tick(t) {
+      facing(group, t, 0.6);
+      if (!reduced) { group.rotation.z = Math.sin(t * 0.9) * 0.08; group.position.y = Math.sin(t * 1.3) * 0.02; }
+    },
+  };
+}
+
+/** The Waves Lab's ripple tank: two dippers sending circular ripples across a round tank of water. */
+function buildRipples() {
+  const tank = new THREE.Group();
+  const RINGS = 56;
+  const SEG = 112;
+  const R = 0.5;
+  // a round sheet of water made of rings (so that the edge is a true circle and every ring can ripple)
+  const geo = new THREE.BufferGeometry();
+  const rest = new Float32Array((RINGS * SEG + 1) * 3);
+  const index = [];
+  for (let r = 1; r <= RINGS; r++) {
+    for (let k = 0; k < SEG; k++) {
+      const a = (k / SEG) * Math.PI * 2;
+      const i = 1 + (r - 1) * SEG + k;
+      rest[i * 3] = Math.cos(a) * (r / RINGS) * R;
+      rest[i * 3 + 2] = Math.sin(a) * (r / RINGS) * R;
+      const next = 1 + (r - 1) * SEG + ((k + 1) % SEG);
+      if (r === 1) index.push(0, next, i);
+      else {
+        const inner = 1 + (r - 2) * SEG + k;
+        const innerNext = 1 + (r - 2) * SEG + ((k + 1) % SEG);
+        index.push(inner, innerNext, i, innerNext, next, i);
+      }
+    }
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(rest.slice(), 3));
+  geo.setIndex(index);
+  const pos = geo.getAttribute('position');
+  const water = new THREE.Mesh(geo, physical({ color: 0x3aa0d8, roughness: 0.08, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, envMap, envMapIntensity: 1.5, transparent: true, opacity: 0.92 }));
+  // the round dish: a glass wall and a thick base
+  const dish = new THREE.Mesh(new THREE.LatheGeometry([[0, -0.07], [R + 0.03, -0.07], [R + 0.03, 0.07], [R + 0.012, 0.07], [R + 0.012, -0.05], [0, -0.05]].map(([x, y]) => new THREE.Vector2(x, y)), 96), physical({ color: 0xdff4ff, roughness: 0.05, clearcoat: 1, envMap, envMapIntensity: 1.4, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
+  const sources = [new THREE.Vector2(-0.2, 0.1), new THREE.Vector2(0.2, 0.1)];
+  const dippers = sources.map((s) => {
+    const d = new THREE.Mesh(new THREE.SphereGeometry(0.018, 16, 12), physical({ color: 0xd9402a, roughness: 0.3, clearcoat: 0.6 }));
+    d.position.set(s.x, 0.02, s.y);
+    return d;
+  });
+  tank.add(water, dish, ...dippers);
+  const update = (t) => {
+    for (let i = 0; i < pos.count; i++) {
+      const x = rest[i * 3];
+      const z = rest[i * 3 + 2];
+      let y = 0;
+      for (const s of sources) {
+        const d = Math.hypot(x - s.x, z - s.y);
+        y += Math.sin(d * 52 - t * 4.2) * 0.011 / (1 + d * 3.2);
+      }
+      pos.setY(i, y);
+    }
+    pos.needsUpdate = true;
+    water.geometry.computeVertexNormals();
+    dippers.forEach((d, i) => { d.position.y = 0.02 + Math.sin(t * 4.2 + i * 0.3) * 0.006; });
+  };
+  update(1.2);
+  const group = fit(tank);
+  group.scale.multiplyScalar(1.1);
+  group.rotation.x = 0.55; // tipped towards you so that the ripples show
+  return { group, tick(t) { facing(group, t, 0.5); if (!reduced) update(t + 1.2); } };
+}
+
+/** The Pendulum Lab's pendulum: a steel bob on a string from a stand, swinging past a protractor. */
+function buildPendulum() {
+  const metal = physical({ color: 0xb9c0cc, metalness: 0.85, roughness: 0.3, envMap, envMapIntensity: 1.1 });
+  const stand = new THREE.Group();
+  const post = (x) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.9, 20), metal); p.position.set(x, 0.45, 0); return p; };
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.56, 20).rotateZ(Math.PI / 2), metal);
+  beam.position.set(0, 0.9, 0);
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.02, 0.18), physical({ color: 0x2b3a67, roughness: 0.5 }));
+  foot.position.y = -0.01;
+  stand.add(post(-0.28), post(0.28), beam, foot);
+  // the protractor behind the swing
+  const proto = new THREE.Mesh(new THREE.CircleGeometry(0.42, 64, Math.PI, Math.PI), physical({ color: 0xf2c84b, roughness: 0.4, transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
+  proto.position.set(0, 0.9, -0.03);
+  proto.rotation.z = 0;
+  stand.add(proto);
+  const arm = new THREE.Group(); // swings about the beam
+  arm.position.set(0, 0.9, 0);
+  const L = 0.72;
+  arm.add(new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, L, 8).translate(0, -L / 2, 0), physical({ color: 0x222222, roughness: 0.6 })));
+  const bob = new THREE.Mesh(new THREE.SphereGeometry(0.05, 40, 28), physical({ color: 0xc9ced8, metalness: 0.9, roughness: 0.18, envMap, envMapIntensity: 1.4 }));
+  bob.position.y = -L - 0.045;
+  arm.add(bob);
+  stand.add(arm);
+  const swing = (t) => { arm.rotation.z = 0.7 * Math.cos(t * 2.1); };
+  swing(0.4);
+  const group = fit(stand);
+  group.scale.multiplyScalar(0.92);
+  return { group, tick(t) { facing(group, t, 0.55); if (!reduced) swing(t + 0.4); } };
+}
+
+/** The Circular Motion Lab's kit: a ball whirled on a string round a tube, a weight hanging below to give the pull. */
+function buildCircular() {
+  const kit = new THREE.Group();
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.62, 32), physical({ color: 0x2b6fd6, roughness: 0.35, clearcoat: 0.6 }));
+  tube.position.y = 0.3;
+  const clip = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.025, 28), physical({ color: 0xd9402a, roughness: 0.4 }));
+  clip.position.y = 0.0;
+  const weight = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.07, 32), physical({ color: 0xd4a83a, metalness: 0.8, roughness: 0.28, envMap, envMapIntensity: 1 }));
+  weight.position.y = -0.18;
+  const hang = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, 0.2, 6), physical({ color: 0x222222 }));
+  hang.position.y = -0.07;
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.045, 36, 24), physical({ color: 0xd9402a, roughness: 0.3, clearcoat: 0.7 }));
+  const string = new THREE.Mesh(new THREE.CylinderGeometry(0.0022, 0.0022, 1, 6).translate(0, 0.5, 0), physical({ color: 0x222222 }));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.0018, 8, 128).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x8a96b0, transparent: true, opacity: 0.45 }));
+  ring.position.y = 0.62;
+  kit.add(tube, clip, hang, weight, ball, string, ring);
+  const place = (t) => {
+    const a = t * 3.2;
+    const R = 0.34;
+    ball.position.set(Math.cos(a) * R, 0.62, Math.sin(a) * R);
+    const top = new THREE.Vector3(0, 0.62, 0);
+    const dir = ball.position.clone().sub(top);
+    string.position.copy(top);
+    string.scale.set(1, dir.length(), 1);
+    string.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  };
+  place(0.5);
+  const group = fit(kit);
+  group.scale.multiplyScalar(1.1);
+  group.rotation.x = 0.3; // tipped towards you, so that the ball's circle opens out
+  return { group, tick(t) { facing(group, t, 0.5); if (!reduced) place(t + 0.5); } };
+}
+
 // ───────────── the scene ─────────────
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -289,6 +438,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
+renderer.localClippingEnabled = true; // (the cut-away animal cell)
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 100);
 scene.add(new THREE.HemisphereLight(0xfff4ec, 0x3a2a3a, 1.6));
@@ -314,6 +464,11 @@ const POOL = [
   { thing: 'painting', name: 'Art Gallery', note: 'The Starry Night, Vincent van Gogh (1889)', build: buildPainting },
   { thing: 'graphics card', name: 'PC Builder', note: 'a graphics card, its fans turning', build: buildGpu },
   { thing: 'Saturn', name: 'Solar System', note: 'Saturn and its rings, one of thirteen worlds to explore', build: buildSaturn },
+  { thing: 'animal cell', name: 'Cell Explorer', note: 'an animal cell, cut open to show its parts', build: buildCell },
+  { thing: 'sea turtle', name: 'Reef Dive', note: 'a green sea turtle, at home on the reef', build: buildTurtle },
+  { thing: 'ripples', name: 'Waves Lab', note: 'ripples from two sources crossing a tank', build: buildRipples },
+  { thing: 'pendulum', name: 'Pendulum Lab', note: 'a steel bob swinging past a protractor', build: buildPendulum },
+  { thing: 'ball on a string', name: 'Circular Motion', note: 'a ball whirled on a string, with a weight to pull it', build: buildCircular },
 ];
 // the heart first (its still picture is already on show), the rest in a new order each visit
 const order = [POOL[0], ...POOL.slice(1).sort(() => Math.random() - 0.5)];
@@ -324,14 +479,8 @@ const ensure = (o) => {
   return made.get(o);
 };
 
-const dots = order.map((o, i) => {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.setAttribute('aria-label', `Show the ${o.thing}: ${o.name}`);
-  b.addEventListener('click', () => go(i));
-  dotsBox.appendChild(b);
-  return b;
-});
+prevButton.addEventListener('click', () => go((current - 1 + order.length) % order.length));
+nextButton.addEventListener('click', () => go((current + 1) % order.length));
 
 let current = -1; // index in `order` of the object on show
 let active = null; // its { group, tick }
@@ -344,7 +493,6 @@ function show(i, item) {
   pivot.add(active.group);
   current = i;
   caption.replaceChildren(Object.assign(document.createElement('b'), { textContent: order[i].name }), ` · ${order[i].note}`);
-  dots.forEach((d, k) => d.toggleAttribute('aria-current', k === i));
   hold = 0;
   ensure(order[(i + 1) % order.length]).catch(() => {}); // (the next object is made while this one is on show)
 }
