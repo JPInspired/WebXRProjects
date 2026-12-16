@@ -12,7 +12,7 @@ import { Cell } from '../lessons/cell-explorer/src/model/Cell.js';
 // The pool: the Heart Lab's real heart (beating), a real skull (the Visible Human), an atom (electrons orbiting), the Bounce
 // Lab's basketball, a beaker whose indicator changes colour (bubbles rising), the Art Gallery's Starry Night in its gilt frame
 // the PC Builder's graphics card (its fans turning), the Solar System's Saturn (turning, with its rings), the Cell Explorer's animal
-// cell, the Reef Dive's green sea turtle, ripples crossing a tank (Waves Lab), a swinging pendulum (Pendulum Lab) and a ball on a
+// cell, the Reef Dive's green sea turtle, a swinging pendulum (Pendulum Lab) and a ball on a
 // string (Circular Motion). The heart always comes first (the still picture shown while this loads is the heart); the others are
 // shuffled on every visit. Two arrows under the object step to the one before or after. Visitors who prefer reduced motion get
 // still objects that do not change by themselves (the arrows still work).
@@ -304,66 +304,6 @@ async function buildTurtle() {
   };
 }
 
-/** The Waves Lab's ripple tank: two dippers sending circular ripples across a round tank of water. */
-function buildRipples() {
-  const tank = new THREE.Group();
-  const RINGS = 56;
-  const SEG = 112;
-  const R = 0.5;
-  // a round sheet of water made of rings (so that the edge is a true circle and every ring can ripple)
-  const geo = new THREE.BufferGeometry();
-  const rest = new Float32Array((RINGS * SEG + 1) * 3);
-  const index = [];
-  for (let r = 1; r <= RINGS; r++) {
-    for (let k = 0; k < SEG; k++) {
-      const a = (k / SEG) * Math.PI * 2;
-      const i = 1 + (r - 1) * SEG + k;
-      rest[i * 3] = Math.cos(a) * (r / RINGS) * R;
-      rest[i * 3 + 2] = Math.sin(a) * (r / RINGS) * R;
-      const next = 1 + (r - 1) * SEG + ((k + 1) % SEG);
-      if (r === 1) index.push(0, next, i);
-      else {
-        const inner = 1 + (r - 2) * SEG + k;
-        const innerNext = 1 + (r - 2) * SEG + ((k + 1) % SEG);
-        index.push(inner, innerNext, i, innerNext, next, i);
-      }
-    }
-  }
-  geo.setAttribute('position', new THREE.BufferAttribute(rest.slice(), 3));
-  geo.setIndex(index);
-  const pos = geo.getAttribute('position');
-  const water = new THREE.Mesh(geo, physical({ color: 0x3aa0d8, roughness: 0.08, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, envMap, envMapIntensity: 1.5, transparent: true, opacity: 0.92 }));
-  // the round dish: a glass wall and a thick base
-  const dish = new THREE.Mesh(new THREE.LatheGeometry([[0, -0.07], [R + 0.03, -0.07], [R + 0.03, 0.07], [R + 0.012, 0.07], [R + 0.012, -0.05], [0, -0.05]].map(([x, y]) => new THREE.Vector2(x, y)), 96), physical({ color: 0xdff4ff, roughness: 0.05, clearcoat: 1, envMap, envMapIntensity: 1.4, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
-  const sources = [new THREE.Vector2(-0.2, 0.1), new THREE.Vector2(0.2, 0.1)];
-  const dippers = sources.map((s) => {
-    const d = new THREE.Mesh(new THREE.SphereGeometry(0.018, 16, 12), physical({ color: 0xd9402a, roughness: 0.3, clearcoat: 0.6 }));
-    d.position.set(s.x, 0.02, s.y);
-    return d;
-  });
-  tank.add(water, dish, ...dippers);
-  const update = (t) => {
-    for (let i = 0; i < pos.count; i++) {
-      const x = rest[i * 3];
-      const z = rest[i * 3 + 2];
-      let y = 0;
-      for (const s of sources) {
-        const d = Math.hypot(x - s.x, z - s.y);
-        y += Math.sin(d * 52 - t * 4.2) * 0.011 / (1 + d * 3.2);
-      }
-      pos.setY(i, y);
-    }
-    pos.needsUpdate = true;
-    water.geometry.computeVertexNormals();
-    dippers.forEach((d, i) => { d.position.y = 0.02 + Math.sin(t * 4.2 + i * 0.3) * 0.006; });
-  };
-  update(1.2);
-  const group = fit(tank);
-  group.scale.multiplyScalar(1.1);
-  group.rotation.x = 0.55; // tipped towards you so that the ripples show
-  return { group, tick(t) { facing(group); if (!reduced) update(t + 1.2); } };
-}
-
 /** The Pendulum Lab's pendulum: a steel bob on a string from a stand, swinging past a protractor. */
 function buildPendulum() {
   const metal = physical({ color: 0xb9c0cc, metalness: 0.85, roughness: 0.3, envMap, envMapIntensity: 1.1 });
@@ -463,7 +403,6 @@ const POOL = [
   { thing: 'Saturn', name: 'Solar System', note: 'Saturn and its rings, one of thirteen worlds to explore', build: buildSaturn },
   { thing: 'animal cell', name: 'Cell Explorer', note: 'an animal cell, cut open to show its parts', build: buildCell },
   { thing: 'sea turtle', name: 'Reef Dive', note: 'a green sea turtle, at home on the reef', build: buildTurtle },
-  { thing: 'ripples', name: 'Waves Lab', note: 'ripples from two sources crossing a tank', build: buildRipples },
   { thing: 'pendulum', name: 'Pendulum Lab', note: 'a steel bob swinging past a protractor', build: buildPendulum },
   { thing: 'ball on a string', name: 'Circular Motion', note: 'a ball whirled on a string, with a weight to pull it', build: buildCircular },
 ];

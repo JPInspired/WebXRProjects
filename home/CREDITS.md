@@ -11,7 +11,7 @@ The 3D objects that turn at the top of the lessons page (`home/hero.js`):
 | **Sea turtle** (`lessons/reef-dive/models/turtle.glb`) | "Sea turtle low poly" by **C.J..Goldman**, on Sketchfab (https://sketchfab.com/3d-models/sea-turtle-low-poly-c92be549c8194136914883309a13a6b5): fewer triangles and simpler materials, as in the Reef Dive's credits | **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/); the credit is kept in the lessons page's footer and in `lessons/reef-dive/models/CREDITS.md` |
 | Animal cell | the Cell Explorer's model, made in code for this project | the project's own |
 | Graphics card | the PC Builder's model, made in code for this project | the project's own |
-| Atom, basketball, beaker, ripple tank, pendulum, ball on a string | made in code for this project | the project's own |
+| Atom, basketball, beaker, pendulum, ball on a string | made in code for this project | the project's own |
 
 **Changes to the skull:** the eyes and all textures were left out, the parts were merged into two meshes (bone and teeth), and
 it was centred and scaled. `tools/skull/convert-skull.mjs` makes `home/skull.glb` from the original file (7.7 MB, not kept in
