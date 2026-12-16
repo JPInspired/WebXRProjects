@@ -87,7 +87,7 @@ async function buildSkull() {
 
 /** An atom: a nucleus of protons and neutrons, three tilted shells, electrons orbiting. */
 /** Keep an object's front towards you, swaying a little instead of turning all the way round (the turn would show its back for half of the 12 seconds). */
-const facing = (group, t, sway) => { group.rotation.y = -group.parent.rotation.y + (reduced ? 0 : Math.sin(t * 0.5) * sway); };
+const facing = (group, t, sway) => { group.rotation.order = 'YXZ'; /* the turn first, so that a tipped object stays tipped towards you as the stage turns */ group.rotation.y = -group.parent.rotation.y + (reduced ? 0 : Math.sin(t * 0.5) * sway); };
 
 /** The Art Gallery's Starry Night, in the gallery's own gilt frame (the picture is public domain, see home/CREDITS.md). */
 async function buildPainting() {
@@ -360,8 +360,8 @@ function buildRipples() {
   update(1.2);
   const group = fit(tank);
   group.scale.multiplyScalar(1.1);
-  group.rotation.x = 0.55; // tipped towards you so that the ripples show
-  return { group, tick(t) { facing(group, t, 0.5); if (!reduced) update(t + 1.2); } };
+  // tipped towards you so that the ripples show, rocking a little on the X axis only (never turned, so the underside never shows)
+  return { group, tick(t) { facing(group, t, 0); group.rotation.x = 0.55 + (reduced ? 0 : Math.sin(t * 0.6) * 0.1); if (!reduced) update(t + 1.2); } };
 }
 
 /** The Pendulum Lab's pendulum: a steel bob on a string from a stand, swinging past a protractor. */
