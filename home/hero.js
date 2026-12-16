@@ -86,8 +86,8 @@ async function buildSkull() {
 }
 
 /** An atom: a nucleus of protons and neutrons, three tilted shells, electrons orbiting. */
-/** Keep an object's front towards you, swaying a little instead of turning all the way round (the turn would show its back for half of the 12 seconds). */
-const facing = (group, t, sway) => { group.rotation.order = 'YXZ'; /* the turn first, so that a tipped object stays tipped towards you as the stage turns */ group.rotation.y = -group.parent.rotation.y + (reduced ? 0 : Math.sin(t * 0.5) * sway); };
+/** Keep an object's front towards you: undoes the stage's fixed quarter turn, so that the stage only ever rocks on the X and Z axes. */
+const facing = (group) => { group.rotation.order = 'YXZ'; group.rotation.y = -group.parent.rotation.y; };
 
 /** The Art Gallery's Starry Night, in the gallery's own gilt frame (the picture is public domain, see home/CREDITS.md). */
 async function buildPainting() {
@@ -100,7 +100,7 @@ async function buildPainting() {
   const group = fit(f.g);
   return {
     group,
-    tick(t) { facing(group, t, 0.5); },
+    tick(t) { facing(group); },
   };
 }
 
@@ -125,7 +125,7 @@ function buildGpu() {
   return {
     group,
     tick(t) {
-      facing(group, t, 0.8);
+      facing(group);
       if (!reduced) blades.forEach((b, i) => { b.rotation.z = -t * (9 + i * 0.4); });
     },
   };
@@ -287,7 +287,7 @@ function buildCell() {
   const cell = new Cell('animal');
   const group = fit(cell.group);
   group.scale.multiplyScalar(1.2);
-  return { group, tick(t, dt) { facing(group, t, 0.5); if (!reduced) cell.update(dt); } };
+  return { group, tick(t, dt) { facing(group); if (!reduced) cell.update(dt); } };
 }
 
 /** The Reef Dive's green sea turtle (the lesson's model; see home/CREDITS.md), gliding with its flippers held out. */
@@ -298,7 +298,7 @@ async function buildTurtle() {
   return {
     group,
     tick(t) {
-      facing(group, t, 0.6);
+      facing(group);
       if (!reduced) group.position.y = Math.sin(t * 1.3) * 0.02;
     },
   };
@@ -360,8 +360,8 @@ function buildRipples() {
   update(1.2);
   const group = fit(tank);
   group.scale.multiplyScalar(1.1);
-  // tipped towards you so that the ripples show, rocking a little on the X axis only (never turned, so the underside never shows)
-  return { group, tick(t) { facing(group, t, 0); group.rotation.x = 0.55 + (reduced ? 0 : Math.sin(t * 0.6) * 0.1); if (!reduced) update(t + 1.2); } };
+  group.rotation.x = 0.55; // tipped towards you so that the ripples show
+  return { group, tick(t) { facing(group); if (!reduced) update(t + 1.2); } };
 }
 
 /** The Pendulum Lab's pendulum: a steel bob on a string from a stand, swinging past a protractor. */
@@ -391,7 +391,7 @@ function buildPendulum() {
   swing(0.4);
   const group = fit(stand);
   group.scale.multiplyScalar(0.92);
-  return { group, tick(t) { facing(group, t, 0.55); if (!reduced) swing(t + 0.4); } };
+  return { group, tick(t) { facing(group); if (!reduced) swing(t + 0.4); } };
 }
 
 /** The Circular Motion Lab's kit: a ball whirled on a string round a tube, a weight hanging below to give the pull. */
@@ -424,7 +424,7 @@ function buildCircular() {
   const group = fit(kit);
   group.scale.multiplyScalar(1.1);
   group.rotation.x = 0.3; // tipped towards you, so that the ball's circle opens out
-  return { group, tick(t) { facing(group, t, 0.5); if (!reduced) place(t + 0.5); } };
+  return { group, tick(t) { facing(group); if (!reduced) place(t + 0.5); } };
 }
 
 // ───────────── the scene ─────────────
@@ -446,6 +446,7 @@ scene.add(key, rim);
 camera.position.set(0, 0.08, 1.75);
 camera.lookAt(0, 0, 0);
 const pivot = new THREE.Group();
+pivot.rotation.order = 'ZXY'; // X and Z are the ones that move; the fixed turn is applied first
 scene.add(pivot);
 
 const pmrem = new THREE.PMREMGenerator(renderer);
@@ -553,14 +554,14 @@ try {
   let visible = true;
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(stage);
   const clock = new THREE.Clock();
-  let spin = 0.6;
   let ry = 0;
   renderer.setAnimationLoop(() => {
     if (!visible || document.hidden) return;
     const dt = Math.min(clock.getDelta(), 0.05);
-    if (!reduced) spin += dt * 0.25;
     ry += (tx - ry) * 0.05;
-    pivot.rotation.set(0.12, spin + ry, 0); // only the turn: no tilting with the pointer
+    // rocking on the X and Z axes only (never turned, so no side or underside is ever shown); the pointer leans it sideways
+    const t = clock.elapsedTime;
+    pivot.rotation.set(0.12 + (reduced ? 0 : Math.sin(t * 0.5) * 0.35), 0.4, ry + (reduced ? 0 : Math.sin(t * 0.37) * 0.25));
     advance(dt);
     active.tick?.(clock.elapsedTime, dt);
     renderer.render(scene, camera);
