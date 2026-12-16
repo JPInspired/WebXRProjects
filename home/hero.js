@@ -100,10 +100,7 @@ async function buildPainting() {
   const group = fit(f.g);
   return {
     group,
-    tick(t) {
-      facing(group, t, 0.5);
-      if (!reduced) group.rotation.x = Math.sin(t * 0.7) * 0.05; // and nods a little
-    },
+    tick(t) { facing(group, t, 0.5); },
   };
 }
 
@@ -238,8 +235,7 @@ function buildBasketball() {
     group,
     tick(t) {
       if (reduced) return;
-      ball.rotation.x = t * 0.9; // tumbling as well as turning
-      group.position.y = Math.sin(t * 2.2) * 0.025; // and floating a little
+      group.position.y = Math.sin(t * 2.2) * 0.025; // floating a little
     },
   };
 }
@@ -303,7 +299,7 @@ async function buildTurtle() {
     group,
     tick(t) {
       facing(group, t, 0.6);
-      if (!reduced) { group.rotation.z = Math.sin(t * 0.9) * 0.08; group.position.y = Math.sin(t * 1.3) * 0.02; }
+      if (!reduced) group.position.y = Math.sin(t * 1.3) * 0.02;
     },
   };
 }
@@ -551,24 +547,20 @@ try {
   show(0, first);
   // follow the pointer a little
   let tx = 0;
-  let ty = 0;
   addEventListener('pointermove', (e) => {
     tx = (e.clientX / innerWidth - 0.5) * 0.5;
-    ty = (e.clientY / innerHeight - 0.5) * 0.3;
   });
   let visible = true;
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(stage);
   const clock = new THREE.Clock();
   let spin = 0.6;
-  let rx = 0;
   let ry = 0;
   renderer.setAnimationLoop(() => {
     if (!visible || document.hidden) return;
     const dt = Math.min(clock.getDelta(), 0.05);
     if (!reduced) spin += dt * 0.25;
-    rx += (ty - rx) * 0.05;
     ry += (tx - ry) * 0.05;
-    pivot.rotation.set(0.12 + rx, spin + ry, 0);
+    pivot.rotation.set(0.12, spin + ry, 0); // only the turn: no tilting with the pointer
     advance(dt);
     active.tick?.(clock.elapsedTime, dt);
     renderer.render(scene, camera);
