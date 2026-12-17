@@ -16,6 +16,7 @@ permissions:
 
 jobs:
   compare:
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     steps:
       - name: Find the version last published
