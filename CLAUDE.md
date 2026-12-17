@@ -1,7 +1,8 @@
 # Inspired Metaverse School: notes for Claude Code
 
-Read this first. It holds the project's rules, not personal details. Deeper reference: README.md (features),
-HANDOVER.md (moving the project, licences, security), CREDITS.md files beside any third-party asset.
+Read this first. It holds the project's rules, not personal details. Then read PROJECT-STATE.md (where things stand, what is
+untested, the backlog). Deeper reference: README.md (features), HANDOVER.md (moving the project, licences, security),
+CREDITS.md files beside any third-party asset.
 
 ## What this is
 - A static website of WebXR lessons (Meta Quest browser, mixed reality; Hiroshima is VR; Reef Dive is a reef around the student).
@@ -20,6 +21,7 @@ HANDOVER.md (moving the project, licences, security), CREDITS.md files beside an
 1. Tag a restore point before risky work (`vX.Y`, annotated) and make an offline `git bundle` in `Documents/WebXR-Backups/`.
 2. When something is finished and tested, push it to `main` without asking, then wait for the deploy
    (`gh run list -R JPInspired/WebXRProjects --workflow pages.yml`) and check the live site.
+   Then keep the company master copy current: `git push corporate main --tags` (Inspired-Education-Group/Inspired-VR, private).
 3. Commit as the company account's no-reply identity, never a personal email:
    `git -c user.name=JPInspired -c user.email=351588370+JPInspired@users.noreply.github.com commit ...`
 4. `main` is protected (no force-push, no deletion); only GitHub-made, SHA-pinned actions may run; an hourly watchdog

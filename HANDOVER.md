@@ -6,6 +6,10 @@ or organisation (e.g. a school's or company's) or another computer, and it keeps
 
 ## Where it lives now
 
+- Corporate master copy (since 17 December 2026): https://github.com/Inspired-Education-Group/Inspired-VR (private; full history and
+  every restore point). The live site still deploys from the public repository below, because the school-facing site must be
+  public and the organisation's Pages are private. Push to both after each change (`git push origin main`, `git push corporate main`).
+  Current state and next steps: `PROJECT-STATE.md`.
 - Repository: https://github.com/JPInspired/WebXRProjects (Inspired Education Group), moved there on 18 November 2026
   with its full history and its restore points (git tags): `v1.0` (the first library), `v1.1` (every lesson
   polished, the shared lab kit, the frame-rate counter and safety net, the testing checklist) `v1.2` (the same
