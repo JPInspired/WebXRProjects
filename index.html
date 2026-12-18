@@ -157,23 +157,35 @@
     .btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
     .line { margin: 42px 0 0; padding-top: 18px; border-top: 2px solid var(--line-2); max-width: 420px; font: 400 19px/1.4 var(--serif); }
     /* the rotating model sits in a framed panel */
+    .photo { position: relative; aspect-ratio: 4 / 5; max-height: 640px; width: 100%; margin: 0; background: var(--stage); border: 2px solid var(--line-2); box-shadow: 14px 14px 0 var(--shade); overflow: hidden; }
+    :root[data-theme="dark"] .photo { box-shadow: none; }
+    .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 68% 40%; opacity: 0; transition: opacity 1.2s ease; }
+    .photo img.on { opacity: 1; }
+    .photo img.boat, .photo img.planets { object-position: 50% 50%; }
+    .photo img.controllers { object-position: 45% 40%; }
+    :root[data-theme="dark"] .photo img { filter: brightness(0.82); }
+    @media (prefers-reduced-motion: reduce) { .photo img { transition: none; } }
     .stage { position: relative; aspect-ratio: 1 / 1; max-height: 640px; width: 100%; margin: 0; background: var(--stage); border: 2px solid var(--line-2); box-shadow: 14px 14px 0 var(--shade); }
     :root[data-theme="dark"] .stage { box-shadow: none; }
+    .stage .room { position: absolute; inset: 0; background: center / cover no-repeat; opacity: 0; transition: opacity 0.3s; }
     .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
     .stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .stage-nav { position: absolute; left: 16px; bottom: 16px; display: flex; gap: 8px; align-items: center; z-index: 1; }
-    .stage-nav button { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border-radius: 0; border: 2px solid var(--line-2); background: var(--surface); color: var(--ink); cursor: pointer; transition: background 0.2s, color 0.2s; }
-    .stage-nav button:hover { background: var(--ink); color: var(--bg); }
-    .stage-nav button:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
-    .stage-nav svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: square; stroke-linejoin: miter; }
+    .photo-nav { position: absolute; left: 16px; bottom: 16px; display: flex; gap: 8px; align-items: center; z-index: 1; }
+    .stage-nav button, .photo-nav button { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border-radius: 0; border: 2px solid var(--line-2); background: var(--surface); color: var(--ink); cursor: pointer; transition: background 0.2s, color 0.2s; }
+    .stage-nav button:hover, .photo-nav button:hover { background: var(--ink); color: var(--bg); }
+    .stage-nav button:focus-visible, .photo-nav button:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+    .stage-nav svg, .photo-nav svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: square; stroke-linejoin: miter; }
     .stage figcaption { position: absolute; right: 0; bottom: 0; z-index: 1; font-size: 13px; font-weight: 500; text-align: right; background: var(--ink); color: var(--bg); padding: 8px 14px; }
     .stage figcaption b { color: inherit; font-weight: 700; }
 
     /* ── how it works ── */
-    .how { border-top: 2px solid var(--line-2); border-bottom: 2px solid var(--line-2); background: var(--bg-2); }
-    .how .wrap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; }
-    .step { padding: 34px 28px 34px 0; }
-    .step + .step { padding-left: 28px; border-left: 2px solid var(--line-2); }
+    .how { border-bottom: 2px solid var(--line-2); }
+    .how .wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); align-items: center; gap: 64px; padding-top: 84px; padding-bottom: 84px; }
+    .step { padding: 24px 0; }
+    .step:first-child { padding-top: 0; }
+    .step:last-child { padding-bottom: 0; }
+    .step + .step { border-top: 2px solid var(--line-2); }
     .step .n { display: inline-grid; place-items: center; width: 34px; height: 34px; background: var(--ink); color: var(--bg); font: 700 18px var(--serif); }
     :root[data-theme="dark"] .step .n { background: var(--brand); color: #1a1405; }
     .step h3 { font: 700 23px/1.2 var(--serif); margin: 14px 0 8px; letter-spacing: -0.01em; }
@@ -311,11 +323,17 @@
 
     @media (max-width: 860px) {
       .hero .wrap { grid-template-columns: 1fr; min-height: 0; padding-top: 24px; gap: 28px; }
-      .stage { order: -1; max-height: 560px; aspect-ratio: 4 / 3; box-shadow: 8px 8px 0 var(--shade); margin-right: 8px; }
+      .photo { order: -1; max-height: 560px; aspect-ratio: 1 / 1; box-shadow: 8px 8px 0 var(--shade); margin-right: 8px; }
+      :root[data-theme="dark"] .photo { box-shadow: none; margin-right: 0; }
+      .photo img { object-position: 60% 40%; }
+      .photo img.boat { object-position: 50% 55%; }
+      .photo img.planets { object-position: 50% 60%; }
+      .photo img.controllers { object-position: 45% 40%; }
+      .stage { max-height: 560px; aspect-ratio: 4 / 3; box-shadow: 8px 8px 0 var(--shade); margin-right: 8px; }
       :root[data-theme="dark"] .stage { box-shadow: none; margin-right: 0; }
-      .how .wrap { grid-template-columns: 1fr; }
-      .step, .step + .step { padding: 22px 0; border-left: 0; }
-      .step + .step { border-top: 2px solid var(--line-2); }
+      .how .wrap { grid-template-columns: 1fr; gap: 32px; padding-top: 48px; padding-bottom: 56px; }
+      .step, .step:first-child, .step:last-child { padding: 22px 0; }
+      .step:first-child { padding-top: 0; }
       .top nav { display: none; }
       .finder { padding: 12px 0; }
       .head { margin-bottom: 0; }
@@ -376,19 +394,31 @@
           <p class="helpline">Do you need help? <a href="help/">Read the help page.</a></p>
           <p class="line">Open it in the headset’s browser. Nothing to install, nothing to set up.</p>
         </div>
+        <figure class="photo">
+          <picture>
+            <source media="(max-width: 860px)" srcset="assets/photos/teacher-headset-800.webp">
+            <img class="on" src="assets/photos/teacher-headset.webp" alt="A teacher in a classroom wearing a virtual reality headset and holding its controllers" width="1411" height="918">
+          </picture>
+          <img class="boat" src="assets/photos/students-boat.webp" alt="Two students in school uniform wearing virtual reality headsets look at a model of a traditional sailing boat floating above a map" width="960" height="1200" loading="lazy">
+          <img class="planets" src="assets/photos/class-solar-system.webp" alt="A teacher and two students in school uniform wearing virtual reality headsets look at the planets of the solar system floating above a table" width="960" height="1200" loading="lazy">
+          <img class="controllers" src="assets/photos/student-controllers.webp" alt="A student in school uniform wearing a virtual reality headset and holding its controllers reacts with delight in a classroom" width="1800" height="1198" loading="lazy">
+          <div class="photo-nav" role="group" aria-label="Choose a photograph"><button type="button" id="photo-prev" aria-label="Previous photograph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></button><button type="button" id="photo-next" aria-label="Next photograph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button></div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="how" id="how" aria-label="Models from the lessons and how it works">
+      <div class="wrap">
         <figure class="stage" id="stage">
           <img src="assets/lessons/heart-lab.webp" alt="The Heart Lab’s anatomical heart" id="stage-fallback">
           <div class="stage-nav" role="group" aria-label="Choose an object"><button type="button" id="stage-prev" aria-label="Previous object"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></button><button type="button" id="stage-next" aria-label="Next object"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button></div>
           <figcaption id="stage-caption"><b>Heart Lab</b> · real anatomy from BodyParts3D</figcaption>
         </figure>
-      </div>
-    </section>
-
-    <section class="how" id="how" aria-label="How it works">
-      <div class="wrap">
-        <div class="step"><span class="n">1</span><h3>Open on Any Headset</h3><p>Visit this page in the Meta Quest browser or on any WebXR headset. There is nothing to install, and every lesson also works on a computer screen.</p></div>
-        <div class="step"><span class="n">2</span><h3>Bring the Class Together</h3><p>Choose a lesson and start a class session. Students enter its six-character code at the top of this page and press Enter. Each student works at their own bench, and the teacher can show their own bench, live, behind every student's.</p></div>
-        <div class="step"><span class="n">3</span><h3>Lead From the Teacher Menu</h3><p>Set the activity and level for everyone, gather predictions on the class board and reveal the answers, while each student works at their own bench.</p></div>
+        <div class="steps">
+          <div class="step"><span class="n">1</span><h3>Open on Any Headset</h3><p>Visit this page in the Meta Quest browser or on any WebXR headset. There is nothing to install, and every lesson also works on a computer screen.</p></div>
+          <div class="step"><span class="n">2</span><h3>Bring the Class Together</h3><p>Choose a lesson and start a class session. Students enter its six-character code at the top of this page and press Enter. Each student works at their own bench, and the teacher can show their own bench, live, behind every student's.</p></div>
+          <div class="step"><span class="n">3</span><h3>Lead From the Teacher Menu</h3><p>Set the activity and level for everyone, gather predictions on the class board and reveal the answers, while each student works at their own bench.</p></div>
+        </div>
       </div>
     </section>
 
@@ -982,6 +1012,7 @@
   </script>
 
   <script type="module" src="home/hero.js"></script>
+  <script type="module" src="home/photos.js"></script>
   <script type="module" src="home/ratings.js"></script>
   <script>navigator.serviceWorker?.register('sw.js').catch(() => {}); // always the latest version (see sw.js)</script>
 </body>

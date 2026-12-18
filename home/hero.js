@@ -29,6 +29,18 @@ const caption = document.getElementById('stage-caption');
 const prevButton = document.getElementById('stage-prev');
 const nextButton = document.getElementById('stage-next');
 
+// Behind each object, a glimpse of its lesson's own classroom (the lessons' room code, drawn once into a picture), or the
+// stars for Saturn and the reef for the turtle. It sits under the 3D picture, inside the square only, and fades as the object changes.
+const room = Object.assign(document.createElement('div'), { className: 'room' });
+stage.prepend(room);
+let roomName = '';
+function setRoom(name) {
+  if (name === roomName) return;
+  roomName = name;
+  room.style.opacity = '0';
+  setTimeout(() => { room.style.backgroundImage = `url(assets/stage/${name}.webp)`; room.style.opacity = '1'; }, 300);
+}
+
 // ───────────── the objects ─────────────
 
 const physical = (o) => new THREE.MeshPhysicalMaterial(o);
@@ -393,18 +405,18 @@ const pmrem = new THREE.PMREMGenerator(renderer);
 const envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; // (reflections for the glass beaker only)
 
 const POOL = [
-  { thing: 'heart', name: 'Heart Lab', note: 'real anatomy from BodyParts3D', build: buildHeart },
-  { thing: 'skull', name: 'Identifying Organs', note: 'a real skull, from the Visible Human scan', build: buildSkull },
-  { thing: 'atom', name: 'Atom Scale Lab', note: 'electrons in their shells', build: buildAtom },
-  { thing: 'basketball', name: 'Bounce Lab', note: 'energy in a bouncing ball', build: buildBasketball },
-  { thing: 'beaker', name: 'Acid Lab', note: 'acids, bases and indicators', build: () => buildBeaker(envMap) },
-  { thing: 'painting', name: 'Art Gallery', note: 'The Starry Night, Vincent van Gogh (1889)', build: buildPainting },
-  { thing: 'graphics card', name: 'PC Builder', note: 'a graphics card, its fans turning', build: buildGpu },
-  { thing: 'Saturn', name: 'Solar System', note: 'Saturn and its rings, one of thirteen worlds to explore', build: buildSaturn },
-  { thing: 'animal cell', name: 'Cell Explorer', note: 'an animal cell, cut open to show its parts', build: buildCell },
-  { thing: 'sea turtle', name: 'Reef Dive', note: 'a green sea turtle, at home on the reef', build: buildTurtle },
-  { thing: 'pendulum', name: 'Pendulum Lab', note: 'a steel bob swinging past a protractor', build: buildPendulum },
-  { thing: 'ball on a string', name: 'Circular Motion', note: 'a ball whirled on a string, with a weight to pull it', build: buildCircular },
+  { thing: 'heart', room: 'biology', name: 'Heart Lab', note: 'real anatomy from BodyParts3D', build: buildHeart },
+  { thing: 'skull', room: 'biology', name: 'Identifying Organs', note: 'a real skull, from the Visible Human scan', build: buildSkull },
+  { thing: 'atom', room: 'chemistry', name: 'Atom Scale Lab', note: 'electrons in their shells', build: buildAtom },
+  { thing: 'basketball', room: 'physics', name: 'Bounce Lab', note: 'energy in a bouncing ball', build: buildBasketball },
+  { thing: 'beaker', room: 'chemistry', name: 'Acid Lab', note: 'acids, bases and indicators', build: () => buildBeaker(envMap) },
+  { thing: 'painting', room: 'art', name: 'Art Gallery', note: 'The Starry Night, Vincent van Gogh (1889)', build: buildPainting },
+  { thing: 'graphics card', room: 'computing', name: 'PC Builder', note: 'a graphics card, its fans turning', build: buildGpu },
+  { thing: 'Saturn', room: 'space', name: 'Solar System', note: 'Saturn and its rings, one of thirteen worlds to explore', build: buildSaturn },
+  { thing: 'animal cell', room: 'biology', name: 'Cell Explorer', note: 'an animal cell, cut open to show its parts', build: buildCell },
+  { thing: 'sea turtle', room: 'reef', name: 'Reef Dive', note: 'a green sea turtle, at home on the reef', build: buildTurtle },
+  { thing: 'pendulum', room: 'physics', name: 'Pendulum Lab', note: 'a steel bob swinging past a protractor', build: buildPendulum },
+  { thing: 'ball on a string', room: 'physics', name: 'Circular Motion', note: 'a ball whirled on a string, with a weight to pull it', build: buildCircular },
 ];
 // the heart first (its still picture is already on show), the rest in a new order each visit
 const order = [POOL[0], ...POOL.slice(1).sort(() => Math.random() - 0.5)];
@@ -428,6 +440,7 @@ function show(i, item) {
   active = item;
   pivot.add(active.group);
   current = i;
+  setRoom(order[i].room);
   caption.replaceChildren(Object.assign(document.createElement('b'), { textContent: order[i].name }), ` · ${order[i].note}`);
   hold = 0;
   ensure(order[(i + 1) % order.length]).catch(() => {}); // (the next object is made while this one is on show)
@@ -439,6 +452,7 @@ async function go(i) {
   try {
     const next = await ensure(order[i]);
     trans = { phase: 'out', t: 0, target: i, next };
+    setRoom(order[i].room); // (the classroom changes while the old object fades out)
   } catch (e) {
     console.warn(`3D ${order[i].thing} not shown:`, e.message);
     trans = null;
