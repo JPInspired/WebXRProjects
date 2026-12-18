@@ -161,9 +161,6 @@
     :root[data-theme="dark"] .photo { box-shadow: none; }
     .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 68% 40%; }
     :root[data-theme="dark"] .photo img { filter: brightness(0.82); }
-    .showcase .wrap { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: center; gap: 64px; padding-top: 84px; padding-bottom: 84px; }
-    .showcase h2 { margin: 0 0 18px; }
-    .showcase p { margin: 0 0 14px; color: var(--ink-2); font-size: 18px; max-width: 30em; }
     .stage { position: relative; aspect-ratio: 1 / 1; max-height: 640px; width: 100%; margin: 0; background: var(--stage); border: 2px solid var(--line-2); box-shadow: 14px 14px 0 var(--shade); }
     :root[data-theme="dark"] .stage { box-shadow: none; }
     .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
@@ -178,9 +175,11 @@
 
     /* ── how it works ── */
     .how { border-top: 2px solid var(--line-2); border-bottom: 2px solid var(--line-2); background: var(--bg-2); }
-    .how .wrap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; }
-    .step { padding: 34px 28px 34px 0; }
-    .step + .step { padding-left: 28px; border-left: 2px solid var(--line-2); }
+    .how .wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); align-items: center; gap: 64px; padding-top: 84px; padding-bottom: 84px; }
+    .step { padding: 24px 0; }
+    .step:first-child { padding-top: 0; }
+    .step:last-child { padding-bottom: 0; }
+    .step + .step { border-top: 2px solid var(--line-2); }
     .step .n { display: inline-grid; place-items: center; width: 34px; height: 34px; background: var(--ink); color: var(--bg); font: 700 18px var(--serif); }
     :root[data-theme="dark"] .step .n { background: var(--brand); color: #1a1405; }
     .step h3 { font: 700 23px/1.2 var(--serif); margin: 14px 0 8px; letter-spacing: -0.01em; }
@@ -323,10 +322,9 @@
       .photo img { object-position: 60% 40%; }
       .stage { max-height: 560px; aspect-ratio: 4 / 3; box-shadow: 8px 8px 0 var(--shade); margin-right: 8px; }
       :root[data-theme="dark"] .stage { box-shadow: none; margin-right: 0; }
-      .showcase .wrap { grid-template-columns: 1fr; gap: 32px; padding-top: 48px; padding-bottom: 72px; }
-      .how .wrap { grid-template-columns: 1fr; }
-      .step, .step + .step { padding: 22px 0; border-left: 0; }
-      .step + .step { border-top: 2px solid var(--line-2); }
+      .how .wrap { grid-template-columns: 1fr; gap: 32px; padding-top: 48px; padding-bottom: 56px; }
+      .step, .step:first-child, .step:last-child { padding: 22px 0; }
+      .step:first-child { padding-top: 0; }
       .top nav { display: none; }
       .finder { padding: 12px 0; }
       .head { margin-bottom: 0; }
@@ -396,25 +394,18 @@
       </div>
     </section>
 
-    <section class="showcase" aria-label="Models from the lessons">
+    <section class="how" id="how" aria-label="Models from the lessons and how it works">
       <div class="wrap">
-        <div>
-          <h2>A Closer Look</h2>
-          <p>These are some of the models that students meet in the lessons, from a beating heart to the rings of Saturn. Use the arrows to move from one to the next.</p>
-        </div>
         <figure class="stage" id="stage">
           <img src="assets/lessons/heart-lab.webp" alt="The Heart Lab’s anatomical heart" id="stage-fallback">
           <div class="stage-nav" role="group" aria-label="Choose an object"><button type="button" id="stage-prev" aria-label="Previous object"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></button><button type="button" id="stage-next" aria-label="Next object"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button></div>
           <figcaption id="stage-caption"><b>Heart Lab</b> · real anatomy from BodyParts3D</figcaption>
         </figure>
-      </div>
-    </section>
-
-    <section class="how" id="how" aria-label="How it works">
-      <div class="wrap">
-        <div class="step"><span class="n">1</span><h3>Open on Any Headset</h3><p>Visit this page in the Meta Quest browser or on any WebXR headset. There is nothing to install, and every lesson also works on a computer screen.</p></div>
-        <div class="step"><span class="n">2</span><h3>Bring the Class Together</h3><p>Choose a lesson and start a class session. Students enter its six-character code at the top of this page and press Enter. Each student works at their own bench, and the teacher can show their own bench, live, behind every student's.</p></div>
-        <div class="step"><span class="n">3</span><h3>Lead From the Teacher Menu</h3><p>Set the activity and level for everyone, gather predictions on the class board and reveal the answers, while each student works at their own bench.</p></div>
+        <div class="steps">
+          <div class="step"><span class="n">1</span><h3>Open on Any Headset</h3><p>Visit this page in the Meta Quest browser or on any WebXR headset. There is nothing to install, and every lesson also works on a computer screen.</p></div>
+          <div class="step"><span class="n">2</span><h3>Bring the Class Together</h3><p>Choose a lesson and start a class session. Students enter its six-character code at the top of this page and press Enter. Each student works at their own bench, and the teacher can show their own bench, live, behind every student's.</p></div>
+          <div class="step"><span class="n">3</span><h3>Lead From the Teacher Menu</h3><p>Set the activity and level for everyone, gather predictions on the class board and reveal the answers, while each student works at their own bench.</p></div>
+        </div>
       </div>
     </section>
 
