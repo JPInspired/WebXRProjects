@@ -171,10 +171,11 @@
     .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
     .stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .stage-nav { position: absolute; left: 16px; bottom: 16px; display: flex; gap: 8px; align-items: center; z-index: 1; }
-    .stage-nav button { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border-radius: 0; border: 2px solid var(--line-2); background: var(--surface); color: var(--ink); cursor: pointer; transition: background 0.2s, color 0.2s; }
-    .stage-nav button:hover { background: var(--ink); color: var(--bg); }
-    .stage-nav button:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
-    .stage-nav svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: square; stroke-linejoin: miter; }
+    .photo-nav { position: absolute; left: 16px; bottom: 16px; display: flex; gap: 8px; align-items: center; z-index: 1; }
+    .stage-nav button, .photo-nav button { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border-radius: 0; border: 2px solid var(--line-2); background: var(--surface); color: var(--ink); cursor: pointer; transition: background 0.2s, color 0.2s; }
+    .stage-nav button:hover, .photo-nav button:hover { background: var(--ink); color: var(--bg); }
+    .stage-nav button:focus-visible, .photo-nav button:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+    .stage-nav svg, .photo-nav svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: square; stroke-linejoin: miter; }
     .stage figcaption { position: absolute; right: 0; bottom: 0; z-index: 1; font-size: 13px; font-weight: 500; text-align: right; background: var(--ink); color: var(--bg); padding: 8px 14px; }
     .stage figcaption b { color: inherit; font-weight: 700; }
 
@@ -401,6 +402,7 @@
           <img class="boat" src="assets/photos/students-boat.webp" alt="Two students in school uniform wearing virtual reality headsets look at a model of a traditional sailing boat floating above a map" width="960" height="1200" loading="lazy">
           <img class="planets" src="assets/photos/class-solar-system.webp" alt="A teacher and two students in school uniform wearing virtual reality headsets look at the planets of the solar system floating above a table" width="960" height="1200" loading="lazy">
           <img class="controllers" src="assets/photos/student-controllers.webp" alt="A student in school uniform wearing a virtual reality headset and holding its controllers reacts with delight in a classroom" width="1800" height="1198" loading="lazy">
+          <div class="photo-nav" role="group" aria-label="Choose a photograph"><button type="button" id="photo-prev" aria-label="Previous photograph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></button><button type="button" id="photo-next" aria-label="Next photograph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button></div>
         </figure>
       </div>
     </section>
