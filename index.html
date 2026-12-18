@@ -159,8 +159,12 @@
     /* the rotating model sits in a framed panel */
     .photo { position: relative; aspect-ratio: 4 / 5; max-height: 640px; width: 100%; margin: 0; background: var(--stage); border: 2px solid var(--line-2); box-shadow: 14px 14px 0 var(--shade); overflow: hidden; }
     :root[data-theme="dark"] .photo { box-shadow: none; }
-    .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 68% 40%; }
+    .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 68% 40%; opacity: 0; transition: opacity 1.2s ease; }
+    .photo img.on { opacity: 1; }
+    .photo img.boat, .photo img.planets { object-position: 50% 50%; }
+    .photo img.controllers { object-position: 45% 40%; }
     :root[data-theme="dark"] .photo img { filter: brightness(0.82); }
+    @media (prefers-reduced-motion: reduce) { .photo img { transition: none; } }
     .stage { position: relative; aspect-ratio: 1 / 1; max-height: 640px; width: 100%; margin: 0; background: var(--stage); border: 2px solid var(--line-2); box-shadow: 14px 14px 0 var(--shade); }
     :root[data-theme="dark"] .stage { box-shadow: none; }
     .stage .room { position: absolute; inset: 0; background: center / cover no-repeat; opacity: 0; transition: opacity 0.3s; }
@@ -318,9 +322,12 @@
 
     @media (max-width: 860px) {
       .hero .wrap { grid-template-columns: 1fr; min-height: 0; padding-top: 24px; gap: 28px; }
-      .photo { order: -1; max-height: 560px; aspect-ratio: 3 / 2; box-shadow: 8px 8px 0 var(--shade); margin-right: 8px; }
+      .photo { order: -1; max-height: 560px; aspect-ratio: 1 / 1; box-shadow: 8px 8px 0 var(--shade); margin-right: 8px; }
       :root[data-theme="dark"] .photo { box-shadow: none; margin-right: 0; }
       .photo img { object-position: 60% 40%; }
+      .photo img.boat { object-position: 50% 55%; }
+      .photo img.planets { object-position: 50% 60%; }
+      .photo img.controllers { object-position: 45% 40%; }
       .stage { max-height: 560px; aspect-ratio: 4 / 3; box-shadow: 8px 8px 0 var(--shade); margin-right: 8px; }
       :root[data-theme="dark"] .stage { box-shadow: none; margin-right: 0; }
       .how .wrap { grid-template-columns: 1fr; gap: 32px; padding-top: 48px; padding-bottom: 56px; }
@@ -389,8 +396,11 @@
         <figure class="photo">
           <picture>
             <source media="(max-width: 860px)" srcset="assets/photos/teacher-headset-800.webp">
-            <img src="assets/photos/teacher-headset.webp" alt="A teacher in a classroom wearing a virtual reality headset and holding its controllers" width="1411" height="918">
+            <img class="on" src="assets/photos/teacher-headset.webp" alt="A teacher in a classroom wearing a virtual reality headset and holding its controllers" width="1411" height="918">
           </picture>
+          <img class="boat" src="assets/photos/students-boat.webp" alt="Two students in school uniform wearing virtual reality headsets look at a model of a traditional sailing boat floating above a map" width="960" height="1200" loading="lazy">
+          <img class="planets" src="assets/photos/class-solar-system.webp" alt="A teacher and two students in school uniform wearing virtual reality headsets look at the planets of the solar system floating above a table" width="960" height="1200" loading="lazy">
+          <img class="controllers" src="assets/photos/student-controllers.webp" alt="A student in school uniform wearing a virtual reality headset and holding its controllers reacts with delight in a classroom" width="1800" height="1198" loading="lazy">
         </figure>
       </div>
     </section>
@@ -1000,6 +1010,7 @@
   </script>
 
   <script type="module" src="home/hero.js"></script>
+  <script type="module" src="home/photos.js"></script>
   <script type="module" src="home/ratings.js"></script>
   <script>navigator.serviceWorker?.register('sw.js').catch(() => {}); // always the latest version (see sw.js)</script>
 </body>

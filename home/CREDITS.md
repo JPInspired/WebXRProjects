@@ -17,6 +17,6 @@ The 3D objects that turn at the top of the lessons page (`home/hero.js`):
 it was centred and scaled. `tools/skull/convert-skull.mjs` makes `home/skull.glb` from the original file (7.7 MB, not kept in
 this repository). The credit above must stay on the lessons page (its footer) and here, as the licence requires.
 
-**Photograph (main page hero):** `assets/photos/teacher-headset.webp` (and `-800` copy). Supplied by the owner from Inspired Education Group; resized and compressed only. Usage rights and the consent of the people shown are to be confirmed with Inspired marketing before this goes live.
+**Photographs (main page hero, changing automatically):** `assets/photos/teacher-headset.webp` (and `-800` copy), `students-boat.webp`, `class-solar-system.webp` and `student-controllers.webp`. Supplied by the owner from Inspired Education Group; resized and compressed only. Usage rights and the consent of the people shown are to be confirmed with Inspired marketing before this goes live.
 
 **Classroom pictures behind the 3D models (`assets/stage/`):** `biology`, `chemistry`, `physics`, `art` and `computing` are empty rooms drawn by the project's own classroom code (`shared/fx/Classroom.js`), so they are the project's own work. `space.webp` is a crop of the Solar System lesson's sky (`lessons/solar-system/textures/sky-2k.webp`; see that lesson's CREDITS.md) and `reef.webp` is a crop of the Reef Dive picture (`assets/lessons/reef-dive.webp`, see `assets/lessons/CREDITS.md`).
